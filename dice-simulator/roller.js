@@ -125,7 +125,6 @@
 
     busy = true;
     setBusy(true);
-    updateHint();
     const mod = state.mod;
     const totalEl = $('#diceTotal');
     totalEl.textContent = '…';
@@ -133,7 +132,9 @@
     $('#diceValues').innerHTML = '';
     $('#diceExpr').innerHTML = `<b>${esc(exprText(state.pool, mod))}</b> · 掷骰中…`;
 
-    const results = await tray.roll(specs);
+    const rollPromise = tray.roll(specs);
+    updateHint();
+    const results = await rollPromise;
     busy = false;
     setBusy(false);
 

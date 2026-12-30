@@ -291,7 +291,7 @@
   }
 
   /* ---------------- 落定朝向 ---------------- */
-  const TARGET_N = norm(V(0.27, 0.34, 1));            // 落定后结果面朝向镜头并略倾斜，保留立体感
+  const TARGET_N = V(0, 0, 1);                        // 俯视视角：落定后结果面正对镜头（骰子平放在桌面）
   function targetBasis() {
     const t = norm(sub(V(0, 1, 0), mul(TARGET_N, TARGET_N.y)));
     const r = norm(cross(t, TARGET_N));
@@ -308,21 +308,42 @@
     return qNorm(q);
   }
 
-  /* ---------------- 缓动 ---------------- */
+  /* ---------------- 缓动与弹跳 ---------------- */
   const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
-  const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
-  function bounceOut(t) {
-    const n1 = 7.5625, d1 = 2.75;
-    if (t < 1 / d1) return n1 * t * t;
-    if (t < 2 / d1) return n1 * (t -= 1.5 / d1) * t + 0.75;
-    if (t < 2.5 / d1) return n1 * (t -= 2.25 / d1) * t + 0.9375;
-    return n1 * (t -= 2.625 / d1) * t + 0.984375;
+
+  /**
+   * 物理味的弹跳曲线。
+   * 从高度 1 自由下落，每次触地保留 e 倍速度（高度为 e² 递减），
+   * 水平速度每次触地乘 f。返回归一化高度 h（0..1）与水平推进进度 p（0..1）。
+   * 总时长归一化为 1，因此 t1 即首次触地时刻。
+   */
+  function bounceState(te, e, f) {
+    te = clamp01(te);
+    const t1 = 1 / (1 + (2 * e) / (1 - e));             // 首次触地时刻
+    const total = t1 * (1 + (2 * e * f) / (1 - e * f)); // 总水平行程（相对 vx0 × 总时长）
+    if (te <= t1) {
+      const s = te / t1;
+      return { h: 1 - s * s, p: te / total };
+    }
+    let t = t1, acc = t1, k = 1;
+    while (k < 48) {
+      const ek = Math.pow(e, k);
+      const dur = 2 * ek * t1;                          // 第 k 次弹起的滞空时长
+      if (te < t + dur) {
+        const s = (te - t) / dur;
+        return { h: 4 * ek * ek * s * (1 - s), p: (acc + s * dur * Math.pow(f, k)) / total };
+      }
+      acc += dur * Math.pow(f, k);
+      t += dur;
+      k++;
+    }
+    return { h: 0, p: 1 };
   }
 
   /* ---------------- 骰盘 ---------------- */
   const BODY = [246, 240, 228];
   const SHADE = [190, 178, 160];
-  const LIGHT = norm(V(-0.38, 0.62, 0.68));
+  const LIGHT = norm(V(-0.34, 0.42, 0.84));
   const FONT = '800 1px "Inter", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
 
   class Tray {
@@ -353,6 +374,10 @@
       const h = Math.max(1, Math.round(rect.height));
       this.dpr = Math.min(2, window.devicePixelRatio || 1);
       this.W = w; this.H = h;
+      // 俯视相机参数：位于骰盘正上方，camD 为相机到桌面的距离（像素）
+      this.cx = w / 2;
+      this.cy = h / 2;
+      this.camD = Math.max(w, h) * 1.05;
       this.canvas.width = Math.round(w * this.dpr);
       this.canvas.height = Math.round(h * this.dpr);
       this.layout(this.dice);
@@ -385,6 +410,10 @@
           d.size = unit * d.scale;
           d.x1 = startX + c * unit * 2.35;
           d.y1 = startY + r * rowH;
+          if (!this.rolling) {
+            d.px = d.x1; d.py = d.y1;
+            if (d.hz == null) d.hz = 0;
+          }
         }
       }
     }
@@ -399,27 +428,49 @@
       const flat = [];
       results.forEach((res) => res.dice.forEach((dg) => flat.push({ ...dg, result: res })));
 
-      const H = this.H;
+      const TAU = Math.PI * 2;
+      const rndAxis = () => norm(V(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1));
+      const sgn = () => (Math.random() < 0.5 ? -1 : 1);
       this.dice = flat.map((dg, i) => {
         const face = dg.geo.faces.find((f) => f.label === dg.label) || dg.geo.faces[0];
         const q1 = finalQuat(face);
         return {
           ...dg, face, q1, q0: qRandom(),
-          extraAxis: norm(V(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1)),
-          extraAngle: 2.3 + Math.random() * 1.9,
+          e: 0.74 + Math.random() * 0.1,            // 弹性：每次触地保留的竖直速度（0.74–0.84）
+          fr: 0.55 + Math.random() * 0.2,           // 摩擦：每次触地保留的水平速度
+          axisA: rndAxis(), spinA: sgn() * TAU * (2.0 + Math.random() * 2.5), // 主翻滚（2.0–4.5 圈）
+          axisB: rndAxis(), spinB: sgn() * TAU * (1.0 + Math.random() * 1.4), // 叠加翻转（1.0–2.4 圈）
           delay: i * 70 + Math.random() * 50,
-          dur: this.reduced ? 1 : 1000 + Math.random() * 420 + Math.min(300, flat.length * 18),
-          h0: H * (0.5 + Math.random() * 0.18),
+          dur: this.reduced ? 1 : 1500 + Math.random() * 420 + Math.min(340, flat.length * 24),
+          restUnit: Math.abs(dot(face.normal, face.center)),   // 平放时球心离桌面的高度（本地单位）
+          h0: this.camD * (0.20 + Math.random() * 0.08),       // 初始悬空高度（相对相机距离）
+          hz: 0,
           te: 0,
           px: 0, py: 0,
         };
       });
       this.layout(this.dice);
-      // 起始位置：从落点上方 + 轻微横向偏移
+      // 起始位置：从落点上方偏内侧落下。由于俯视视差，空中的骰子会被放大并向画面外偏移，
+      // 因此按起始缩放 k0 反推横向位移，让“空中投影”正好落在落点附近，避免飞出骰盘
+      const camX = this.cx, camY = this.cy;
       this.dice.forEach((d) => {
-        d.x0 = d.x1 + (Math.random() - 0.5) * d.size * 1.6;
-        d.y0 = d.y1 - d.h0;
-        d.px = d.x0; d.py = d.y0;
+        const r = Math.hypot(d.x1 - camX, d.y1 - camY);
+        const k0 = this.camD / Math.max(0.3 * this.camD, this.camD - (d.restUnit * d.size + d.h0));
+        const base = r * (1 - 1 / k0) * (0.8 + Math.random() * 0.45);
+        const travel = Math.min(d.size * 3.4, Math.max(d.size * 1.1, base));
+        const ang = Math.atan2(d.y1 - camY, d.x1 - camX) + (Math.random() - 0.5) * Math.PI * 1.2;
+        let x0 = Math.max(d.size * 0.8, Math.min(this.W - d.size * 0.8, d.x1 - Math.cos(ang) * travel));
+        let y0 = Math.max(d.size * 0.8, Math.min(this.H - d.size * 0.8, d.y1 - Math.sin(ang) * travel));
+        // 起始时骰子在空中被放大 k0 倍，若投影会超出骰盘则往中心收一点
+        const margin = d.size * k0 + 3;
+        const pjX = camX + (x0 - camX) * k0;
+        if (pjX < margin) x0 += (margin - pjX) / k0;
+        else if (pjX > this.W - margin) x0 -= (pjX - (this.W - margin)) / k0;
+        const pjY = camY + (y0 - camY) * k0;
+        if (pjY < margin) y0 += (margin - pjY) / k0;
+        else if (pjY > this.H - margin) y0 -= (pjY - (this.H - margin)) / k0;
+        d.x0 = x0; d.y0 = y0;
+        d.px = d.x0; d.py = d.y0; d.hz = d.h0;
       });
 
       this.lastResult = results;
@@ -430,7 +481,7 @@
         this._resolve = () => resolve(results);
         if (this.reduced) {
           // 直接落定
-          this.dice.forEach((d) => { d.te = 1; d.px = d.x1; d.py = d.y1; });
+          this.dice.forEach((d) => { d.te = 1; d.px = d.x1; d.py = d.y1; d.hz = 0; });
           this.rolling = false;
           this.draw();
           if (this._resolve) { const r = this._resolve; this._resolve = null; r(); }
@@ -443,9 +494,10 @@
             const te = clamp01((t - d.delay) / d.dur);
             d.te = te;
             if (te < 1) active = true;
-            const cy = easeOutCubic(te);
-            d.px = d.x0 + (d.x1 - d.x0) * cy;
-            d.py = d.y1 - d.h0 * (1 - bounceOut(te));
+            const st = bounceState(te, d.e, d.fr);
+            d.px = d.x0 + (d.x1 - d.x0) * st.p;
+            d.py = d.y0 + (d.y1 - d.y0) * st.p;
+            d.hz = d.h0 * st.h;
           }
           this.draw();
           if (this.onFrame) this.onFrame(t);
@@ -462,11 +514,14 @@
     }
 
     currentQuat(d) {
-      const te = d.te;
-      const base = qSlerp(d.q0, d.q1, easeOutCubic(te));
-      if (te >= 1) return d.q1;
-      const extra = qAxis(d.extraAxis, d.extraAngle * Math.pow(1 - te, 2.4));
-      return qNorm(qMul(extra, base));
+      if (d.te >= 1) return d.q1;
+      // 旋转进度与水平行程同步：空中转得快，每次触地都被“擦”掉一部分
+      const p = bounceState(d.te, d.e, d.fr).p;
+      const rem = 1 - p;
+      let q = qSlerp(d.q0, d.q1, p);
+      q = qMul(qAxis(d.axisB, d.spinB * rem), q);
+      q = qMul(qAxis(d.axisA, d.spinA * rem), q);
+      return qNorm(q);
     }
 
     draw() {
@@ -477,39 +532,50 @@
       ctx.clearRect(0, 0, W, H);
       if (!this.dice.length) return;
 
-      // 阴影（先画）
+      // 桌面阴影（先画）：留在桌面上，骰子升高时变大变淡
       for (const d of this.dice) {
-        const height = Math.max(0, d.y1 - d.py);
-        const lift = clamp01(height / (d.h0 || 1));
-        const shrink = 1 - lift * 0.45;
-        const alpha = 0.26 * (1 - lift * 0.6);
-        if (alpha <= 0.01) continue;
+        const lift = clamp01((d.hz || 0) / (d.h0 || 1));
+        const rad = d.size * (1.0 + lift * 0.62);
+        const alpha = 0.32 * (1 - lift * 0.7);
+        if (alpha <= 0.015) continue;
+        const grd = ctx.createRadialGradient(d.px, d.py, rad * 0.12, d.px, d.py, rad);
+        grd.addColorStop(0, `rgba(0, 0, 0, ${alpha})`);
+        grd.addColorStop(0.6, `rgba(0, 0, 0, ${alpha * 0.7})`);
+        grd.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.save();
         ctx.beginPath();
-        ctx.ellipse(d.px, d.y1 + d.size * 0.98, d.size * 1.2 * shrink, d.size * 0.4 * shrink, 0, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(0, 0, 0, ${alpha})`;
+        ctx.ellipse(d.px, d.py + d.size * 0.04, rad, rad * 0.97, 0, 0, Math.PI * 2);
+        ctx.fillStyle = grd;
         ctx.fill();
         ctx.restore();
       }
 
-      // 按落点 y 排序绘制
-      const sorted = [...this.dice].sort((a, b) => (a.y1 - b.y1) || (a.x1 - b.x1));
+      // 越靠近镜头（越高）的骰子越后绘制
+      const sorted = [...this.dice].sort((a, b) => ((a.hz || 0) - (b.hz || 0)) || (a.py - b.py));
       for (const d of sorted) this.drawDie(ctx, d);
     }
 
     drawDie(ctx, d) {
       const q = this.currentQuat(d);
       const size = d.size;
-      const f = size * 7;
-      const cx = d.px, cy = d.py;
+      const cx = this.cx, cy = this.cy, D = this.camD;
       const geo = d.geo;
 
       // 旋转后的顶点
       const rv = geo.verts.map((v) => qRot(q, v));
 
+      // 俯视相机：位于骰盘正上方。桌面（z = 0）直接对应屏幕坐标，
+      // 越高的点离相机越近 → 放大，并向远离画面中心的方向偏移（视差）
+      const baseX = d.px, baseY = d.py;
+      const cz = (d.restUnit || 0) * size + (d.hz || 0);
       const proj = (p) => {
-        const k = f / (f - p.z * size);
-        return { x: p.x * size * k, y: -p.y * size * k, z: p.z };
+        const Z = cz + p.z * size;
+        const k = D / Math.max(0.25 * D, D - Z);
+        return {
+          x: cx + (baseX + p.x * size - cx) * k,
+          y: cy + (baseY - p.y * size - cy) * k,
+          z: p.z,
+        };
       };
 
       // 收集可见面
@@ -523,9 +589,6 @@
         list.push({ face, nr, pts, depth: zsum / face.idx.length });
       }
       list.sort((a, b) => a.depth - b.depth);
-
-      ctx.save();
-      ctx.translate(cx, cy);
 
       for (const it of list) {
         const { face, nr, pts } = it;
@@ -573,8 +636,6 @@
         ctx.fillText(face.label, 0, fontUnits * 0.02);
         ctx.restore();
       }
-
-      ctx.restore();
     }
 
     /** 清空盘面 */
