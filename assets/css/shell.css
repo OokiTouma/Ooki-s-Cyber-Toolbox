@@ -1,3 +1,9 @@
+/* 侧栏当前宽度：展开 = --sidebar-w，收起 = 64px（仅桌面端生效） */
+:root { --sidebar-cur: var(--sidebar-w); }
+@media (min-width: 1025px) {
+  :root.tb-collapsed { --sidebar-cur: 64px; }
+}
+
 /* ============================================================
    应用壳：顶栏 / 侧边栏 / 抽屉 / 命令面板
    ============================================================ */
@@ -87,14 +93,25 @@
   bottom: 0;
   left: 0;
   z-index: 40;
-  width: var(--sidebar-w);
-  padding: 14px 10px 28px;
-  overflow-y: auto;
+  width: var(--sidebar-cur);
+  padding: 14px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: color-mix(in srgb, var(--bg) 55%, transparent);
   border-right: 1px solid var(--line);
-  transition: transform var(--dur-2) var(--ease);
+  transition: transform var(--dur-2) var(--ease), width var(--dur-2) var(--ease), padding var(--dur-2) var(--ease);
 }
-.tb-sidebar-inner { display: flex; flex-direction: column; gap: 4px; }
+.tb-sidebar-inner {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  scrollbar-width: none;
+}
+.tb-sidebar-inner::-webkit-scrollbar { display: none; }
 .tb-nav-group { margin-top: 14px; }
 .tb-nav-group:first-child { margin-top: 0; }
 .tb-nav-title {
@@ -147,18 +164,35 @@
   background: var(--surface-2);
   border: 1px solid var(--line);
 }
+.tb-sidebar-bottom { flex-shrink: 0; padding-top: 8px; }
 .tb-sidebar-foot {
-  margin-top: 18px;
-  padding: 12px 10px 0;
+  padding: 10px 10px 6px;
   border-top: 1px solid var(--line);
   font-size: var(--fs-xs);
   color: var(--text-3);
   line-height: 1.7;
 }
 .tb-sidebar-foot b { color: var(--text-2); font-weight: 600; }
+.tb-collapse {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  height: 34px;
+  margin-top: 4px;
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+  border: 1px solid transparent;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  transition: background var(--dur-1) var(--ease), color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+}
+.tb-collapse:hover { color: var(--text); background: var(--surface-2); border-color: var(--line); }
+.tb-collapse svg { width: 16px; height: 16px; }
 
 /* ---------- 主区域 ---------- */
-.tb-main { margin-left: var(--sidebar-w); min-height: calc(100vh - var(--topbar-h)); }
+.tb-main { margin-left: var(--sidebar-cur); min-height: calc(100vh - var(--topbar-h)); transition: margin-left var(--dur-2) var(--ease); }
 body.tb-shell-ready { padding-top: var(--topbar-h); }
 /* 旧工具页：壳只保留顶栏，导航以抽屉形式展开 */
 body.tb-shell-embedded .tb-sidebar {
@@ -200,8 +234,9 @@ body.tb-shell-frame .tb-main { margin-left: 0; }
 }
 @media (min-width: 1025px) {
   body.tb-shell-frame .tool-frame {
-    left: var(--sidebar-w);
-    width: calc(100% - var(--sidebar-w));
+    left: var(--sidebar-cur);
+    width: calc(100% - var(--sidebar-cur));
+    transition: left var(--dur-2) var(--ease), width var(--dur-2) var(--ease);
   }
 }
 
@@ -334,9 +369,27 @@ body.tb-shell-frame .tb-main { margin-left: 0; }
 .tb-palette-foot span { display: inline-flex; align-items: center; gap: 5px; }
 .tb-palette-empty { padding: 32px 16px; text-align: center; color: var(--text-3); font-size: var(--fs-sm); }
 
+
+/* ---------- 侧栏收起态（桌面端图标栏） ---------- */
+@media (min-width: 1025px) {
+  :root.tb-collapsed .tb-sidebar { padding-left: 8px; padding-right: 8px; }
+  :root.tb-collapsed .tb-nav-title { display: none; }
+  :root.tb-collapsed .tb-nav-group { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  :root.tb-collapsed .tb-nav-group:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+  :root.tb-collapsed .tb-nav-item { justify-content: center; padding: 0; gap: 0; height: 38px; }
+  :root.tb-collapsed .tb-nav-item > span { display: none; }
+  :root.tb-collapsed .tb-nav-item.is-active::before { top: 9px; bottom: 9px; }
+  :root.tb-collapsed .tb-nav-item svg { width: 18px; height: 18px; }
+  :root.tb-collapsed .tb-sidebar-foot { display: none; }
+  :root.tb-collapsed .tb-sidebar-bottom { padding-top: 8px; border-top: 1px solid var(--line); }
+  :root.tb-collapsed .tb-collapse { margin-top: 0; }
+  :root.tb-collapsed .tb-collapse .lbl { display: none; }
+}
+
 /* ---------- 响应式 ---------- */
 @media (max-width: 1024px) {
   .tb-hamburger { display: inline-flex; }
+  .tb-collapse { display: none !important; }
   .tb-sidebar {
     z-index: var(--z-drawer);
     transform: translateX(-102%);

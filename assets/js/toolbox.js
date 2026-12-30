@@ -74,6 +74,8 @@
     heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
     target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m14 6 4 4"/>',
+    'chevrons-left': '<path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/>',
+    'chevrons-right': '<path d="m13 17 5-5-5-5"/><path d="m6 17 5-5-5-5"/>',
   };
   TB.icon = function (name, cls) {
     const body = ICONS[name] || ICONS.info;
@@ -246,12 +248,27 @@
     openDrawer() { doc.body.classList.add('tb-drawer-open'); },
     closeDrawer() { doc.body.classList.remove('tb-drawer-open'); },
 
+    setCollapsed(collapsed) {
+      root.classList.toggle('tb-collapsed', !!collapsed);
+      TB.store.set('tb.sidebar', collapsed ? 'collapsed' : 'expanded');
+      const btn = doc.querySelector('[data-sidebar-toggle]');
+      if (btn) {
+        btn.innerHTML = TB.icon(collapsed ? 'chevrons-right' : 'chevrons-left') + (collapsed ? '' : '<span class="lbl">收起侧栏</span>');
+        btn.title = collapsed ? '展开侧栏 (Ctrl+B)' : '收起侧栏 (Ctrl+B)';
+        btn.setAttribute('aria-label', collapsed ? '展开侧栏' : '收起侧栏');
+        btn.setAttribute('aria-expanded', String(!collapsed));
+      }
+    },
+    toggleSidebar() { shell.setCollapsed(!root.classList.contains('tb-collapsed')); },
+
     init() {
       if (doc.body.dataset.shellInit) return;
       doc.body.dataset.shellInit = '1';
 
       const embedded = doc.body.dataset.shell === 'embedded';
       doc.body.classList.add('tb-shell-ready', embedded ? 'tb-shell-embedded' : 'tb-shell-full');
+      const collapsed = TB.store.get('tb.sidebar', 'expanded') === 'collapsed';
+      root.classList.toggle('tb-collapsed', collapsed);
 
       /* 顶栏 */
       const header = doc.createElement('header');
@@ -278,18 +295,24 @@
       const sidebar = doc.createElement('aside');
       sidebar.className = 'tb-sidebar';
       sidebar.setAttribute('aria-label', '主导航');
-      sidebar.innerHTML = `<div class="tb-sidebar-inner">${TB.NAV.map((g) => `
-        <div class="tb-nav-group">
-          <div class="tb-nav-title">${esc(g.title)}</div>
-          ${g.items.map((it) => `
-            <a class="tb-nav-item" href="${TB.url(it.href)}" data-nav-id="${it.id}">
-              ${TB.icon(it.icon)}<span>${esc(it.label)}</span>
-            </a>`).join('')}
-        </div>`).join('')}
-        <div class="tb-sidebar-foot">
-          <b>本地优先</b> · 所有角色、战斗与设置都保存在你的浏览器里，离线可用。
+      sidebar.innerHTML = `
+        <div class="tb-sidebar-inner">${TB.NAV.map((g) => `
+          <div class="tb-nav-group">
+            <div class="tb-nav-title">${esc(g.title)}</div>
+            ${g.items.map((it) => `
+              <a class="tb-nav-item" href="${TB.url(it.href)}" data-nav-id="${it.id}" title="${esc(it.label)}" aria-label="${esc(it.label)}">
+                ${TB.icon(it.icon)}<span>${esc(it.label)}</span>
+              </a>`).join('')}
+          </div>`).join('')}
         </div>
-      </div>`;
+        <div class="tb-sidebar-bottom">
+          <div class="tb-sidebar-foot">
+            <b>本地优先</b> · 所有角色、战斗与设置都保存在你的浏览器里，离线可用。
+          </div>
+          <button class="tb-collapse" type="button" data-sidebar-toggle aria-label="${collapsed ? '展开侧栏' : '收起侧栏'}" title="${collapsed ? '展开侧栏 (Ctrl+B)' : '收起侧栏 (Ctrl+B)'}" aria-expanded="${collapsed ? 'false' : 'true'}">
+            ${TB.icon(collapsed ? 'chevrons-right' : 'chevrons-left')}${collapsed ? '' : '<span class="lbl">收起侧栏</span>'}
+          </button>
+        </div>`;
 
       const scrim = doc.createElement('div');
       scrim.className = 'tb-scrim';
@@ -308,6 +331,7 @@
         doc.body.classList.toggle('tb-drawer-open');
       });
       sidebar.addEventListener('click', (e) => {
+        if (e.target.closest('[data-sidebar-toggle]')) { shell.toggleSidebar(); return; }
         if (e.target.closest('a')) shell.closeDrawer();
       });
 
@@ -321,6 +345,8 @@
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
           e.preventDefault();
           palette.open();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+          if (window.innerWidth > 1024) { e.preventDefault(); shell.toggleSidebar(); }
         } else if (e.key === 'Escape' && doc.body.classList.contains('tb-drawer-open')) {
           shell.closeDrawer();
         }
