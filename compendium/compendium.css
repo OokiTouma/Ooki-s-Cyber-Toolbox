@@ -35,7 +35,28 @@
   align-items: start;
 }
 .cmp-list-pane { min-width: 0; }
-.cmp-detail-pane { min-width: 0; position: sticky; top: calc(var(--topbar-h) + 16px); }
+/* 右侧详情栏：吸顶 + 独立滚动条（内容比视口高时在栏内滚动，不依赖整页滚动） */
+.cmp-detail-pane {
+  min-width: 0;
+  position: sticky;
+  top: calc(var(--topbar-h) + 16px);
+  max-height: calc(100vh - var(--topbar-h) - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--r-lg);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.cmp-detail-pane::-webkit-scrollbar { width: 9px; }
+.cmp-detail-pane::-webkit-scrollbar-track { background: transparent; }
+.cmp-detail-pane::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 9px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.cmp-detail-pane:hover::-webkit-scrollbar-thumb { background: var(--text-3); background-clip: content-box; }
+.cmp-detail-pane::-webkit-scrollbar-thumb:hover { background: var(--text-2); background-clip: content-box; }
 
 .cmp-list { display: flex; flex-direction: column; gap: 6px; }
 .cmp-count {
@@ -101,6 +122,21 @@
 .cmp-detail-body { padding: 20px 22px 24px; display: flex; flex-direction: column; gap: 20px; }
 
 .cmp-detail-actions { display: flex; gap: 6px; margin-left: auto; }
+
+/* 规则书来源标签 */
+.src-books { display: flex; flex-wrap: wrap; gap: 6px; }
+.src-book {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: var(--r-sm);
+  font-size: var(--fs-sm); color: var(--text);
+  background: var(--surface-2); border: 1px solid var(--line);
+}
+.src-book em {
+  font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
+  padding: 1px 5px; border-radius: 4px; color: var(--text-3); background: var(--surface-3);
+}
+.src-book.is-primary { border-color: rgba(var(--accent-rgb), 0.45); background: rgba(var(--accent-rgb), 0.08); }
+.src-book.is-primary em { color: var(--accent-ink); background: var(--accent); }
 
 /* 正文块 */
 .cmp-block h3 {
@@ -199,7 +235,7 @@
 /* 响应式 */
 @media (max-width: 1080px) {
   .cmp-split { grid-template-columns: 1fr; }
-  .cmp-detail-pane { position: static; }
+  .cmp-detail-pane { position: static; max-height: none; overflow: visible; }
   .cmp-split.has-detail .cmp-list-pane { display: none; }
   .cmp-split:not(.has-detail) .cmp-detail-pane { display: none; }
   .cmp-back { display: inline-flex; }

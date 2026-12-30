@@ -156,15 +156,17 @@
     /* -------------------- 种族 -------------------- */
     races: {
       title: '种族',
-      desc: '收录 67 个种族及其亚种/变体，包含属性加值、体型、速度、语言、黑暗视觉与种族特性。',
+      desc: `收录 ${D.races.length} 个种族及其亚种/变体，按首发规则书标注来源（另注重印/收录），包含属性加值、体型、速度、语言、黑暗视觉与种族特性。`,
       icon: 'users',
       filters(f) {
-        const sources = [...new Set(D.races.map((r) => r.source).filter(Boolean))];
-        const chip = (val, label) =>
-          `<button class="chip" type="button" data-filter="source" data-value="${esc(val)}" aria-pressed="${f.source === val}">${esc(label)}</button>`;
+        const counts = {};
+        for (const r of D.races) if (r.source) counts[r.source] = (counts[r.source] || 0) + 1;
+        const sources = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b, 'zh'));
+        const chip = (val, label, n) =>
+          `<button class="chip" type="button" data-filter="source" data-value="${esc(val)}" aria-pressed="${f.source === val}">${esc(label)}${n != null ? ` <span class="count">${n}</span>` : ''}</button>`;
         return `<div class="cmp-filters">
-          <span class="filter-label">来源</span>
-          ${chip('all', '全部')}${sources.map((s) => chip(s, s)).join('')}
+          <span class="filter-label">首发规则书</span>
+          ${chip('all', '全部', D.races.length)}${sources.map((s) => chip(s, s, counts[s])).join('')}
         </div>`;
       },
       list(f) {
@@ -172,7 +174,7 @@
         return D.races.filter((r) => {
           if (f.source !== 'all' && r.source !== f.source) return false;
           if (!needle) return true;
-          return `${r.name} ${r.nameEn} ${r.source} ${r.variants.map((v) => v.name).join(' ')}`.toLowerCase().includes(needle);
+          return `${r.name} ${r.nameEn} ${r.source} ${(r.sources || []).join(' ')} ${r.sourceNote || ''} ${r.variants.map((v) => v.name).join(' ')}`.toLowerCase().includes(needle);
         });
       },
       card(r) {
@@ -205,6 +207,7 @@
               ${r.darkvision ? `<span class="badge" data-tone="violet">黑暗视觉 ${r.darkvision} 尺</span>` : ''}
               ${extra.flySpeed ? `<span class="badge" data-tone="amber">飞行 ${extra.flySpeed} 尺</span>` : ''}
               ${extra.swimSpeed ? `<span class="badge" data-tone="amber">游泳 ${extra.swimSpeed} 尺</span>` : ''}
+              ${extra.climbSpeed ? `<span class="badge" data-tone="amber">攀爬 ${extra.climbSpeed} 尺</span>` : ''}
               ${r.variants.length ? `<span class="badge">${r.variants.length} 个变体</span>` : ''}
             </div>
           </div>
@@ -216,6 +219,13 @@
               <div class="cmp-stat"><dt>语言</dt><dd>${esc((r.languages || []).join('、') || '—')}${r.extraLanguages ? `<span class="sub">另选 ${r.extraLanguages} 门</span>` : ''}</dd></div>
               ${r.age ? `<div class="cmp-stat"><dt>年龄</dt><dd>${esc(r.age)}</dd></div>` : ''}
             </dl>
+            ${r.source ? `<div class="cmp-block cmp-block--books"><h3>规则书来源</h3>
+              <div class="src-books">
+                <span class="src-book is-primary">${esc(r.source)}<em>首发</em></span>
+                ${(r.sources || []).slice(1).map((b) => `<span class="src-book">${esc(b)}<em>收录</em></span>`).join('')}
+              </div>
+              ${r.sourceNote ? `<p class="cmp-text" style="margin-top:8px">${esc(r.sourceNote)}</p>` : ''}
+            </div>` : ''}
             ${r.description ? `<div class="cmp-block"><h3>种族概述</h3><div class="cmp-text"><p>${esc(r.description)}</p></div></div>` : ''}
             ${r.traits.length ? `<div class="cmp-block"><h3>种族特性</h3><div class="trait-list">
               ${r.traits.map((t) => `<div class="trait"><div class="trait-name">${esc(t.name)}</div><div class="trait-desc">${esc(t.description)}</div></div>`).join('')}
@@ -224,7 +234,7 @@
               ${r.variants.map((v) => `<div class="variant">
                 <div class="variant-head">
                   <span class="n">${esc(v.name)}</span>${v.nameEn ? `<span class="e">${esc(v.nameEn)}</span>` : ''}
-                  <span class="badge" data-tone="accent" style="margin-left:auto">${esc(abilityText(v.abilityScores, null, v.abilityScoreText))}</span>
+                  <span class="badge" data-tone="accent" style="margin-left:auto">${esc(abilityText(v.abilityScores, null, v.abilityScoreText))}${v.replaceAbility ? '（取代默认加值）' : ''}</span>
                 </div>
                 ${v.description ? `<div class="variant-desc">${esc(v.description)}</div>` : ''}
                 ${v.traits.length ? `<div class="trait-list">${v.traits.map((t) => `<div class="trait"><div class="trait-name">${esc(t.name)}</div><div class="trait-desc">${esc(t.description)}</div></div>`).join('')}</div>` : ''}

@@ -131,7 +131,7 @@
 }
 
 /* 属性输入 */
-.ab-input-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.ab-input-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); gap: 8px; }
 .ab-cell {
   display: flex; flex-direction: column; align-items: center; gap: 5px;
   padding: 10px 6px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2);
@@ -163,11 +163,62 @@
 .pb-remain b { color: var(--ok); }
 .pb-remain.is-over b { color: var(--danger); }
 .pb-cell { gap: 6px; }
-.pb-cell .stepper { margin-top: 2px; }
+.pb-cell .stepper { margin-top: 2px; width: 100%; }
+.pb-cell .stepper button { flex: 0 0 26px; width: 26px; }
+.pb-cell .stepper input { flex: 1 1 auto; width: auto; min-width: 22px; }
+.ab-cell.is-empty .ab-select { color: var(--text-3); }
+.ab-cell.is-empty .mod { color: var(--text-3); }
 .pb-cell .cost { font-size: 10.5px; color: var(--text-3); }
 
 /* 标准数组下拉 */
-.ab-select { width: 100%; height: 34px; text-align: center; text-align-last: center; font-family: var(--font-mono); font-weight: 700; font-size: 15px; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xs); padding: 0 4px; }
+.ab-select { width: 100%; min-width: 0; height: 34px; text-align: center; text-align-last: center; font-family: var(--font-mono); font-weight: 700; font-size: 15px; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xs); padding: 0 2px; }
+
+/* 掷骰：5 组候选 + 分配 */
+.roll-head { align-items: center; }
+.roll-sets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(186px, 1fr));
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+.roll-set {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 10px 8px;
+  text-align: left;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease);
+}
+.roll-set:hover { border-color: var(--line-strong); background: var(--surface-3); }
+.roll-set.is-active {
+  border-color: rgba(var(--accent-rgb), 0.6);
+  background: rgba(var(--accent-rgb), 0.08);
+  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.22);
+}
+.roll-set-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: var(--fs-xs); color: var(--text-2); }
+.roll-set-head b { font-weight: 600; }
+.roll-set.is-active .roll-set-head b { color: var(--accent); }
+.roll-picked {
+  padding: 1px 7px; border-radius: var(--r-full); font-size: 10px; font-weight: 700;
+  color: var(--accent-ink); background: var(--accent);
+}
+.roll-pills { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.roll-pill {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 4px 0 3px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line);
+}
+.roll-pill b { font-family: var(--font-mono); font-size: 15px; font-weight: 700; line-height: 1.15; color: var(--text); }
+.roll-pill i { font-style: normal; font-family: var(--font-mono); font-size: 10px; color: var(--text-3); }
+.roll-pill.is-high b { color: var(--ok); }
+.roll-pill.is-low b { color: var(--danger); }
+.roll-set-foot { font-size: 11px; color: var(--text-3); }
+.roll-empty {
+  padding: 16px 14px; margin-top: 10px; border: 1px dashed var(--line-strong); border-radius: var(--r-md);
+  text-align: center; font-size: var(--fs-sm); color: var(--text-3); line-height: 1.7;
+}
 
 /* 选项信息卡 */
 .pick-info {
@@ -396,7 +447,7 @@
   .ch-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
   .ch-grid .span-2 { grid-column: 1 / -1; }
   .flex-grid { grid-template-columns: 1fr 1fr; }
-  .ab-input-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ab-input-row { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
   .money-row { grid-template-columns: repeat(5, 1fr); gap: 4px; }
   .atk-row { grid-template-columns: 1.2fr 0.7fr 0.7fr 28px; }
   .ch-actions .btn { padding: 0 10px; }

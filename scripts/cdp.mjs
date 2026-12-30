@@ -25,7 +25,7 @@ const full = flag('full');
 const port = 9300 + Math.floor(Math.random() * 500);
 const profile = path.join(os.tmpdir(), `tb-cdp-${Date.now()}`);
 const edge = spawn(EDGE, [
-  '--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars',
+  '--headless=new', '--disable-gpu', '--no-sandbox', ...(flag('scrollbars') ? [] : ['--hide-scrollbars']),
   `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
   `--window-size=${width},${height}`, '--no-first-run', '--disable-extensions', 'about:blank',
 ], { stdio: 'ignore' });

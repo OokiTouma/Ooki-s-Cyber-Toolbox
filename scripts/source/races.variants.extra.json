@@ -1,0 +1,97 @@
+{
+  "_readme": "旧数据缺失的官方亚种/变体，按种族 id 挂到 races[].variants（荒洲探险家指南 EGtW 的三个亚种）。字段与 legacy 变体一致，由 build-data 的 normalizeVariant 归一化。",
+  "elf": [
+    {
+      "id": "pallid",
+      "name": "苍白精灵",
+      "nameEn": "Pallid Elf",
+      "description": "一群神秘而富有洞察力的精灵，皮肤如同艾桑椎亚最大月亮的表面一般苍白。他们于本世纪从苍白林地现身，怀着孩童般的好奇心漫游世界。",
+      "abilityScores": {
+        "wisdom": 1
+      },
+      "abilityScoreText": "",
+      "speed": null,
+      "darkvision": null,
+      "extraLanguages": 0,
+      "traits": [
+        {
+          "name": "锐析感官",
+          "description": "你在智力（调查）和感知（洞悉）检定上具有优势。"
+        },
+        {
+          "name": "织月者的祝福",
+          "description": "你知晓光亮术戏法；3 级时可以此特质施展一次睡眠术，5 级时可以施展一次隐形术（仅对自身释放），长休后恢复。这些法术不需要材料成分，感知为施法属性。"
+        }
+      ]
+    }
+  ],
+  "halfling": [
+    {
+      "id": "lotusden",
+      "name": "莲甸半身人",
+      "nameEn": "Lotusden Halfling",
+      "description": "长期与莲甸绿林的自然之心相连，已经适应了与混沌荒野法则和谐共处的生活方式。",
+      "abilityScores": {
+        "wisdom": 1
+      },
+      "abilityScoreText": "",
+      "speed": null,
+      "darkvision": null,
+      "extraLanguages": 0,
+      "traits": [
+        {
+          "name": "树林之子",
+          "description": "你知晓德鲁伊伎俩戏法；3 级时可以此特质施展一次纠缠术，5 级时可以施展一次荆棘丛生，长休后恢复。这些法术不需要材料成分，感知为施法属性。"
+        },
+        {
+          "name": "林行者",
+          "description": "针对你进行追踪的属性检定具有劣势；此外，你穿过由非魔法的植物和灌木丛形成的困难地形时不需要花费额外移动力。"
+        }
+      ]
+    }
+  ],
+  "dragonborn": [
+    {
+      "id": "draconblood",
+      "name": "龙血裔",
+      "nameEn": "Draconblood",
+      "description": "长着长尾、擅长社交操纵的一支龙裔，记得祖上曾是强大征服者的日子。使用《玩家手册》中的龙裔特质，以以下特质取代属性值提升与伤害抗性。",
+      "abilityScores": {
+        "intelligence": 2,
+        "charisma": 1
+      },
+      "abilityScoreText": "",
+      "speed": null,
+      "darkvision": 60,
+      "extraLanguages": 0,
+      "traits": [
+        {
+          "name": "盛气凌人",
+          "description": "当你进行一次魅力（威吓或游说）检定时，你获得优势。一旦使用，完成一次长休前不能再次使用。"
+        }
+      ],
+      "replaceAbility": true
+    },
+    {
+      "id": "ravenite",
+      "name": "峡谷裔",
+      "nameEn": "Ravenite",
+      "description": "没有尾巴、体格健壮的龙裔，铭记被龙血裔奴役以及推翻主人的日子。使用《玩家手册》中的龙裔特质，以以下特质取代属性值提升与伤害抗性。",
+      "abilityScores": {
+        "strength": 2,
+        "constitution": 1
+      },
+      "abilityScoreText": "",
+      "speed": null,
+      "darkvision": 60,
+      "extraLanguages": 0,
+      "traits": [
+        {
+          "name": "复仇突击",
+          "description": "当你受到你持用武器射程内生物的伤害时，你可以使用反应对该生物用该武器进行一次攻击。一旦使用，完成一次短休或长休前不能再次使用。"
+        }
+      ],
+      "replaceAbility": true
+    }
+  ]
+}

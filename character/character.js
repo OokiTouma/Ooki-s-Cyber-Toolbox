@@ -45,6 +45,9 @@
       background: 'soldier',
       abilityMode: 'standard',
       base: { strength: 15, dexterity: 14, constitution: 13, intelligence: 12, wisdom: 10, charisma: 8 },
+      rollSets: null,       // 掷骰模式：5 组候选 { scores, total, modSum }
+      rollPick: -1,         // 选中的组下标
+      rollMap: {},          // { 属性id: 该组中的数值下标 }
       asi: {},
       skills: [], expertise: [],
       hpOverride: null, hpCurrent: null, hpTemp: 0,
@@ -100,6 +103,10 @@
 
     for (const [k, val] of Object.entries(r.abilityScores || {})) {
       if (typeof val === 'number' && fixed[k] !== undefined) fixed[k] += val;
+    }
+    // 少数亚种（如荒洲的龙血裔 / 峡谷裔）会“取代”种族默认属性加值而不是叠加
+    if (v && v.replaceAbility && v.abilityScores) {
+      for (const a of ABILITIES) fixed[a.id] = 0;
     }
     if (v && v.abilityScores) {
       if (typeof v.abilityScores.choice === 'number' || typeof v.abilityScores.bonus === 'number') {
@@ -645,6 +652,69 @@
   /* ============================================================
      步骤 4：属性
      ============================================================ */
+  /* ---------------- 掷骰模式：5 组 4d6 弃最低 → 选一组 → 逐项分配 ---------------- */
+  const roll4d6 = () => {
+    const dice = Array.from({ length: 4 }, () => 1 + Math.floor(Math.random() * 6)).sort((a, b) => b - a);
+    return dice[0] + dice[1] + dice[2];
+  };
+  function rollPickedSet() {
+    const sets = ch.rollSets;
+    if (!Array.isArray(sets) || ch.rollPick < 0 || ch.rollPick >= sets.length) return null;
+    return sets[ch.rollPick];
+  }
+  function rollEditor(scores) {
+    const sets = Array.isArray(ch.rollSets) && ch.rollSets.length ? ch.rollSets : null;
+    const set = rollPickedSet();
+    const map = ch.rollMap || {};
+    const used = new Set(Object.values(map).filter((x) => Number.isInteger(x) && x >= 0));
+
+    const head = `
+      <div class="pb-head roll-head">
+        <button type="button" class="btn btn-sm" data-roll-abilities>${icon('dice')} ${sets ? '重新投掷' : '投掷'} 4d6 弃最低（5 组）</button>
+        ${sets ? `<button type="button" class="btn btn-sm btn-ghost" data-roll-reset>${icon('refresh')} 重置分配</button>` : ''}
+        <span class="dim">每组 6 个数值（4d6 弃最低），挑一组后再分配到六项属性</span>
+      </div>`;
+
+    if (!sets) {
+      return `${head}<div class="roll-empty">还没有掷骰。点上面的按钮生成 5 组候选数值，挑一组最喜欢的分配到六项属性。</div>`;
+    }
+
+    const cards = sets.map((st, i) => {
+      const on = i === ch.rollPick;
+      return `<button type="button" class="roll-set ${on ? 'is-active' : ''}" data-roll-set="${i}" aria-pressed="${on}">
+        <span class="roll-set-head"><b>第 ${i + 1} 组</b>${on ? '<span class="roll-picked">已选</span>' : ''}</span>
+        <span class="roll-pills">${st.scores.map((v) => `<span class="roll-pill ${v >= 16 ? 'is-high' : ''} ${v <= 8 ? 'is-low' : ''}"><b>${v}</b><i>${fmtMod(mod(v))}</i></span>`).join('')}</span>
+        <span class="roll-set-foot">总和 ${st.total} · 调整值合计 ${fmtMod(st.modSum)}</span>
+      </button>`;
+    }).join('');
+
+    let assign = `<div class="ch-tip">${icon('info')}先在下面选一组（点卡片），再逐项选择要分配的数值；同一个数值只能用一次。</div>`;
+    if (set) {
+      const leftCount = ABILITIES.length - used.size;
+      const cells = ABILITIES.map((a) => {
+        const cur = Number.isInteger(map[a.id]) && map[a.id] >= 0 ? map[a.id] : -1;
+        const opts = set.scores.map((v, idx) => {
+          const takenByOther = used.has(idx) && idx !== cur;
+          return `<option value="${idx}" ${idx === cur ? 'selected' : ''} ${takenByOther ? 'disabled' : ''}>${v}（${fmtMod(mod(v))}）${takenByOther ? ' 已用' : ''}</option>`;
+        }).join('');
+        return `<div class="ab-cell ${cur >= 0 ? '' : 'is-empty'}">
+          <span class="name">${a.name}</span>
+          <select class="ab-select" data-roll-assign="${a.id}" aria-label="${a.name}分配数值">
+            <option value="">—</option>${opts}
+          </select>
+          <span class="mod">${cur >= 0 ? fmtMod(mod(scores[a.id])) : '—'}</span>
+          <span class="bonus">${cur >= 0 ? `最终 ${scores[a.id]}` : '未分配'}</span>
+        </div>`;
+      }).join('');
+      assign = `<div class="ch-subhead">分配到属性 <span class="hint">${leftCount ? `还有 ${leftCount} 项未分配` : '六项均已分配，可继续调整'}</span></div>
+        <div class="ab-input-row">${cells}</div>`;
+    }
+
+    return `${head}
+      <div class="roll-sets" role="group" aria-label="掷骰候选组">${cards}</div>
+      ${assign}`;
+  }
+
   function stepAbilities() {
     const spec = abilitySpec();
     const scores = finalScores();
@@ -697,15 +767,7 @@
           </div>`;
         }).join('')}</div>`;
     } else if (mode === 'roll') {
-      editor = `<div class="pb-head"><button type="button" class="btn btn-sm" data-roll-abilities>${icon('dice')} 投掷 4d6 弃最低（六次）</button>
-          <span class="dim">投掷结果会填入下方基础值，可再手动微调</span></div>
-        <div class="ab-input-row">${ABILITIES.map((a) => `
-          <div class="ab-cell">
-            <span class="name">${a.name}</span>
-            <input class="val" type="number" min="3" max="18" data-base-input="${a.id}" value="${num(ch.base[a.id])}" aria-label="${a.name}基础值">
-            <span class="mod">${fmtMod(mod(scores[a.id]))}</span>
-            <span class="bonus">最终 ${scores[a.id]}</span>
-          </div>`).join('')}</div>`;
+      editor = rollEditor(scores);
     } else {
       editor = `<div class="ab-input-row">${ABILITIES.map((a) => `
         <div class="ab-cell">
@@ -1085,6 +1147,17 @@
     } else if (el.dataset.baseSelect) {
       ch.base[el.dataset.baseSelect] = num(el.value);
       renderStep();
+    } else if (el.dataset.rollAssign) {
+      const set = rollPickedSet();
+      if (!set) return;
+      const ab = el.dataset.rollAssign;
+      const idx = el.value === '' ? -1 : Number(el.value);
+      ch.rollMap = ch.rollMap || {};
+      // 同一个数值只能分给一项属性：若已被别的属性占用，先把那边释放
+      if (idx >= 0) for (const k of Object.keys(ch.rollMap)) if (k !== ab && ch.rollMap[k] === idx) { ch.rollMap[k] = -1; ch.base[k] = 10; }
+      ch.rollMap[ab] = idx;
+      ch.base[ab] = idx >= 0 ? set.scores[idx] : 10;
+      renderStep();
     } else if (el.dataset.asi) {
       const st = slotState(el.dataset.asi);
       const field = el.dataset.asiField;
@@ -1207,6 +1280,10 @@
           ch.base = { strength: 15, dexterity: 14, constitution: 13, intelligence: 12, wisdom: 10, charisma: 8 };
         } else if (m === 'pointbuy') {
           ch.base = { strength: 8, dexterity: 8, constitution: 8, intelligence: 8, wisdom: 8, charisma: 8 };
+        } else if (m === 'roll') {
+          ch.rollPick = -1;
+          ch.rollMap = {};
+          ABILITIES.forEach((a) => { ch.base[a.id] = 10; });
         }
       }
       renderStep();
@@ -1225,17 +1302,40 @@
       renderStep();
       return;
     }
-    /* 掷骰 */
+    /* 掷骰：生成 5 组候选（4d6 弃最低 ×6），按总和高低排序 */
     if (hit('[data-roll-abilities]')) {
-      const rolls = [];
-      for (let i = 0; i < 6; i++) {
-        const dice = Array.from({ length: 4 }, () => 1 + Math.floor(Math.random() * 6)).sort((a, b) => b - a);
-        rolls.push(dice[0] + dice[1] + dice[2]);
+      const sets = [];
+      for (let k = 0; k < 5; k++) {
+        const scores = Array.from({ length: 6 }, () => roll4d6()).sort((a, b) => b - a);
+        sets.push({ scores, total: scores.reduce((a, b) => a + b, 0), modSum: scores.reduce((n, v) => n + mod(v), 0) });
       }
-      rolls.sort((a, b) => b - a);
-      ABILITIES.forEach((a, i) => { ch.base[a.id] = rolls[i]; });
+      sets.sort((a, b) => b.total - a.total);
+      ch.rollSets = sets;
+      ch.rollPick = -1;
+      ch.rollMap = {};
+      ABILITIES.forEach((a) => { ch.base[a.id] = 10; });
       renderStep();
-      TB.ui.toast(`掷骰结果：${rolls.join(' / ')}`, 'success');
+      TB.ui.toast('已生成 5 组属性值，选一组再分配到六项属性', 'success', 1800);
+      return;
+    }
+    /* 选一组候选 */
+    const rollSetBtn = hit('[data-roll-set]');
+    if (rollSetBtn) {
+      const idx = Number(rollSetBtn.dataset.rollSet);
+      if (!Array.isArray(ch.rollSets) || !ch.rollSets[idx]) return;
+      if (ch.rollPick !== idx) {
+        ch.rollPick = idx;
+        ch.rollMap = {};
+        ABILITIES.forEach((a) => { ch.base[a.id] = 10; });
+      }
+      renderStep();
+      return;
+    }
+    /* 重置分配（保留已投出的 5 组） */
+    if (hit('[data-roll-reset]')) {
+      ch.rollMap = {};
+      ABILITIES.forEach((a) => { ch.base[a.id] = 10; });
+      renderStep();
       return;
     }
 

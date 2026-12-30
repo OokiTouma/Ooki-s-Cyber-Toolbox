@@ -286,6 +286,7 @@
 .notice[data-tone="amber"] { border-left-color: var(--accent-3); }
 .notice[data-tone="danger"] { border-left-color: var(--danger); }
 .notice strong { color: var(--text); }
+.notice > svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 3px; color: var(--accent); }
 
 /* 空状态 */
 .empty {

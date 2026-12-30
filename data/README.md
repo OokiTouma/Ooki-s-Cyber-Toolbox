@@ -44,8 +44,10 @@
 {
   id: string;                    // 'elf'
   name: string; nameEn: string;
-  source: string;                // 归一分组：玩家手册 / 多元宇宙的怪物 / 异界传送 …
-  sourceRaw: string;             // 原始来源字符串
+  source: string;                // 首发规则书：玩家手册 / 瓦罗怪物指南 / 魔邓肯的众敌卷册 / 异界传送 …
+  sources: string[];             // 该种族出现过的全部规则书（首发在前，其余为重印/收录）
+  sourceNote: string;            // 补充说明，如“异界传送：赞迪卡”“在剑湾首次作为矮人亚种登场…”
+  sourceRaw: string;             // 旧数据的原始来源字符串（仅作追溯）
   size: string;                  // 中型 / 小型
   speed: number;                 // 尺
   darkvision: number;            // 0 表示无
@@ -66,12 +68,18 @@
     abilityScores: Record<string, number>;   // 也可能含 { choice, bonus }
     abilityScoreText: string;
     speed: number|null; darkvision: number|null; extraLanguages: number;
+    replaceAbility?: boolean;        // true = 属性加值“取代”种族默认加值（荒洲 龙血裔 / 峡谷裔）
     traits: { name: string; description: string }[];
   }[];
 }
 ```
 
 > 属性加值规则：固定值在 `abilityScores`；需要玩家自选的加值记录在 `abilityScoreChoice` 或 `abilityScoreText`（如半精灵、变体人类、多数《多元宇宙的怪物》种族），角色卡生成器据此渲染"自选属性加值"分配器。
+
+> 规则书来源由 `scripts/source/races.source.json` 统一校正（book = 首发规则书，also = 重印/收录，note = 备注）；
+> 旧数据没有的 5 个官方可选种族（枭人、半血裔、巫咒之子、复生者、佛丹人）来自 `scripts/source/races.extra.json`；
+> 补录的荒洲亚种（苍白精灵、莲甸半身人、龙血裔、峡谷裔）来自 `scripts/source/races.variants.extra.json`（其中龙血裔/峡谷裔带 `replaceAbility: true`）；
+> 原文转录自 5echm 各规则书页面（斯翠海文 / 鸦阁 / 艾奎兹玄）。
 
 ## classes —— 职业（含子职业、特性、施法信息）
 

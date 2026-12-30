@@ -115,6 +115,7 @@ function normalizeVariant(id, v) {
     speed: v.speed ?? null,
     darkvision: v.darkvision ?? null,
     extraLanguages: v.extraLanguages ?? 0,
+    replaceAbility: !!v.replaceAbility,
     traits: Array.isArray(v.traits) ? v.traits.map(t => ({ name: t.name || '', description: t.description || '' })) : [],
   };
 }
@@ -128,10 +129,29 @@ function sourceGroup(raw) {
   return text || '其他';
 }
 
-const races = raceIds.map(id => {
+/* 规则书来源：scripts/source/races.source.json 校正“首发规则书 + 重印/收录”，
+   补齐缺失的官方可选种族：scripts/source/races.extra.json */
+const RACE_SOURCES = JSON.parse(fs.readFileSync(path.join(root, 'scripts/source/races.source.json'), 'utf8'));
+const RACE_EXTRA = JSON.parse(fs.readFileSync(path.join(root, 'scripts/source/races.extra.json'), 'utf8'));
+const RACE_VARIANTS_EXTRA = JSON.parse(fs.readFileSync(path.join(root, 'scripts/source/races.variants.extra.json'), 'utf8'));
+function applyRaceSource(r) {
+  const ov = RACE_SOURCES[r.id];
+  if (ov && ov.book) {
+    r.source = ov.book;
+    r.sources = [ov.book, ...(ov.also || [])];
+    r.sourceNote = ov.note || '';
+  } else {
+    r.sources = r.source ? [r.source] : [];
+    r.sourceNote = '';
+  }
+  return r;
+}
+
+const legacyRaces = raceIds.map(id => {
   const r = RACES_DATA[id];
   const variantMap = { ...(r.variants || {}), ...(r.subraces || {}) };
   const variants = Object.entries(variantMap).map(([vid, v]) => normalizeVariant(vid, v || {}));
+  for (const ev of (RACE_VARIANTS_EXTRA[id] || [])) variants.push(normalizeVariant(ev.id, ev));
   const abilityScores = {};
   for (const k of ABILITY_KEYS) {
     if (r.abilityScores && typeof r.abilityScores[k] === 'number') abilityScores[k] = r.abilityScores[k];
@@ -164,7 +184,10 @@ const races = raceIds.map(id => {
     traits: Array.isArray(r.traits) ? r.traits.map(t => ({ name: t.name || '', description: t.description || '' })) : [],
     variants,
   };
-}).sort((a, b) => a.name.localeCompare(b.name, 'zh'));
+}).map(applyRaceSource);
+
+for (const extra of RACE_EXTRA) legacyRaces.push(applyRaceSource({ ...extra }));
+const races = legacyRaces.sort((a, b) => a.name.localeCompare(b.name, 'zh'));
 
 // ---------- 3. 职业 / 子职业 ----------
 const CLASS_META = {

@@ -1,0 +1,165 @@
+[
+  {
+    "id": "owlin",
+    "name": "枭人",
+    "nameEn": "Owlin",
+    "size": "中型或小型",
+    "speed": 30,
+    "darkvision": 120,
+    "abilityScores": {},
+    "abilityScoreChoice": null,
+    "abilityScoreText": "自选一项+2，另一项+1；或三项不同属性各+1",
+    "age": "寿命约一个世纪",
+    "languages": ["通用语"],
+    "extraLanguages": 1,
+    "description": "作为来自妖精荒野的巨猫头鹰的远亲，枭人有许多形态和体型——从娇小蓬松到宽翅威严。它们像其他类人生物一样有腿和胳膊，还有从后背或肩膀上长出的一双翅膀。如同猫头鹰，枭人也被恩赐了在移动和飞行时不会发出声响的翅膀，让它们能在图书馆里悄无声息地靠近你。",
+    "extra": {
+      "flySpeed": 30,
+      "swimSpeed": null,
+      "climbSpeed": null,
+      "extraSkills": null,
+      "skillChoices": null,
+      "languageNote": "",
+      "draconicAncestry": null
+    },
+    "traits": [
+      { "name": "黑暗视觉", "description": "在微光光照下，你身边 120 尺内可以视为等同于明亮光照；而在黑暗中则视为微光光照。你无法在黑暗中分辨颜色，只能看到有灰度的黑白画面。" },
+      { "name": "飞行", "description": "得益于你的翅膀，你拥有等同于步行速度（30 尺）的飞行速度。当你穿着中甲或重甲时，你无法使用该飞行速度。" },
+      { "name": "无声羽毛", "description": "你拥有隐匿技能的熟练项。" },
+      { "name": "生物类型", "description": "你是类人生物。" },
+      { "name": "体型", "description": "你的体型为中型或小型，选择该种族时进行决定。" }
+    ],
+    "variants": []
+  },
+  {
+    "id": "dhampir",
+    "name": "半血裔",
+    "nameEn": "Dhampir",
+    "size": "中型或小型",
+    "speed": 35,
+    "darkvision": 60,
+    "abilityScores": {},
+    "abilityScoreChoice": null,
+    "abilityScoreText": "自选一项+2，另一项+1；或三项不同属性各+1",
+    "age": "",
+    "languages": ["通用语"],
+    "extraLanguages": 1,
+    "description": "半血裔在生者与死者的世界间寻找平衡：他们保留着对生命的掌握，但这掌握也永无止境地被凶暴的饥饿所考验。与亡灵生物的联系让半血裔拥有一些吸血鬼的不死技艺，这表现为更快的速度、黑暗视觉以及吸吮生命的啃咬。",
+    "extra": {
+      "flySpeed": null,
+      "swimSpeed": null,
+      "climbSpeed": 35,
+      "extraSkills": null,
+      "skillChoices": null,
+      "languageNote": "",
+      "draconicAncestry": null
+    },
+    "traits": [
+      { "name": "黑暗视觉", "description": "在微光中，你可以将周围 60 尺内视为明亮环境般视物；在黑暗中则视为微光环境般视物。在黑暗中你将颜色辨识为不同深度的灰色。" },
+      { "name": "亡灵本质", "description": "你不需要呼吸。" },
+      { "name": "蛛行", "description": "你拥有等同于步行速度（35 尺）的攀爬速度。此外，自第 3 级起，不需要借助双手，你可以在垂直表面上站立与行走（包括上下左右），甚至可以倒立着悬挂在天花板上。" },
+      { "name": "吸血啃咬", "description": "你的尖牙啃咬是一件天生武器，视为你熟练的简易近战武器。以此啃咬攻击时，你用体质调整值代替力量调整值加在攻击与伤害上；命中造成 1d4 穿刺伤害。当你失去一半或更多生命值时，以此啃咬的攻击检定具有优势。命中非构装或亡灵的生物时，你可以选择：恢复等同穿刺伤害的生命值，或在下一次属性检定或攻击检定上获得等值加值。使用次数等于你的熟练加值，长休后全部恢复。" },
+      { "name": "先祖传承", "description": "若你以血统替换原种族，可保留原种族的技能熟练与攀爬、飞行或游泳速度；若在创建角色时直接选择此血统，则获得两项自选技能熟练。" },
+      { "name": "生物类型", "description": "你是类人生物。" },
+      { "name": "体型", "description": "你是中型或小型，获得此血统时选择。" }
+    ],
+    "variants": []
+  },
+  {
+    "id": "hexblood",
+    "name": "巫咒之子",
+    "nameEn": "Hexblood",
+    "size": "中型或小型",
+    "speed": 30,
+    "darkvision": 60,
+    "abilityScores": {},
+    "abilityScoreChoice": null,
+    "abilityScoreText": "自选一项+2，另一项+1；或三项不同属性各+1",
+    "age": "",
+    "languages": ["通用语"],
+    "extraLanguages": 1,
+    "description": "巫咒之子是被灌注了奥术秘法、妖精能量或玄秘巫术的个体。与鬼婆做交易以换取愿望的人，往往会发现自己被改变了：尖端分叉的耳朵、艳俗的肤色，以及一顶无法取下的活体王冠。除了这些标记，巫咒之子还拥有鬼婆一般的特性，比如黑暗视觉和各种用来欺骗感官或避免被欺骗的魔法手段。",
+    "extra": {
+      "flySpeed": null,
+      "swimSpeed": null,
+      "climbSpeed": null,
+      "extraSkills": null,
+      "skillChoices": null,
+      "languageNote": "",
+      "draconicAncestry": null
+    },
+    "traits": [
+      { "name": "黑暗视觉", "description": "在微光中，你可以将周围 60 尺内视为明亮环境般视物；在黑暗中则视为微光环境般视物。在黑暗中你将颜色辨识为不同深度的灰色。" },
+      { "name": "神秘信物", "description": "以一个附赠动作，你可以无害地移除自己的一缕头发、一片指甲或一颗牙齿，制成被灌注魔力的信物，持续到你完成长休。持有信物期间，你可以：心灵传信——与携带信物的生物相距 10 里内时，以一个动作传递不超过 25 个词的心灵感应信息；遥远视野——在信物 10 里内时，以一个动作进入持续 1 分钟的出神状态，通过信物视物听声（此时你对自身周围目盲耳聋），结束时信物被无害摧毁。使用后需完成长休才能再次创造信物。" },
+      { "name": "巫咒魔法", "description": "你可以通过此特性施展易容术（disguise self）与脆弱诅咒（hex）各一次，长休后恢复；也可以用你拥有的法术位施放它们。智力、感知或魅力是你施展这些法术的关键属性（获得血统时选定）。" },
+      { "name": "先祖传承", "description": "若你以血统替换原种族，可保留原种族的技能熟练与攀爬、飞行或游泳速度；若在创建角色时直接选择此血统，则获得两项自选技能熟练。" },
+      { "name": "生物类型", "description": "你是妖精。" },
+      { "name": "体型", "description": "你是中型或小型，获得此血统时选择。" }
+    ],
+    "variants": []
+  },
+  {
+    "id": "reborn",
+    "name": "复生者",
+    "nameEn": "Reborn",
+    "size": "中型或小型",
+    "speed": 30,
+    "darkvision": 0,
+    "abilityScores": {},
+    "abilityScoreChoice": null,
+    "abilityScoreText": "自选一项+2，另一项+1；或三项不同属性各+1",
+    "age": "",
+    "languages": ["通用语"],
+    "extraLanguages": 1,
+    "description": "死亡并不总是终结。复生者曾死去，却以某种方式仍然活着：有些身上留着致命伤疤；有些是魔法或科学的奇迹，以不匹配的肢体缝合而成，或是在人造躯体中承载着神秘意识。无论起源为何，复生者都意识到自己有了新生，并追寻着自己的经历与答案。",
+    "extra": {
+      "flySpeed": null,
+      "swimSpeed": null,
+      "climbSpeed": null,
+      "extraSkills": null,
+      "skillChoices": null,
+      "languageNote": "",
+      "draconicAncestry": null
+    },
+    "traits": [
+      { "name": "亡灵本质", "description": "你在对抗疾病和中毒的豁免上具有优势，并对毒素伤害具有抗性；你在死亡豁免上具有优势；你不需要进食、喝水或呼吸；你不需要睡眠，魔法也无法让你睡眠——可以花费 4 小时保持静止但清醒的状态来完成长休。" },
+      { "name": "往昔知识", "description": "当你进行使用一项技能的属性检定时，可以在看到 d20 结果后立刻投掷一枚 d6 并加到检定上。使用次数等于你的熟练加值，长休后全部恢复。" },
+      { "name": "先祖传承", "description": "若你以血统替换原种族，可保留原种族的技能熟练与攀爬、飞行或游泳速度；若在创建角色时直接选择此血统，则获得两项自选技能熟练。" },
+      { "name": "生物类型", "description": "你是类人生物。" },
+      { "name": "体型", "description": "你是中型或小型，获得此血统时选择。" }
+    ],
+    "variants": []
+  },
+  {
+    "id": "verdan",
+    "name": "佛丹人",
+    "nameEn": "Verdan",
+    "size": "小型（5 级起为中型）",
+    "speed": 30,
+    "darkvision": 0,
+    "abilityScores": { "constitution": 1, "charisma": 2 },
+    "abilityScoreChoice": null,
+    "abilityScoreText": "",
+    "age": "24 岁左右成年，可能活到近 200 岁（尚无老死案例）",
+    "languages": ["通用语", "地精语"],
+    "extraLanguages": 1,
+    "description": "佛丹人是被“忍受者”（That-Which-Endures）的熵之力量改变的地精与大地精后裔：皮肤化为玉石色、血液变黑、耳朵变尖，并获得了有限的心灵感应，代价是忘却了自己的历史。他们仍在不断变异，身体会随年龄增长而改变，因此没有固定的文化认同，常带着好奇心四处旅行。",
+    "extra": {
+      "flySpeed": null,
+      "swimSpeed": null,
+      "climbSpeed": null,
+      "extraSkills": null,
+      "skillChoices": null,
+      "languageNote": "",
+      "draconicAncestry": null
+    },
+    "traits": [
+      { "name": "体型", "description": "第 1 级时你是小型生物；当你达到 5 级时，你转变为中型生物。" },
+      { "name": "黑血疗愈", "description": "若你在短休结束时花费的任何生命骰掷出了 1 或 2，你可以重掷该骰子，但必须使用新的掷骰结果。" },
+      { "name": "有限心灵感应", "description": "你可以用心灵感应与周围 30 尺内你能看到的任何生物交流。你不需要与它掌握同一门语言，它就能理解你的心灵感应，但它必须能理解至少一门语言。这种交流缓慢而有限，只能传递简单的想法和直接的概念。" },
+      { "name": "说服力", "description": "这一族群缺乏历史，使你显得值得信赖而谦虚。你拥有游说技能的熟练项。" },
+      { "name": "心灵感应洞悉", "description": "你的心灵与周围世界的联系增强了你的意志。你在所有感知和魅力豁免检定中具有优势。" }
+    ],
+    "variants": []
+  }
+]
