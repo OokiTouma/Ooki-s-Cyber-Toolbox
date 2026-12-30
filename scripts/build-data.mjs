@@ -329,6 +329,67 @@ for (const [group, meta] of Object.entries(WEAPON_GROUPS)) {
 
 const languages = Object.entries(LANGUAGES).map(([id, l]) => ({ id, name: l.name, nameEn: l.nameEn || '', description: l.description || '' }));
 
+// ---------- 怪物（怪物图鉴 + 战斗追踪器自带扩展） ----------
+const CR_NUM = (c) => {
+  const v = String(c);
+  if (v.includes('/')) { const [a, b] = v.split('/'); return +a / +b; }
+  return +v || 0;
+};
+const usedMonsterIds = new Set();
+const monsterSlug = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+function monsterId(name, nameEn, i) {
+  const base = monsterSlug(nameEn) || 'monster-' + i;
+  let id = base, n = 2;
+  while (usedMonsterIds.has(id)) id = base + '-' + (n++);
+  usedMonsterIds.add(id);
+  return id;
+}
+const mmMonsters = JSON.parse(fs.readFileSync(path.join(root, 'scripts/source/monsters.mm.json'), 'utf8'));
+const monsters = mmMonsters.map((m, i) => ({
+  id: monsterId(m.name, m.nameEn, i),
+  name: m.name, nameEn: m.nameEn || '', size: m.size || '',
+  type: m.type || '其他', typeFull: m.typeFull || m.type || '', alignment: m.alignment || '',
+  ac: m.ac, hp: m.hp, cr: m.cr, xp: m.xp, init: m.init || 0, abilities: m.abilities || null,
+  source: '怪物图鉴',
+}));
+
+// 战斗追踪器原有怪物数据里不在怪物图鉴的（凡达林、龙类扩展等）一并收进统一数据层
+const mctx = { console };
+vm.createContext(mctx);
+for (const f of ['monsters_data.js', 'monsters_data_extended.js']) {
+  const fp = path.join(root, 'combat-tracker', f);
+  if (fs.existsSync(fp)) vm.runInContext(fs.readFileSync(fp, 'utf8'), mctx);
+}
+const legacySets = vm.runInContext('({ a: typeof MONSTERS_DATA !== "undefined" ? MONSTERS_DATA : null, b: typeof MONSTERS_DATA_EXTENDED !== "undefined" ? MONSTERS_DATA_EXTENDED : null })', mctx);
+const knownNames = new Set(monsters.map((m) => m.name));
+let extraMonsters = 0;
+for (const setRoot of [legacySets.a, legacySets.b]) {
+  if (!setRoot) continue;
+  for (const key of Object.keys(setRoot)) {
+    const set = setRoot[key];
+    if (!set || !set.monsters || typeof set.monsters !== 'object') continue;
+    for (const mk of Object.keys(set.monsters)) {
+      const raw = set.monsters[mk];
+      if (!raw || !raw.name || raw.cr == null || raw.hp == null) continue;
+      const pm = String(raw.name).match(/^(.+?)\s*[（(]([^）)]+)[）)]\s*$/);
+      const name = (pm ? pm[1] : String(raw.name)).trim();
+      if (knownNames.has(name)) continue;
+      knownNames.add(name);
+      const ab = raw.abilities || {};
+      const init = raw.initiative != null ? Number(raw.initiative) : (ab.dex != null ? Math.floor((ab.dex - 10) / 2) : 0);
+      monsters.push({
+        id: monsterId(name, pm ? pm[2] : '', monsters.length),
+        name, nameEn: pm ? pm[2].trim() : '', size: raw.size || '', type: '其他', typeFull: '',
+        alignment: raw.alignment || '', ac: Number(raw.ac) || null, hp: Number(raw.hp) || null,
+        cr: String(raw.cr), xp: Number(raw.xp) || 0, init,
+        abilities: Object.keys(ab).length ? ab : null, source: raw.source || '扩展',
+      });
+      extraMonsters++;
+    }
+  }
+}
+monsters.sort((a, b) => CR_NUM(a.cr) - CR_NUM(b.cr) || a.name.localeCompare(b.name, 'zh-CN'));
+
 // ---------- 输出 ----------
 console.log('构建数据层:');
 writeData('spells', spells);
@@ -358,13 +419,14 @@ const abilities = [
 ];
 writeData('progression', { ...progression, skills, alignments, abilities });
 writeData('languages', languages);
+writeData('monsters', monsters);
 
 const stats = {
   generatedAt: new Date().toISOString(),
   spells: spells.length, races: races.length, classes: classes.length,
   subclasses: classes.reduce((n, c) => n + c.subclasses.length, 0),
   feats: feats.length, backgrounds: backgrounds.length,
-  armor: armor.length, weapons: weapons.length,
+  armor: armor.length, weapons: weapons.length, monsters: monsters.length,
 };
 fs.writeFileSync(path.join(outDir, 'stats.json'), JSON.stringify(stats, null, 2));
 console.log('统计:', JSON.stringify(stats));

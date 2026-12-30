@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>遭遇构筑 | 阿正的赛博工具箱</title>
+  <meta name="description" content="D&D 5E 遭遇构筑器：按 2014 / 2024 规则计算遭遇难度（XP 阈值、数量倍率、调整后 XP），怪物数据来自《怪物图鉴》，可一键推送到战斗追踪器。">
+  <meta name="theme-color" content="#080b11">
+  <script>try{var t=localStorage.getItem('tb.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  <link rel="stylesheet" href="../assets/css/tokens.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/shell.css">
+  <link rel="stylesheet" href="encounter.css">
+</head>
+<body data-page="encounter">
+  <a class="skip-link" href="#mList">跳到怪物列表</a>
+
+  <main class="tb-main">
+    <div class="tb-page tb-page--wide enc-page">
+      <header class="tb-page-head">
+        <span class="eyebrow">工具 · Encounter Builder</span>
+        <h1 class="tb-page-title"><span class="tb-page-icon" data-icon="sword"></span>遭遇构筑</h1>
+        <p class="tb-page-desc">复刻 Kobold+ Fight Club 的遭遇难度算法：设好队伍与怪物，实时给出原始 XP、数量倍率、调整后 XP 与难度档位。支持 2014 / 2024 两套规则，配好后可一键推送到战斗追踪器开始跑团。</p>
+      </header>
+
+      <div class="enc-layout">
+        <!-- 左：怪物库 -->
+        <section class="enc-main" aria-label="怪物库">
+          <div class="enc-toolbar panel">
+            <label class="enc-search">
+              <span id="searchIcon" aria-hidden="true"></span>
+              <input class="input" id="mSearch" type="search" placeholder="搜索怪物（中文 / 英文名）" autocomplete="off" aria-label="搜索怪物">
+            </label>
+            <select class="select" id="mType" aria-label="按生物类型筛选"></select>
+            <select class="select" id="mCr" aria-label="按挑战等级筛选">
+              <option value="">全部 CR</option>
+              <option value="0-0.5">CR 0 – 1/2</option>
+              <option value="0.6-4">CR 1 – 4</option>
+              <option value="4.1-10">CR 5 – 10</option>
+              <option value="10.1-16">CR 11 – 16</option>
+              <option value="16.1-30">CR 17+</option>
+            </select>
+            <span class="enc-toolbar-meta" id="mCount">—</span>
+          </div>
+          <div class="enc-list" id="mList" role="list" aria-live="polite"></div>
+        </section>
+
+        <!-- 右：队伍 + 遭遇 + 已保存 -->
+        <aside class="enc-side">
+          <section class="panel enc-card enc-party" aria-label="队伍设置">
+            <div class="enc-card-head">
+              <h2>队伍</h2>
+              <span class="dim" id="partySummary"></span>
+            </div>
+            <div class="enc-party-rows" id="partyRows"></div>
+            <button class="btn btn-ghost btn-sm" type="button" id="partyAdd" style="align-self:flex-start">
+              <span data-icon="plus" style="display:inline-grid"></span>添加等级组
+            </button>
+            <p class="enc-note" id="partyNote"></p>
+          </section>
+
+          <section class="panel enc-card enc-enc" aria-label="遭遇与难度">
+            <div class="enc-card-head">
+              <h2>遭遇</h2>
+              <div class="enc-rules" role="group" aria-label="规则版本">
+                <button type="button" class="chip enc-rule" data-ruleset="2014">2014 规则</button>
+                <button type="button" class="chip enc-rule" data-ruleset="2024">2024 规则</button>
+              </div>
+            </div>
+
+            <div class="enc-diff">
+              <div class="enc-diff-top">
+                <span class="enc-diff-label">遭遇难度</span>
+                <strong class="enc-diff-value" id="diffValue" data-tone="muted">—</strong>
+              </div>
+              <div class="enc-meter" id="diffMeter" aria-hidden="true"></div>
+              <div class="enc-meter-scale" id="diffScale"></div>
+              <p class="enc-diff-hint" id="diffHint"></p>
+            </div>
+
+            <div class="enc-stats" aria-live="polite">
+              <div><span>原始 XP</span><b id="statRaw">0</b></div>
+              <div><span>数量倍率</span><b id="statMult">×1</b></div>
+              <div><span>调整后 XP</span><b id="statAdjusted">0</b></div>
+              <div><span>每人 XP</span><b id="statPer">0</b></div>
+            </div>
+
+            <div class="enc-ehead">
+              <span class="dim" id="encSummary">遭遇中还没有怪物</span>
+              <button class="btn btn-ghost btn-sm" type="button" id="encClear">清空</button>
+            </div>
+            <div class="enc-entries" id="encList"></div>
+
+            <div class="enc-actions">
+              <label class="check"><input type="checkbox" id="appendChk" checked>追加到当前战斗（保留战斗追踪器里已有的单位）</label>
+              <button class="btn btn-outline btn-flex" type="button" id="btnSave">
+                <span data-icon="save" style="display:inline-grid"></span>保存遭遇
+              </button>
+              <button class="btn btn-primary btn-flex" type="button" id="btnFight">
+                <span data-icon="sword" style="display:inline-grid"></span>开始战斗
+              </button>
+            </div>
+          </section>
+
+          <section class="panel enc-card enc-saved" aria-label="已保存的遭遇">
+            <div class="enc-card-head">
+              <h2>已保存遭遇</h2>
+              <span class="dim" id="savedCount"></span>
+            </div>
+            <div class="enc-saved-list" id="savedList"></div>
+          </section>
+
+          <p class="enc-foot">规则依据 D&amp;D 5E《城主指南》（2014 / 2024）；计算逻辑复刻自开源的 Kobold+ Fight Club（MIT License）。怪物数据来自《怪物图鉴》中文译本与战斗追踪器原有扩展，全部保存在本地浏览器。</p>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <!-- 运行时 -->
+  <script src="../assets/js/toolbox.js"></script>
+  <!-- 数据层（由 scripts/build-data.mjs 生成） -->
+  <script src="../data/monsters.js"></script>
+  <script src="../assets/js/encounter-rules.js"></script>
+  <script src="encounter.js"></script>
+</body>
+</html>

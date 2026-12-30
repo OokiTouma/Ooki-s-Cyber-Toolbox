@@ -1,5 +1,5 @@
 // 通过 Chrome DevTools Protocol 驱动无头 Edge：
-//   node scripts/cdp.mjs <url> [--wait ms] [--eval "js 表达式"] [--shot 输出名] [--full] [--media print] [--width 1440] [--height 900]
+//   node scripts/cdp.mjs <url> [--wait ms] [--eval "js 表达式"] [--eval2 "\"导航后再求值\""] [--wait2 ms] [--shot 输出名] [--full] [--media print] [--width 1440] [--height 900]
 // 输出：JS 求值结果、控制台错误、截图路径
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -14,6 +14,8 @@ const opt = (name, def) => { const i = args.indexOf('--' + name); return i >= 0 
 const flag = (name) => args.includes('--' + name);
 const waitMs = Number(opt('wait', 1200));
 const evalExpr = opt('eval', null);
+const eval2 = opt('eval2', null);
+const wait2 = Number(opt('wait2', 2200));
 const shotName = opt('shot', null);
 const width = Number(opt('width', 1440));
 const height = Number(opt('height', 900));
@@ -88,6 +90,17 @@ async function main() {
     } else {
       const v = res.result.value;
       console.log('EVAL:', typeof v === 'string' ? v : JSON.stringify(v, null, 1));
+    }
+  }
+
+  if (eval2) {
+    await sleep(wait2);
+    const res2 = await send('Runtime.evaluate', { expression: eval2, awaitPromise: true, returnByValue: true });
+    if (res2.exceptionDetails) {
+      console.log('EVAL2 ERROR:', res2.exceptionDetails.exception?.description || res2.exceptionDetails.text);
+    } else {
+      const v = res2.result.value;
+      console.log('EVAL2:', typeof v === 'string' ? v : JSON.stringify(v, null, 1));
     }
   }
 

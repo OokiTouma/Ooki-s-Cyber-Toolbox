@@ -17,7 +17,8 @@
 | 资料库 | `compendium/` | 法术 · 种族 · 职业与子职业 · 专长 · 背景 · 装备，统一列表 + 详情、搜索与多维筛选 |
 | 角色卡生成器 | `character/` | **左侧可点击角色卡 + 右侧编辑面板**（点卡片区域 → 右侧改对应章节）；自动草稿、多存档、JSON 导入导出、打印 / 导出 PDF |
 | 骰子模拟器 | `dice-simulator/` | 俯视 3D 骰盘：D4 / D6 / D8 / D10 / D12 / D20 / D100 从上方落下，翻滚 + 多次弹跳后平放落定，结果面朝上可读；修正值、快捷预设、投掷记录（自研 Canvas 3D 引擎，零依赖） |
-| 战斗追踪器 | `combat-tracker/` | 先攻、回合、HP、状态，内置怪物数据 |
+| 战斗追踪器 | `combat-tracker/` | 先攻、回合、HP、状态，内置怪物数据；可接收遭遇构筑推送的遭遇（预掷先攻、追加或替换） |
+| 遭遇构筑 | `combat-tracker/encounter.html` | 复刻 Kobold+ Fight Club：451 只怪物、队伍预算、数量倍率、调整后 XP、难度条（2014 / 2024 规则）、保存遭遇、一键推送进战斗追踪器 |
 | 城主辅助 | `dm-assistant/` | 剧本推进、朗读、NPC、规则速查、笔记与计时器 |
 
 全局快捷键：`Ctrl / ⌘ + K` 唤起命令面板，可搜索工具、法术、种族、职业、子职业、专长、背景与装备；资料库内按 `/` 聚焦列表搜索。
@@ -41,7 +42,7 @@
 │     └─ data.js              数据访问层：索引、标签映射、全局搜索
 ├─ data/                      统一数据层（由脚本生成，勿手改）
 │  ├─ spells.js / races.js / classes.js / feats.js / backgrounds.js
-│  ├─ equipment.js / progression.js / languages.js
+│  ├─ equipment.js / progression.js / languages.js / monsters.js
 │  ├─ stats.json              数据统计
 │  └─ README.md               数据结构说明（Schema）
 ├─ compendium/                资料库单页应用
@@ -52,16 +53,23 @@
 │  ├─ index.html · dice.css   页面与样式
 │  ├─ dice.js                 3D 骰子引擎：凸包几何、面标注、落定定向、Canvas 渲染
 │  └─ roller.js               骰池 / 修正值 / 结果 / 投掷记录
-├─ combat-tracker/ dm-assistant/
+├─ combat-tracker/            战斗追踪器 + 遭遇构筑
 │  ├─ index.html              壳包装页（导航 + iframe）
-│  └─ app.html …              旧版工具本体（仅修复绝对路径，功能保持不变）
+│  ├─ app.html · app.js …     旧版战斗追踪器本体（仅修复绝对路径与遭遇推送入口）
+│  ├─ encounter.html          遭遇构筑页（怪物库 / 队伍 / 遭遇与难度条）
+│  └─ encounter.css · encounter.js
+├─ dm-assistant/
+│  ├─ index.html              壳包装页（导航 + iframe）
+│  └─ app.html …              旧版城主辅助本体
 ├─ spell-search/              旧「法术速查」→ 跳转到 资料库 · 法术
 ├─ dnd-character-creator*/    旧两版角色卡 → 跳转到 角色卡生成器
 ├─ scripts/
 │  ├─ import-5echm.mjs        解析 5echm 法术 HTML → scripts/source/spells.phb.json
+│  ├─ import-5echm-monsters.mjs  解析 5echm 怪物图鉴 HTML → scripts/source/monsters.mm.json
 │  ├─ build-data.mjs          合并数据源 → data/*.js
 │  ├─ legacy-data/            旧版数据源（种族 / 职业 / 专长 / 背景 / 武器 / 法术扩展）
 │  ├─ source/spells.phb.json  5echm 玩家手册 361 条法术的解析结果（已提交）
+│  ├─ source/monsters.mm.json 5echm 怪物图鉴 424 条怪物的解析结果（已提交）
 │  ├─ shot.mjs · cdp.mjs      无头浏览器截图 / CDP 调试脚本（开发辅助）
 ├─ design-system.css · common.js   旧版公共层（仅旧工具 `app.html` 引用）
 └─ README.md
@@ -134,6 +142,17 @@
 - 视角：**俯视相机**（位于骰盘正上方）。桌面即屏幕平面，高度沿视线方向；越高的骰子离相机越近，被放大并向远离画面中心的方向偏移（视差），因此能看到侧棱、也能看出骰子“悬在桌面上方”。
 - 动画：从上方落下（自由落体）→ 触地后按恢复系数 e≈0.74–0.84 弹起，连续 6–8 次逐渐变小的弹跳；水平方向按摩擦系数 f≈0.55–0.75 滑行、每跳递减；旋转由两轴翻滚叠加（主轴 2–4.5 圈、副轴 1–2.4 圈），旋转余量与水平行程同步衰减，落定时结果面正对上方并保证数字正向可读。桌面软阴影随高度变大变淡。支持 1–12 颗混投、修正值、快捷预设（1D20 / 2D6 / 4D6 / D100）、投掷记录与本地持久化，遵循 `prefers-reduced-motion`。
 
+### 8. 遭遇构筑（复刻 Kobold+ Fight Club）
+
+计算核心在 `assets/js/encounter-rules.js`（纯函数、零依赖，Node 可直接 `require` 做单元测试），算法复刻自开源的 [Kobold+ Fight Club](https://github.com/fantasycalendar/kobold-plus-fight-club)（MIT）：
+
+- **2014 规则（DMG）**：每名角色按等级取「简单 / 中等 / 困难 / 致命」XP 阈值，按队伍全员求和 = 预算；怪物原始 XP 总和 × 数量倍率 = 调整后 XP。倍率按怪物总数取 `1 / 1.5 / 2 / 2.5 / 3 / 4`（3 只以下按只数，4–6 只 ×2，7–10 只 ×2.5，11–14 只 ×3，15+ 只 ×4），队伍 <3 人倍率上移一档、>5 人下移一档（`×0.5`–`×5`）。调整后 XP 落在哪个阈值区间就判定为 微不足道 / 简单 / 中等 / 困难 / 致命。
+- **2024 规则（新版 DMG）**：没有数量倍率，直接用怪物 XP 总和与「低 / 中 / 高」预算比较；低于低 → 微不足道，低于中 → 低，低于高 → 中，低于高×1.5 → 高，再高即致命。
+- 支持多个等级组（如 3 个 5 级 + 1 个 3 级），预算按各组「人数 × 该等级阈值」累加；`每人 XP` 始终用原始 XP 除以总人数（奖励经验不看调整后 XP）。
+- 页面（`combat-tracker/encounter.html`）：左侧 451 只怪物的可搜索 / 可按类型和 CR 筛选的列表；右侧队伍设置、遭遇列表（计数步进）、难度条（分段色带 + 当前落点指针 + 各档阈值 + 距下一档还差多少 XP）、原始 / 调整后 / 每人 XP 统计；支持保存 / 载入遭遇（localStorage，最多 20 条）与 2014 / 2024 规则一键切换。
+- **推送到战斗追踪器**：点「开始战斗」时给每只怪物掷先攻（d20 + 敏捷调整值），通过 `dmToCombatTransfer` 传给 `combat-tracker/`；勾选「追加到当前战斗」时保留追踪器里已有的单位，否则替换（并弹确认）。战斗追踪器打开后会显示「已导入 / 已追加遭遇」提示。
+- 怪物数据来自 5echm《怪物图鉴》中文译本（`scripts/import-5echm-monsters.mjs` 解析 424 条，含名称、中英文名、体型、类型、阵营、AC、HP、CR、XP、六维与先攻调整值），再加上战斗追踪器原有的凡达林 / 龙类等扩展怪物，统一存入 `data/monsters.js`。
+
 ---
 
 ## 数据管线
@@ -144,6 +163,10 @@
 # 1) （可选）重新从 5echm 原始 HTML 解析玩家手册法术 → scripts/source/spells.phb.json
 #    需要 .ref/spell_*.html（见 scripts/import-5echm.mjs 顶部说明）
 node scripts/import-5echm.mjs
+
+# 1.5) （可选）重新解析怪物图鉴 HTML → scripts/source/monsters.mm.json
+#      需要 .ref/5echm/怪物图鉴/**（5echm 仓库）
+node scripts/import-5echm-monsters.mjs
 
 # 2) 合并数据源，生成 data/*.js
 node scripts/build-data.mjs
@@ -159,6 +182,7 @@ node scripts/build-data.mjs
 | 专长 | 72 | 旧版 `data.js` |
 | 背景 | 39 | 旧版 `data.js` |
 | 武器 / 护甲 | 70 / 13 | 旧版 `weapons.js`、`data.js` |
+| 怪物 | 451（怪物图鉴 424 + 战斗追踪器扩展 27） | 5echm《怪物图鉴》解析 + `combat-tracker/monsters_data*.js` |
 | 规则表 | 熟练加值、经验、法术位、技能、阵营、属性 | 5E 规则整理 |
 
 字段定义见 [`data/README.md`](data/README.md)。扩展新资料类型时：在 `build-data.mjs` 中生成对应的 `data/<type>.js` → 在 `assets/js/data.js` 注册索引与搜索 → 在 `compendium/compendium.js` 的 `TYPES` 中新增一个配置对象（筛选 / 列表 / 卡片 / 详情），并在 `TB.NAV` 增加导航项即可。
@@ -181,6 +205,7 @@ python -m http.server 8765 --bind 127.0.0.1
 # 无头浏览器截图 / 断言（需要本机 Edge；开发辅助脚本）
 node scripts/cdp.mjs "http://127.0.0.1:8765/compendium/#/spells" --wait 1200 --shot spells 1440 900
 node scripts/cdp.mjs "http://127.0.0.1:8765/character/" --wait 1200 --eval "document.querySelectorAll('.ch-step-btn').length"
+node scripts/cdp.mjs "http://127.0.0.1:8765/combat-tracker/encounter.html" --wait 1200 --eval "document.querySelectorAll('.enc-mrow').length"
 ```
 
 ---
@@ -200,6 +225,7 @@ node scripts/cdp.mjs "http://127.0.0.1:8765/character/" --wait 1200 --eval "docu
 
 ## 说明与致谢
 
+- 遭遇难度算法复刻自 [Kobold+ Fight Club](https://github.com/fantasycalendar/kobold-plus-fight-club)（MIT License）。
 - 资料整理参考 [5E 不全书](https://5echm.kagangtuya.top/)（源码：[DND5eChm](https://github.com/DND5eChm/DND5e_chm)），角色卡字段结构参考 [dnd.center/card](https://dnd.center/card/)。
 - 本项目为个人跑团辅助工具，资料内容以原始规则书为准；如发现译文或数据错误，欢迎提 Issue 指正。
 - 所有角色、存档、战斗与偏好均保存在浏览器 `localStorage`，不会上传到任何服务器。

@@ -149,6 +149,30 @@
 { id: string; name: string; nameEn: string; description: string }
 ```
 
+## monsters —— 怪物（遭遇构筑 / 战斗追踪器）
+
+```ts
+{
+  id: string;            // 'zombie'（nameEn 的 slug，重名时追加序号）
+  name: string;          // '丧尸'
+  nameEn: string;        // 'Zombies'
+  size: string;          // 微型 / 小型 / 中型 / 大型 / 巨型 / 超巨型
+  type: string;          // 归一化类型（筛选键）：野兽 / 亡灵 / 龙类 / 怪兽 / 类人 / 邪魔 / 天族 / …
+  typeFull: string;      // 原始完整类型，如 '类人（精灵）'、'邪魔（魔鬼）'
+  alignment: string;     // '中立邪恶' / '无阵营' …
+  ac: number | null;     // 护甲等级
+  hp: number | null;     // 平均生命值
+  cr: string;            // '0' / '1/8' / '1/4' / '1/2' / '1' … '30'
+  xp: number;            // 对应 XP（原文缺失时按 DMG 的 CR→XP 表补齐）
+  init: number;          // 先攻调整值（敏捷调整值），遭遇构筑推送时用来掷先攻
+  abilities: { str?: number; dex?: number; con?: number; int?: number; wis?: number; cha?: number } | null;
+  source: string;        // '怪物图鉴' | '扩展'（战斗追踪器原有的凡达林 / 龙类等）
+}
+```
+
+> 怪物主要来源于 5echm《怪物图鉴》中文译本解析（424 条），其余由 `combat-tracker/monsters_data*.js` 合并而来（27 条）。
+> 遭遇难度计算不使用本文件，而是消费 `assets/js/encounter-rules.js`；页面通过 `window.TB_DATA.monsters` 与 `TB.data.monsters` 访问。
+
 ---
 
 ## 扩展新资料类型的步骤

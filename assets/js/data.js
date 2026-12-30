@@ -80,6 +80,7 @@
     classes: list.classes,
     feats: list.feats,
     backgrounds: list.backgrounds,
+    monsters: D.monsters || [],
     equipment,
     progression: D.progression || {},
     languages: D.languages || [],

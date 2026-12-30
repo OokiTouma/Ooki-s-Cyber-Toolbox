@@ -2047,12 +2047,13 @@
             try {
                 const transfer = JSON.parse(rawTransfer);
                 const isFresh = transfer.timestamp && (Date.now() - transfer.timestamp < 60000);
-                if (!isFresh || transfer.source !== 'dm-assistant' || !transfer.encounter) {
+                if (!isFresh || (transfer.source !== 'dm-assistant' && transfer.source !== 'encounter-builder') || !transfer.encounter) {
                     localStorage.removeItem(DM_TRANSFER_KEY);
                     return;
                 }
 
-                if (combatants.length > 0 && !confirm('检测到来自 DM Assistant 的遭遇数据。导入将清空当前战斗列表，是否继续？')) {
+                const appendMode = !!(transfer.encounter.options && transfer.encounter.options.append);
+                if (!appendMode && combatants.length > 0 && !confirm('检测到外部遭遇数据。导入将清空当前战斗列表，是否继续？')) {
                     return;
                 }
 
@@ -2131,6 +2132,18 @@
                 };
             });
 
+            // 来自遭遇构筑的追加模式：保留当前战斗列表，只把新单位加进来
+            if (encounter.options && encounter.options.append && combatants.length > 0) {
+                combatants = [...combatants, ...processedEnemies, ...processedPlayers];
+                if (encounter.options.autoInitiative) {
+                    sortByInitiative();
+                } else {
+                    renderCombatants();
+                }
+                showNotification(`已追加遭遇：${encounter.name || '未命名遭遇'}`);
+                return;
+            }
+
             // 检查是否需要弹窗填写玩家先攻
             const needsPlayerInput = encounter.options?.autoInitiative && 
                 processedPlayers.some(p => p.needsPlayerInput && p.initiative === 0);
@@ -2163,7 +2176,7 @@
                     renderCombatants();
                 }
 
-                showNotification(`已导入 DM 遭遇：${encounter.name || '未命名遭遇'}`);
+                showNotification(`已导入遭遇：${encounter.name || '未命名遭遇'}`);
             }
         }
 

@@ -691,7 +691,7 @@ class CombatTracker {
         try {
             const transfer = JSON.parse(rawTransfer);
             const isFresh = transfer.timestamp && (Date.now() - transfer.timestamp < 60000);
-            if (!isFresh || transfer.source !== 'dm-assistant' || !transfer.encounter) {
+            if (!isFresh || (transfer.source !== 'dm-assistant' && transfer.source !== 'encounter-builder') || !transfer.encounter) {
                 localStorage.removeItem('dmToCombatTransfer');
                 return;
             }
