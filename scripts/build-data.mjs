@@ -492,6 +492,31 @@ if (LEGACY_EXT_ENCOUNTERS && Array.isArray(LEGACY_EXT_ENCOUNTERS.encounters)) {
   }
 }
 
+// ---------- 可选特性的选择规格（scripts/source/feature-choices.json） ----------
+const FEATURE_CHOICES = JSON.parse(fs.readFileSync(path.join(root, 'scripts/source/feature-choices.json'), 'utf8'));
+let choiceAttached = 0;
+for (const [rid, map] of Object.entries(FEATURE_CHOICES.races || {})) {
+  const race = races.find((r) => r.id === rid);
+  if (!race) { console.warn('feature-choices: 未找到种族', rid); continue; }
+  for (const [tname, spec] of Object.entries(map)) {
+    const t = (race.traits || []).find((x) => x.name === tname);
+    if (!t) { console.warn('feature-choices: 未找到种族特性', rid, tname); continue; }
+    t.choice = spec; choiceAttached++;
+  }
+}
+for (const [ckey, map] of Object.entries(FEATURE_CHOICES.classes || {})) {
+  const [cid, sid] = ckey.split('/');
+  const cls = classes.find((c) => c.id === cid);
+  if (!cls) { console.warn('feature-choices: 未找到职业', ckey); continue; }
+  if (sid && !cls.subclasses.some((s) => s.id === sid)) { console.warn('feature-choices: 未找到子职业', ckey); continue; }
+  const list = sid ? cls.subclasses.find((s) => s.id === sid).features : cls.features;
+  for (const [fname, spec] of Object.entries(map)) {
+    const f = (list || []).find((x) => x.name === fname);
+    if (!f) { console.warn('feature-choices: 未找到职业特性', ckey, fname); continue; }
+    f.choice = spec; choiceAttached++;
+  }
+}
+
 // ---------- 输出 ----------
 console.log('构建数据层:');
 writeData('spells', spells);

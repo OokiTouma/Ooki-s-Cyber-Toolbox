@@ -441,3 +441,31 @@
 .cmp-stat dd { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
 .cmp-stat dd .sub { display: block; font-size: var(--fs-xs); font-weight: 400; color: var(--text-3); margin-top: 1px; }
 
+
+/* ---------- 特性卡片（种族特性 / 职业特性 / 专长；资料库与角色卡共用） ---------- */
+.trait-list { display: flex; flex-direction: column; gap: 8px; }
+.trait {
+  position: relative;
+  padding: 11px 14px 12px 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.trait::before {
+  content: "";
+  position: absolute; left: 0; top: 11px; bottom: 11px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--line-strong);
+}
+.trait--sub::before { background: var(--accent-2); }
+.trait-name {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  font-size: var(--fs-sm); font-weight: 700; color: var(--text); line-height: 1.5;
+}
+.trait-name .tn-main { min-width: 0; }
+.trait-name .badge { flex-shrink: 0; }
+.trait-name .en { margin-left: auto; font-family: var(--font-mono); font-size: 11px; font-weight: 500; color: var(--text-3); letter-spacing: 0; }
+.trait-desc { margin-top: 5px; font-size: var(--fs-sm); line-height: 1.78; color: var(--text-2); }
+.trait-points { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.trait-points li { position: relative; padding-left: 13px; font-size: var(--fs-sm); line-height: 1.72; color: var(--text-2); }
+.trait-points li::before { content: ""; position: absolute; left: 2px; top: 0.72em; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); opacity: 0.75; }
+@media (max-width: 640px) { .trait-name .en { margin-left: 0; } }

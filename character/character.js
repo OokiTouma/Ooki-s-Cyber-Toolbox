@@ -58,6 +58,7 @@
       equipment: [],
       money: { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 },
       personality: '', ideals: '', bonds: '', flaws: '', backstory: '',
+      choices: {},          // 可选特性选择：{ key: [值] }
       _saveId: null,
     };
   }
@@ -254,23 +255,312 @@
     return { ability: cs.ability, abilityId: abId, type: cs.type, dc: 8 + pb() + m, atk: pb() + m, main: main.id };
   }
 
+  /* ============================================================
+     可选特性（种族特性 / 职业特性上的 choice 规格）
+     ch.choices[key] = [值]：
+       option → 选项 id；skill → 技能名；spell → 法术 id
+     key 规则：race:<种族id>:<特性名> | racev:<种族>/<亚种>:<特性名>
+              class:<职业id>:<特性名> | sub:<职业id>/<子职业id>:<特性名>
+     ============================================================ */
+  const choiceGet = (key) => (ch.choices && Array.isArray(ch.choices[key]) ? ch.choices[key] : []);
+  function setChoice(key, list) {
+    if (!ch.choices) ch.choices = {};
+    const arr = (list || []).filter(Boolean);
+    if (arr.length) ch.choices[key] = arr; else delete ch.choices[key];
+  }
+  const groupUnlocked = (g, lv) => g.minLevel == null || lv == null || lv >= g.minLevel;
+  /* 特性名里的等级标注（如“动物强化（5级）”）与 spec.minLevel 取较大者：未到等级先锁定 */
+  const levelFromName = (name) => { const m = String(name || '').match(/[（(](\d+)\s*级[）)]/); return m ? Number(m[1]) : 0; };
+  const choiceNeedLevel = (spec, featureName) => Math.max((spec && spec.minLevel) || 0, levelFromName(featureName));
+  const groupPool = (g) => D.spells.filter((s) => s.level === g.level && (!g.classes || s.classes.some((c) => g.classes.includes(c))));
+  const groupMatch = (g, sp) => !!sp && sp.level === g.level && (!g.classes || sp.classes.some((c) => g.classes.includes(c)));
+  function pickedNamesOf(spec, picked) {
+    if (!spec) return [];
+    if (spec.kind === 'option') return (spec.options || []).filter((o) => picked.includes(o.id)).map((o) => o.name);
+    if (spec.kind === 'spell') return picked.map((id) => (D.index.spells.get(id) || {}).name || id);
+    return picked.slice();
+  }
+  function choiceDone(spec, picked, ownerLevel) {
+    if (!spec) return true;
+    if (spec.kind === 'option') return picked.length >= (spec.pick || 1);
+    if (spec.kind === 'skill') return picked.length >= (spec.count || 1);
+    if (spec.kind === 'spell') {
+      const groups = (spec.groups || []).filter((g) => groupUnlocked(g, ownerLevel));
+      return groups.every((g) => picked.map((id) => D.index.spells.get(id)).filter((sp) => groupMatch(g, sp)).length >= g.count);
+    }
+    return true;
+  }
+
+  /* 当前已解锁、带 choice 规格的特性条目 */
+  function choiceEntries() {
+    const out = [];
+    const r = raceObj(), v = variantObj();
+    for (const t of r.traits || []) if (t.choice) out.push({ key: `race:${r.id}:${t.name}`, spec: t.choice, owner: '种族', ownerName: r.name, featureName: t.name, ownerLevel: totalLevel(), needLevel: choiceNeedLevel(t.choice, t.name) });
+    if (v) for (const t of v.traits || []) if (t.choice) out.push({ key: `racev:${r.id}/${v.id}:${t.name}`, spec: t.choice, owner: '亚种', ownerName: v.name, featureName: t.name, ownerLevel: totalLevel(), needLevel: choiceNeedLevel(t.choice, t.name) });
+    for (const c of ch.classes) {
+      const cd = classData(c.id);
+      for (const f of cd.features || []) if (f.choice && f.level <= c.level) out.push({ key: `class:${c.id}:${f.name}`, spec: f.choice, owner: '职业', ownerName: cd.name, featureName: f.name, ownerLevel: c.level, needLevel: choiceNeedLevel(f.choice, f.name) });
+      const sc = subclassData(c);
+      if (sc) for (const f of sc.features || []) if (f.choice && f.level <= c.level) out.push({ key: `sub:${c.id}/${sc.id}:${f.name}`, spec: f.choice, owner: '子职业', ownerName: sc.name, featureName: f.name, ownerLevel: c.level, needLevel: choiceNeedLevel(f.choice, f.name) });
+    }
+    return out;
+  }
+
+  /* 特性提供的法术（如惧恶之手·黑暗魔法、魔契师·秘法奥秘） */
+  function choiceSpells() {
+    const out = [];
+    for (const e of choiceEntries()) {
+      if (e.spec.kind !== 'spell') continue;
+      if (e.needLevel && e.ownerLevel != null && e.ownerLevel < e.needLevel) continue;
+      for (const id of choiceGet(e.key)) {
+        const sp = D.index.spells.get(id);
+        if (!sp) continue;
+        const g = (e.spec.groups || []).find((x) => groupMatch(x, sp));
+        out.push({ id, spell: sp, key: e.key, note: (g && g.note) || '', abilityId: e.spec.ability || null, featureName: e.featureName, ownerName: e.ownerName });
+      }
+    }
+    return out;
+  }
+  function choiceCastInfo() {
+    const list = choiceSpells().filter((x) => x.abilityId);
+    if (!list.length) return null;
+    const abId = list[0].abilityId;
+    const m = abilityMod(abId);
+    return { ability: AB_NAME[abId] || abId, abilityId: abId, dc: 8 + pb() + m, atk: pb() + m };
+  }
+
+  /* 特性说明拆分：把“；”分隔的长段拆成要点（括号内不拆），过短的不拆 */
+  function traitDescHtml(desc) {
+    const text = String(desc || '');
+    if (text.length >= 70) {
+      const parts = [];
+      let cur = '', depth = 0;
+      for (const chr of text) {
+        if (chr === '（' || chr === '(') depth += 1;
+        else if (chr === '）' || chr === ')') depth = Math.max(0, depth - 1);
+        if (chr === '；' && depth === 0) { if (cur.trim()) parts.push(cur.trim()); cur = ''; continue; }
+        cur += chr;
+      }
+      if (cur.trim()) parts.push(cur.trim());
+      if (parts.length >= 2) return `<ul class="trait-points">${parts.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>`;
+    }
+    return `<div class="trait-desc">${esc(text)}</div>`;
+  }
+
+  /* 可选特性的选择框（渲染在种族 / 职业步骤的特性卡片里） */
+  function choiceBox(spec, key, opts) {
+    const o = opts || {};
+    const picked = choiceGet(key);
+    const lv = o.ownerLevel == null ? 99 : o.ownerLevel;
+    const need = choiceNeedLevel(spec, o.featureName);
+    if (lv < need) {
+      return `<div class="choice-box is-locked" data-choice-box="${esc(key)}">
+        <div class="choice-head"><span class="choice-prompt">${esc(spec.prompt || '选择一个选项')}</span><span class="choice-state is-locked">${need} 级解锁</span></div>
+      </div>`;
+    }
+    let body = '';
+    if (spec.kind === 'option') {
+      const multi = (spec.pick || 1) > 1;
+      body = `<div class="choice-opts${multi ? ' choice-opts--multi' : ''}">${(spec.options || []).map((op) => {
+        const on = picked.includes(op.id);
+        return `<button type="button" class="choice-opt${on ? ' is-on' : ''}" data-choice-pick="${esc(key)}" data-choice-val="${esc(op.id)}" aria-pressed="${on}">
+          <span class="co-head"><span class="co-radio" aria-hidden="true"></span><b>${esc(op.name)}</b></span>
+          <span class="co-desc">${esc(op.desc || '')}</span>
+        </button>`;
+      }).join('')}</div>`;
+    } else if (spec.kind === 'skill') {
+      const list = spec.any ? SKILLS.map((s) => s.name) : (spec.from || []);
+      body = `<div class="choice-chips">${list.map((nm) => {
+        const on = picked.includes(nm);
+        return `<button type="button" class="chip choice-chip${on ? ' is-on' : ''}" data-choice-pick="${esc(key)}" data-choice-val="${esc(nm)}" aria-pressed="${on}">${esc(nm)}</button>`;
+      }).join('')}</div>`;
+    } else if (spec.kind === 'spell') {
+      body = (spec.groups || []).map((g, gi) => {
+        if (!groupUnlocked(g, lv)) return `<div class="csp-group is-locked"><div class="csp-head"><span class="csp-label">${esc(g.label)}</span><span class="csp-note">${g.minLevel} 级解锁</span></div></div>`;
+        const mine = picked.map((id) => D.index.spells.get(id)).filter((sp) => groupMatch(g, sp));
+        const full = mine.length >= g.count;
+        return `<div class="csp-group">
+          <div class="csp-head"><span class="csp-label">${esc(g.label)}</span><span class="csp-count">${mine.length}/${g.count}</span>${g.note ? `<span class="csp-note">${esc(g.note)}</span>` : ''}</div>
+          <div class="csp-list">
+            ${mine.map((sp) => `<span class="spell-chip">${esc(sp.name)}<span class="lv">${esc(sp.nameEn || '')}</span><button type="button" data-choice-spell-rm="${esc(key)}" data-spell="${esc(sp.id)}" aria-label="移除${esc(sp.name)}">${icon('x')}</button></span>`).join('')}
+            <button type="button" class="btn btn-xs btn-sm btn-ghost" data-choice-spell="${esc(key)}" data-group="${gi}" ${full ? 'disabled' : ''}>${icon('plus')} 选择${esc(g.label)}</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+    const done = choiceDone(spec, picked, lv);
+    return `<div class="choice-box" data-choice-box="${esc(key)}">
+      <div class="choice-head"><span class="choice-prompt">${esc(spec.prompt || '选择一个选项')}</span><span class="choice-state${done ? ' is-done' : ''}">${done ? '已选择' : '待选择'}</span></div>
+      ${body}
+      ${spec.note ? `<div class="choice-note">${icon('info')}<span>${esc(spec.note)}</span></div>` : ''}
+    </div>`;
+  }
+
+  /* 特性卡片（种族特性 / 职业特性共用） */
+  function traitCard(t, o) {
+    const opt = o || {};
+    const box = t.choice && opt.key ? choiceBox(t.choice, opt.key, { ownerLevel: opt.ownerLevel, featureName: t.name }) : '';
+    return `<div class="trait${opt.tone === 'sub' ? ' trait--sub' : ''}">
+      <div class="trait-name"><span class="tn-main">${esc(t.name)}</span>${opt.badge ? `<span class="badge"${opt.tone === 'sub' ? ' data-tone="violet"' : ''}>${esc(opt.badge)}</span>` : ''}${opt.nameEn ? `<span class="en">${esc(opt.nameEn)}</span>` : ''}</div>
+      ${traitDescHtml(t.description)}
+      ${box}
+    </div>`;
+  }
+
+  /* 选择 / 取消一个选项或技能 */
+  function handleChoicePick(key, val) {
+    const entry = choiceEntries().find((e) => e.key === key);
+    if (!entry) return;
+    const spec = entry.spec;
+    const cur = choiceGet(key);
+    const on = cur.includes(val);
+    if (spec.kind === 'option') {
+      const max = spec.pick || 1;
+      if (on) setChoice(key, cur.filter((x) => x !== val));
+      else if (max === 1) setChoice(key, [val]);
+      else if (cur.length >= max) { TB.ui.toast(`最多选择 ${max} 项`, 'warning'); return; }
+      else setChoice(key, [...cur, val]);
+      renderStep();
+    } else if (spec.kind === 'skill') {
+      const max = spec.count || 1;
+      if (on) {
+        setChoice(key, cur.filter((x) => x !== val));
+        if (spec.expertise) ch.expertise = (ch.expertise || []).filter((x) => x !== val);
+        ch.skills = ch.skills.filter((x) => x !== val);
+      } else {
+        if (cur.length >= max) { TB.ui.toast(`最多选择 ${max} 项`, 'warning'); return; }
+        setChoice(key, [...cur, val]);
+        if (!ch.skills.includes(val)) ch.skills.push(val);
+        if (spec.expertise && !ch.expertise.includes(val)) ch.expertise.push(val);
+      }
+      renderStep();
+    }
+  }
+
+  /* 特性法术选择弹层 */
+  function openChoiceSpellPicker(key, gi) {
+    const entry = choiceEntries().find((e) => e.key === key);
+    if (!entry || entry.spec.kind !== 'spell') return;
+    const g = (entry.spec.groups || [])[gi];
+    const lv = entry.ownerLevel == null ? 99 : entry.ownerLevel;
+    if (!g || !groupUnlocked(g, lv)) return;
+    const pool = groupPool(g);
+    let mine = choiceGet(key).filter((id) => groupMatch(g, D.index.spells.get(id)));
+    if (mine.length >= g.count) { TB.ui.toast(`${g.label}已选满 ${g.count} 项，可先移除再更换`, 'info'); return; }
+    const body = document.createElement('div');
+    body.innerHTML = `
+      <div class="search-box">${icon('search')}<input class="input" id="spellPickSearch" placeholder="搜索法术名称…" autocomplete="off"></div>
+      <div class="pick-list" id="spellPickList"></div>`;
+    TB.ui.modal({ title: `选择${g.label}（${entry.featureName} · 还差 ${g.count - mine.length} 个）`, body, size: 520 });
+    const listEl = body.querySelector('#spellPickList');
+    const input = body.querySelector('#spellPickSearch');
+    const overlay = body.closest('.overlay');
+    const draw = (q) => {
+      const needle = q.trim().toLowerCase();
+      const items = pool.filter((s) => !needle || `${s.name} ${s.nameEn}`.toLowerCase().includes(needle));
+      listEl.innerHTML = items.map((s) => `
+        <button type="button" class="pick-item ${mine.includes(s.id) ? 'is-picked' : ''}" data-pick="${s.id}">
+          <span><span class="pn">${esc(s.name)}</span> <span class="pe">${esc(s.nameEn)}</span></span>
+          <span class="ps">${esc(s.school)} · ${esc(s.castingTime)}${s.concentration ? ' · 专注' : ''}</span>
+        </button>`).join('') || `<div class="empty" style="padding:24px">${icon('search')}<p>没有匹配的法术</p></div>`;
+    };
+    draw('');
+    input.addEventListener('input', () => draw(input.value));
+    listEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-pick]');
+      if (!btn) return;
+      const id = btn.dataset.pick;
+      const cur = choiceGet(key);
+      if (cur.includes(id)) return;
+      if (cur.filter((x) => groupMatch(g, D.index.spells.get(x))).length >= g.count) { TB.ui.toast(`${g.label}已选满 ${g.count} 项`, 'warning'); return; }
+      setChoice(key, [...cur, id]);
+      renderStep();
+      mine = choiceGet(key).filter((x) => groupMatch(g, D.index.spells.get(x)));
+      if (mine.length >= g.count) {
+        if (overlay) { const btnClose = overlay.querySelector('[data-modal-close]'); if (btnClose) btnClose.click(); else overlay.remove(); }
+        TB.ui.toast(`已选择${g.label}：${mine.map((x) => (D.index.spells.get(x) || {}).name).join('、')}`, 'success', 1600);
+      } else {
+        draw(input.value);
+        const h = overlay && overlay.querySelector('.modal-head h3');
+        if (h) h.textContent = `选择${g.label}（${entry.featureName} · 还差 ${g.count - mine.length} 个）`;
+      }
+    });
+  }
+
+  /* 按来源把特性分组（种族 / 各职业 / 子职业 / 专长），保持原有顺序 */
+  function groupFeaturesBySrc(list) {
+    const groups = [];
+    for (const f of list) {
+      let g = groups[groups.length - 1];
+      if (!g || g.src !== f.src) { g = { src: f.src, items: [] }; groups.push(g); }
+      g.items.push(f);
+    }
+    return groups;
+  }
+  /* 角色卡上“只显示名称”的短名：选项/技能附所选，法术类只写特性名（法术列在施法里） */
+  function featShortName(f) {
+    if (!f.choice) return f.name;
+    if (f.needLevel && totalLevel() < f.needLevel) return f.name;
+    if (!f.choice.picked.length) return `${f.name}（待选）`;
+    if (f.choice.spec.kind === 'spell') return f.name;
+    return `${f.name}·${f.choice.names.join('/')}`;
+  }
+
+  /* 第 2 页：特性与专长说明（屏幕预览 + 打印单独成页） */
+  function renderExtraSheet(featsList) {
+    const el = $('#sheetExtra');
+    if (!el) return;
+    const cap = $('.ch-extra-cap');
+    if (!featsList.length) { el.hidden = true; el.innerHTML = ''; if (cap) cap.hidden = true; return; }
+    el.hidden = false;
+    if (cap) cap.hidden = false;
+    const groups = groupFeaturesBySrc(featsList);
+    el.innerHTML = `
+      <div class="fx-head">
+        <div>
+          <span class="eyebrow">D&amp;D 5E · 特性说明</span>
+          <h2 class="sheet-name">特性与专长说明</h2>
+          <div class="sheet-sub">${esc(ch.name || '无名冒险者')} · 总等级 ${totalLevel()} · 共 ${featsList.length} 项</div>
+        </div>
+      </div>
+      ${groups.map((g) => `<section class="fx-group">
+        <h4>${esc(g.src)}</h4>
+        ${g.items.map((f) => `<div class="fx-item">
+          <div class="fx-name">${esc(f.name)}${f.nameEn ? `<span class="fx-en">${esc(f.nameEn)}</span>` : ''}${f.choice && f.choice.picked.length ? `<span class="fx-picked">已选：${esc(f.choice.names.join('、'))}</span>` : ''}${f.choice && !f.choice.picked.length ? (f.needLevel && totalLevel() < f.needLevel ? `<span class="fx-picked is-locked">${f.needLevel} 级解锁</span>` : '<span class="fx-picked is-open">待选择</span>') : ''}</div>
+          <div class="fx-desc">${esc(f.desc || '')}</div>
+          ${f.choice && f.choice.spec.kind === 'option' ? f.choice.spec.options.filter((op) => f.choice.picked.includes(op.id)).map((op) => `<div class="fx-opt"><b>${esc(op.name)}</b>：${esc(op.desc || '')}</div>`).join('') : ''}
+        </div>`).join('')}
+      </section>`).join('')}
+      <div class="sheet-foot"><span>阿正的赛博工具箱 · 特性说明</span><span>${esc(ch.name || '')} · 等级 ${totalLevel()}</span></div>`;
+  }
+
   function derivedFeatures() {
     const out = [];
     const r = raceObj();
     const v = variantObj();
-    for (const t of r.traits || []) out.push({ src: '种族', name: t.name, desc: t.description });
-    if (v) for (const t of v.traits || []) out.push({ src: '种族', name: t.name, desc: t.description });
+    const traitEntry = (t, key) => ({
+      src: '种族', name: t.name, nameEn: '', desc: t.description,
+      needLevel: t.choice ? choiceNeedLevel(t.choice, t.name) : 0,
+      choice: t.choice ? { key, spec: t.choice, picked: choiceGet(key), names: pickedNamesOf(t.choice, choiceGet(key)) } : null,
+    });
+    for (const t of r.traits || []) out.push(traitEntry(t, `race:${r.id}:${t.name}`));
+    if (v) for (const t of v.traits || []) out.push(traitEntry(t, `racev:${r.id}/${v.id}:${t.name}`));
+    const featEntry = (f, key, clsLevel) => ({
+      src: f._src, name: f.name, nameEn: f.nameEn || '', level: f.level, desc: f.description,
+      needLevel: f.choice ? choiceNeedLevel(f.choice, f.name) : 0,
+      choice: f.choice ? { key, spec: f.choice, picked: choiceGet(key), names: pickedNamesOf(f.choice, choiceGet(key)), ownerLevel: clsLevel } : null,
+    });
     for (const c of ch.classes) {
       const cd = classData(c.id);
-      for (const f of cd.features || []) if (f.level <= c.level) out.push({ src: cd.name, name: f.name, desc: f.description });
+      for (const f of cd.features || []) if (f.level <= c.level) out.push(featEntry({ ...f, _src: cd.name }, `class:${c.id}:${f.name}`, c.level));
       const sc = subclassData(c);
-      if (sc) for (const f of sc.features || []) if (f.level <= c.level) out.push({ src: sc.name, name: f.name, desc: f.description });
+      if (sc) for (const f of sc.features || []) if (f.level <= c.level) out.push(featEntry({ ...f, _src: sc.name }, `sub:${c.id}/${sc.id}:${f.name}`, c.level));
     }
     for (const slot of asiSlots()) {
       const s = ch.asi[slot.key];
-      if (s && s.type === 'feat' && s.feat) { const f = D.index.feats.get(s.feat); if (f) out.push({ src: '专长', name: f.name, desc: f.description }); }
+      if (s && s.type === 'feat' && s.feat) { const f = D.index.feats.get(s.feat); if (f) out.push({ src: '专长', name: f.name, desc: f.description, choice: null }); }
     }
-    for (const fid of ch.feats) { const f = D.index.feats.get(fid); if (f) out.push({ src: '专长', name: f.name, desc: f.description }); }
+    for (const fid of ch.feats) { const f = D.index.feats.get(fid); if (f) out.push({ src: '专长', name: f.name, desc: f.description, choice: null }); }
     return out;
   }
 
@@ -323,6 +613,9 @@
       ? `<div class="line-list">${ch.attacks.map((a) => `<div class="line-item"><b>${esc(a.name || '攻击')}</b><span class="grow">命中 ${esc(String(a.hit || '—'))} · 伤害 ${esc(String(a.dmg || '—'))}</span></div>`).join('')}</div>`
       : '<div class="sheet-empty">尚未添加攻击或武器</div>';
 
+    const cspells = choiceSpells();
+    const cinfo = choiceCastInfo();
+    const choiceSpellLines = cspells.map((x) => `<div class="line-item"><span class="tag">${x.spell.level === 0 ? '戏法' : x.spell.level + '环'}</span><span class="grow">${esc(x.spell.name)}${x.note ? `<span class="sp-note">${esc(x.note)}</span>` : ''}</span></div>`).join('');
     let spellHtml = '';
     if (info) {
       const slotChips = slotsInfo.slots.map((n, i) => n ? `<span class="slot-chip">${i + 1}环 ×${n}</span>` : '').join('');
@@ -331,6 +624,7 @@
       for (const sid of ch.spells) { const sp = D.index.spells.get(sid); if (sp) (byLevel[sp.level] = byLevel[sp.level] || []).push(sp.name); }
       const spellLines = Object.keys(byLevel).map(Number).sort((a, b) => a - b).map((lv) =>
         `<div class="line-item"><span class="tag">${lv === 0 ? '戏法' : lv + '环'}</span><span class="grow">${esc(byLevel[lv].join('、'))}</span></div>`).join('');
+      const choiceBlock = cspells.length ? `${spellLines ? '<div class="sp-divider">特性法术</div>' : ''}${choiceSpellLines}` : '';
       spellHtml = `
         <div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">
           <div class="stat"><div class="n">施法属性</div><div class="v">${esc(info.ability)}</div></div>
@@ -338,13 +632,22 @@
           <div class="stat"><div class="n">法术攻击</div><div class="v">${fmtMod(info.atk)}</div></div>
         </div>
         <div class="slot-chips" style="margin-top:6px">${slotChips}${pactChip}</div>
-        <div class="line-list" style="margin-top:6px">${spellLines || '<div class="sheet-empty">尚未选择法术</div>'}</div>`;
+        ${(spellLines || choiceBlock) ? `<div class="line-list" style="margin-top:6px">${spellLines}${choiceBlock}</div>` : '<div class="sheet-empty" style="margin-top:6px">尚未选择法术</div>'}`;
+    } else if (cspells.length) {
+      spellHtml = `
+        <div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">
+          <div class="stat"><div class="n">施法属性</div><div class="v">${esc(cinfo ? cinfo.ability : '—')}</div></div>
+          <div class="stat"><div class="n">豁免 DC</div><div class="v">${cinfo ? cinfo.dc : '—'}</div></div>
+          <div class="stat"><div class="n">法术攻击</div><div class="v">${cinfo ? fmtMod(cinfo.atk) : '—'}</div></div>
+        </div>
+        <div class="line-list" style="margin-top:6px">${choiceSpellLines}</div>`;
     } else {
       spellHtml = '<div class="sheet-empty">非施法职业，无施法能力</div>';
     }
 
+    const featGroups = groupFeaturesBySrc(featsList);
     const featHtml = featsList.length
-      ? `<div class="line-list">${featsList.map((f) => `<div class="line-item"><span class="tag">${esc(f.src)}</span><span class="grow"><b>${esc(f.name)}</b> ${esc(f.desc || '')}</span></div>`).join('')}</div>`
+      ? `<div class="feat-groups">${featGroups.map((g) => `<div class="feat-row"><span class="feat-src">${esc(g.src)}</span><span class="feat-names">${esc(g.items.map(featShortName).join('、'))}</span></div>`).join('')}</div><div class="feat-more">完整说明见第 2 页 · 特性说明</div>`
       : '<div class="sheet-empty">尚未获得特性</div>';
 
     const equipList = ch.equipment.filter((e) => e.name).map((e) => `${e.name}${num(e.qty) > 1 ? ' ×' + e.qty : ''}`);
@@ -421,6 +724,8 @@
         <span>等级 ${totalLevel()} · 更新于 ${new Date().toLocaleDateString('zh-CN')}</span>
       </div>`;
 
+    renderExtraSheet(featsList);
+
     // 内容略高于一页 A4 时，按比例缩进一页内（打印时生效，模板不变）
     fitSheetForPrint();
   }
@@ -431,15 +736,15 @@
   const PRINT_PAGE_H = 1054;
   const PRINT_MIN_SCALE = 0.8;
   function fitSheetForPrint() {
-    const el = $('#sheet');
-    if (!el) return;
-    el.style.removeProperty('--print-scale');
-    const w = el.getBoundingClientRect().width;
-    if (!w || Math.abs(w - 666) > 1) return; // 非桌面纸面（窄屏）时交给 beforeprint 再测
-    const h = el.scrollHeight;
-    if (!h || h <= PRINT_PAGE_H) return;
-    const scale = Math.max(PRINT_MIN_SCALE, Math.floor((PRINT_PAGE_H / h) * 1000) / 1000);
-    if (scale < 1) el.style.setProperty('--print-scale', String(scale));
+    for (const el of $$('.sheet')) {
+      el.style.removeProperty('--print-scale');
+      const w = el.getBoundingClientRect().width;
+      if (!w || Math.abs(w - 666) > 1) continue; // 非桌面纸面（窄屏 / 隐藏）时跳过，交给 beforeprint 再测
+      const h = el.scrollHeight;
+      if (!h || h <= PRINT_PAGE_H) continue;
+      const scale = Math.max(PRINT_MIN_SCALE, Math.floor((PRINT_PAGE_H / h) * 1000) / 1000);
+      if (scale < 1) el.style.setProperty('--print-scale', String(scale));
+    }
   }
   window.addEventListener('beforeprint', fitSheetForPrint);
 
@@ -549,8 +854,8 @@
 
       <div class="ch-subhead">种族特性 <span class="hint">${(r.traits || []).length + ((v && v.traits) || []).length} 项</span></div>
       <div class="trait-list">
-        ${(r.traits || []).map((t) => `<div class="trait"><div class="trait-name">${esc(t.name)}</div><div class="trait-desc">${esc(t.description)}</div></div>`).join('')}
-        ${v ? (v.traits || []).map((t) => `<div class="trait"><div class="trait-name">${esc(t.name)}<span class="badge" data-tone="violet">${esc(v.name)}</span></div><div class="trait-desc">${esc(t.description)}</div></div>`).join('') : ''}
+        ${(r.traits || []).map((t) => traitCard(t, { key: `race:${r.id}:${t.name}`, ownerLevel: totalLevel() })).join('')}
+        ${v ? (v.traits || []).map((t) => traitCard(t, { badge: v.name, tone: 'sub', key: `racev:${r.id}/${v.id}:${t.name}`, ownerLevel: totalLevel() })).join('') : ''}
       </div>`;
   }
 
@@ -641,11 +946,11 @@
 
       <div class="ch-subhead">已解锁职业特性 <span class="hint">${featPreview.length} 项 · 截至 ${primary.level} 级</span></div>
       <div class="trait-list">
-        ${featPreview.map((f) => `<div class="trait"><div class="trait-name">${esc(f.name)}<span class="badge">${f.level}级</span>${f.nameEn ? `<span class="en">${esc(f.nameEn)}</span>` : ''}</div><div class="trait-desc">${esc(f.description)}</div></div>`).join('')}
+        ${featPreview.map((f) => traitCard(f, { badge: `${f.level}级`, nameEn: f.nameEn, key: `class:${primary.id}:${f.name}`, ownerLevel: primary.level })).join('')}
       </div>
-      ${sub ? `<div class="ch-subhead">子职业：${esc(sub.name)}</div>
+      ${sub ? `<div class="ch-subhead">子职业：${esc(sub.name)} <span class="hint">${(sub.features || []).filter((f) => f.level <= primary.level).length} 项 · 截至 ${primary.level} 级</span></div>
         <div class="trait-list">
-          ${(sub.features || []).filter((f) => f.level <= primary.level).map((f) => `<div class="trait"><div class="trait-name">${esc(f.name)}<span class="badge" data-tone="violet">${f.level}级</span></div><div class="trait-desc">${esc(f.description)}</div></div>`).join('') || '<div class="ch-tip">该子职业特性尚未解锁。</div>'}
+          ${(sub.features || []).filter((f) => f.level <= primary.level).map((f) => traitCard(f, { badge: `${f.level}级`, tone: 'sub', nameEn: f.nameEn, key: `sub:${primary.id}/${sub.id}:${f.name}`, ownerLevel: primary.level })).join('') || '<div class="ch-tip">该子职业特性尚未解锁。</div>'}
         </div>` : ''}`;
   }
 
@@ -938,11 +1243,36 @@
      ============================================================ */
   function stepSpells() {
     const info = castingInfo();
-    if (!info) {
+    const cspells = choiceSpells();
+    const cinfo = choiceCastInfo();
+    const choiceChipHtml = (list) => `<div class="spell-chips">${list.map((x) => `<span class="spell-chip">${esc(x.spell.name)}<span class="lv">${x.spell.level === 0 ? '戏法' : x.spell.level + '环'}</span>${x.note ? `<span class="sp-note">${esc(x.note)}</span>` : ''}</span>`).join('')}</div>`;
+    if (!info && !cspells.length) {
+      const pending = choiceEntries().filter((e) => e.spec.kind === 'spell' && (!e.needLevel || totalLevel() >= e.needLevel) && (e.spec.groups || []).some((g) => groupUnlocked(g, e.ownerLevel == null ? 99 : e.ownerLevel)));
+      const pendingHtml = pending.length
+        ? `<div class="notice" style="margin-top:12px">${icon('sparkles')}<div>已解锁的特性「${esc(pending.map((e) => e.featureName).join('、'))}」可以从法术列表中选择法术——请到「职业」章节的对应特性里挑选。</div></div>`
+        : '';
       return `
         <div class="ch-panel-head"><h2>${icon('sparkles')}施法</h2><p>当前职业组合没有施法能力。</p></div>
-        <div class="notice">${icon('info')}<div>你选择的职业（${esc(ch.classes.map((c) => classData(c.id).name).join('、'))}）不是施法职业。若子职业或种族赋予施法能力，可在角色卡中手动备注。</div></div>`;
+        <div class="notice">${icon('info')}<div>你选择的职业（${esc(ch.classes.map((c) => classData(c.id).name).join('、'))}）不是施法职业。若子职业或种族赋予施法能力，可在对应章节的特性中直接选择法术。</div></div>${pendingHtml}`;
     }
+
+    const featureSpellSection = cspells.length ? `
+      <div class="ch-subhead">特性法术 <span class="hint">共 ${cspells.length} 个 · 在「职业」章节对应特性中修改</span></div>
+      ${choiceChipHtml(cspells)}
+      ${[...new Set(cspells.map((x) => x.note).filter(Boolean))].map((n) => `<div class="ch-tip">${icon('info')}${esc(n)}</div>`).join('')}` : '';
+
+    if (!info) {
+      return `
+        <div class="ch-panel-head"><h2>${icon('sparkles')}施法</h2><p>职业本身不施法，但特性赋予了施法能力：以下法术来自特性。</p></div>
+        <dl class="cmp-stat-grid">
+          <div class="cmp-stat"><dt>施法属性</dt><dd>${cinfo ? `${esc(cinfo.ability)}（${fmtMod(abilityMod(cinfo.abilityId))}）` : '—'}</dd></div>
+          <div class="cmp-stat"><dt>法术豁免 DC</dt><dd>${cinfo ? cinfo.dc : '—'}</dd></div>
+          <div class="cmp-stat"><dt>法术攻击加值</dt><dd>${cinfo ? fmtMod(cinfo.atk) : '—'}</dd></div>
+          <div class="cmp-stat"><dt>来源特性</dt><dd>${esc([...new Set(cspells.map((x) => x.featureName))].join('、'))}</dd></div>
+        </dl>
+        ${featureSpellSection}`;
+    }
+
     const slotsInfo = spellSlots();
     const casters = castingClasses().map((c) => c.id);
     const slotsHtml = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((lv) => {
@@ -976,7 +1306,8 @@
       <div class="ch-subhead">法术位</div>
       <div class="slot-chips">${slotsHtml}</div>
       <div class="ch-subhead">已选法术 <span class="hint">共 ${ch.spells.length} 个</span></div>
-      ${groups.join('')}`;
+      ${groups.join('')}
+      ${featureSpellSection}`;
   }
 
   /* ============================================================
@@ -1176,6 +1507,21 @@
   document.addEventListener('click', (e) => {
     const t = e.target;
     const hit = (sel) => t.closest(sel);
+
+    /* 可选特性：选项 / 技能 */
+    const cpick = hit('[data-choice-pick]');
+    if (cpick) { handleChoicePick(cpick.dataset.choicePick, cpick.dataset.choiceVal); return; }
+    /* 可选特性：法术选择弹层 */
+    const cspell = hit('[data-choice-spell]');
+    if (cspell) { openChoiceSpellPicker(cspell.dataset.choiceSpell, Number(cspell.dataset.group)); return; }
+    /* 可选特性：移除已选法术 */
+    const cspellRm = hit('[data-choice-spell-rm]');
+    if (cspellRm) {
+      const key = cspellRm.dataset.choiceSpellRm;
+      setChoice(key, choiceGet(key).filter((id) => id !== cspellRm.dataset.spell));
+      renderStep();
+      return;
+    }
 
     /* 角色卡区域 → 右侧编辑对应章节 */
     const zone = hit('#sheet [data-edit]');

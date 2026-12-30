@@ -62,7 +62,7 @@
   extraLanguages: number;
   description: string;
   extra: { flySpeed?: number|null; swimSpeed?: number|null; climbSpeed?: number|null; … };
-  traits: { name: string; description: string }[];
+  traits: { name: string; description: string; choice?: FeatureChoice }[];
   variants: {                    // 亚种 / 变体（合并自旧数据 subraces 与 variants）
     id: string; name: string; nameEn: string; description: string;
     abilityScores: Record<string, number>;   // 也可能含 { choice, bonus }
@@ -81,6 +81,22 @@
 > 补录的荒洲亚种（苍白精灵、莲甸半身人、龙血裔、峡谷裔）来自 `scripts/source/races.variants.extra.json`（其中龙血裔/峡谷裔带 `replaceAbility: true`）；
 > 原文转录自 5echm 各规则书页面（斯翠海文 / 鸦阁 / 艾奎兹玄）。
 
+### FeatureChoice —— 可选特性的选择规格
+
+由 `scripts/source/feature-choices.json` 定义，`build-data.mjs` 按「种族 id + 特性名」「职业 id（或 职业/子职业 id）+ 特性名」挂到 trait / feature 的 `choice` 字段：
+
+```ts
+type FeatureChoice =
+  | { kind: 'option'; prompt: string; pick: number; options: { id: string; name: string; desc: string }[] }
+  | { kind: 'skill'; prompt: string; count: number; from?: string[]; any?: boolean; expertise?: boolean }
+  | { kind: 'spell'; prompt: string; note?: string; ability?: string;
+      groups: { label: string; count: number; level: number; classes: string[] | null; minLevel?: number; note?: string }[] };
+```
+
+- 角色选择保存在 `ch.choices`：`{ 'race:<种族>:<特性名>' | 'class:<职业>:<特性名>' | 'sub:<职业>/<子职业>:<特性名>': string[] }`（option 存选项 id，skill 存技能名，spell 存法术 id）。
+- `skill` 类型选中时同时写入 `ch.skills`（`expertise` 时写入 `ch.expertise`）；`spell` 类型由角色卡按当前已解锁的特性汇总，显示在施法栏并带组分 `note` 标注。
+- 特性名里的等级标注（如「动物强化（5级）」）与 `minLevel` 会在未到等级时锁定该选择框。
+
 ## classes —— 职业（含子职业、特性、施法信息）
 
 ```ts
@@ -97,7 +113,7 @@
   skillChoices: string[];     // 可选技能名
   spellcasting: null | { ability: '智力'|'感知'|'魅力'; type: 'full'|'half'|'halfUp'|'pact' };
   resourcePool: null | { name: string; levels: Record<string, string> };
-  features: { level: number; name: string; nameEn: string; description: string }[];
+  features: { level: number; name: string; nameEn: string; description: string; choice?: FeatureChoice }[];
   subclasses: {
     id: string; name: string; nameEn: string; level: number;   // 解锁等级（2 或 3）
     description: string;

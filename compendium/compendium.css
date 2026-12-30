@@ -164,17 +164,7 @@
 }
 .cmp-callout b { color: var(--accent); }
 
-/* 特性列表（种族特性 / 职业特性） */
-.trait-list { display: flex; flex-direction: column; gap: 8px; }
-.trait {
-  padding: 11px 14px;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-}
-.trait-name { font-size: var(--fs-sm); font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.trait-name .en { font-family: var(--font-mono); font-size: 11px; font-weight: 500; color: var(--text-3); }
-.trait-desc { margin-top: 4px; font-size: var(--fs-sm); line-height: 1.75; color: var(--text-2); }
+/* 特性卡片样式已移至 assets/css/components.css（资料库与角色卡共用） */
 
 /* 职业特性时间线 */
 .timeline { display: flex; flex-direction: column; }

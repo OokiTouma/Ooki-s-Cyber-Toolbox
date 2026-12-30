@@ -454,6 +454,112 @@
   .ab-select { font-size: 14px; }
 }
 
+/* ============================================================
+   可选特性（选择框）：选项 / 技能 / 法术
+   ============================================================ */
+.choice-box {
+  margin-top: 10px;
+  padding: 10px 12px 11px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.choice-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.choice-prompt { font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); line-height: 1.5; }
+.choice-state {
+  flex-shrink: 0; padding: 1px 8px; border-radius: var(--r-full); font-size: 10.5px; font-weight: 600;
+  color: var(--accent-3); background: rgba(var(--accent3-rgb), 0.12); border: 1px solid rgba(var(--accent3-rgb), 0.32);
+}
+.choice-state.is-locked, .choice-box.is-locked .choice-prompt { color: var(--text-3); }
+.choice-state.is-locked { background: var(--surface-2); border-color: var(--line); }
+.choice-box.is-locked { background: var(--surface-2); }
+.fx-picked.is-locked { color: var(--s-text3); background: var(--s-soft); border-color: var(--s-line); }
+.choice-state.is-done { color: var(--ok); background: rgba(var(--ok-rgb), 0.1); border-color: rgba(var(--ok-rgb), 0.32); }
+
+.choice-opts { display: flex; flex-direction: column; gap: 6px; }
+.choice-opt {
+  display: block; width: 100%; text-align: left; padding: 8px 10px 9px;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm);
+  transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease);
+}
+.choice-opt:hover { border-color: var(--line-strong); background: var(--surface-3); }
+.choice-opt.is-on { border-color: rgba(var(--accent-rgb), 0.6); background: rgba(var(--accent-rgb), 0.08); }
+.co-head { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text); line-height: 1.45; }
+.co-head b { font-weight: 600; }
+.co-radio {
+  display: grid; place-items: center; flex-shrink: 0; width: 14px; height: 14px; border-radius: 50%;
+  border: 1.5px solid var(--line-strong); background: var(--surface);
+}
+.choice-opt.is-on .co-radio { border-color: var(--accent); }
+.choice-opt.is-on .co-radio::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.choice-opts--multi .co-radio { border-radius: 4px; }
+.choice-opts--multi .choice-opt.is-on .co-radio::after { width: 7px; height: 7px; border-radius: 2px; }
+.co-desc { display: block; margin-top: 3px; padding-left: 22px; font-size: var(--fs-xs); line-height: 1.65; color: var(--text-2); }
+
+.choice-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.choice-chip { height: 28px; }
+.choice-chip.is-on { color: var(--accent); border-color: rgba(var(--accent-rgb), 0.55); background: rgba(var(--accent-rgb), 0.1); }
+
+.csp-group { padding-top: 8px; margin-top: 8px; border-top: 1px dashed var(--line); }
+.csp-group:first-child { padding-top: 0; margin-top: 0; border-top: 0; }
+.csp-group.is-locked { opacity: 0.55; }
+.csp-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; font-size: var(--fs-xs); }
+.csp-label { font-weight: 600; color: var(--text-2); }
+.csp-count { font-family: var(--font-mono); font-size: 11px; color: var(--text-3); }
+.csp-note { margin-left: auto; font-size: 11px; color: var(--accent-3); }
+.csp-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+.choice-note {
+  display: flex; align-items: flex-start; gap: 6px; margin-top: 9px; padding-top: 8px;
+  border-top: 1px dashed var(--line); font-size: var(--fs-xs); line-height: 1.65; color: var(--text-3);
+}
+.choice-note svg { width: 13px; height: 13px; flex-shrink: 0; margin-top: 2px; color: var(--accent); }
+
+/* 特性法术的“每长休可用”等标注 */
+.sp-note {
+  margin-left: 6px; padding: 0 5px; border-radius: 4px; font-size: 9.5px; line-height: 1.6;
+  background: rgba(var(--accent3-rgb), 0.14); color: var(--accent-3); white-space: nowrap;
+}
+.sp-divider { margin: 5px 0 3px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--s-text3); }
+
+/* ---------- 角色卡：特性与专长只列名称 ---------- */
+.feat-groups { display: flex; flex-direction: column; gap: 5px; }
+.feat-row { display: flex; gap: 8px; align-items: flex-start; font-size: 11px; line-height: 1.62; }
+.feat-src {
+  flex: 0 0 48px; max-width: 48px; padding-top: 1px;
+  font-size: 10px; color: var(--s-text3); letter-spacing: 0.02em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.feat-names { flex: 1; min-width: 0; color: var(--s-text2); overflow-wrap: anywhere; }
+.feat-more { margin-top: 6px; font-size: 10px; font-style: italic; color: var(--s-text3); }
+
+/* ---------- 第 2 页：特性与专长说明 ---------- */
+.ch-extra-cap { margin-top: 18px; }
+.sheet--extra { margin-top: 8px; }
+.fx-head { padding: 4px 8px 10px; margin: -4px -8px 0; border-bottom: 1px solid var(--s-line); }
+.fx-head .eyebrow { color: var(--s-accent); }
+.fx-group { margin-top: 13px; }
+.fx-group > h4 {
+  display: flex; align-items: center; gap: 6px; margin: 0 0 5px;
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--s-accent);
+}
+.fx-group > h4::after { content: ""; flex: 1; height: 1px; background: var(--s-line); }
+.fx-item { padding: 6px 0 7px; border-bottom: 1px dotted var(--s-line); }
+.fx-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.fx-name { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 11.5px; font-weight: 700; color: var(--s-text); line-height: 1.5; }
+.fx-en { font-family: var(--font-mono); font-size: 10px; font-weight: 500; color: var(--s-text3); }
+.fx-picked {
+  padding: 1px 6px; border-radius: var(--r-full); font-size: 10px; font-weight: 600;
+  color: var(--s-accent); background: rgba(var(--accent-rgb), 0.1); border: 1px solid rgba(var(--accent-rgb), 0.3);
+}
+.fx-picked.is-open { color: var(--accent-3); background: rgba(var(--accent3-rgb), 0.12); border-color: rgba(var(--accent3-rgb), 0.35); }
+.fx-desc { margin-top: 2px; font-size: 11px; line-height: 1.72; color: var(--s-text2); }
+.fx-opt {
+  margin-top: 4px; padding: 4px 9px; border-left: 2px solid var(--s-accent); border-radius: 0 6px 6px 0;
+  background: var(--s-soft); font-size: 11px; line-height: 1.65; color: var(--s-text2);
+}
+.fx-opt b { color: var(--s-text); }
+
 /* ---------- 打印 / 导出 PDF ----------
    - 与创建页左侧的角色卡同一模板：同样的 666px 纸面、圆角描边、配色与字号
    - 只隐藏站点外壳与编辑面板；A4 纵向、居中输出，配色强制打印 */
@@ -500,6 +606,8 @@
     print-color-adjust: exact;
   }
   .sheet-zone { outline: none !important; background: none !important; cursor: default; }
+  /* 第 2 页：特性与专长说明另起一页，纸面与第一页一致 */
+  .sheet--extra { break-before: page; margin-top: 0 !important; }
   /* 整块不拆：顶部身份、选择格、六维、页脚 */
   .sheet-top, .sheet-picks, .ab-row, .sheet-foot { break-inside: avoid; }
   /* 小节标题不落单，内容可以顺着分页往下流；条目 / 卡片本身不拆开 */
