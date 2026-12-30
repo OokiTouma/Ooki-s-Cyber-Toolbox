@@ -1,0 +1,213 @@
+/* ============================================================
+   资料库（compendium）页面样式
+   ============================================================ */
+
+.cmp-page { padding-top: var(--sp-7, 28px); }
+
+/* 工具条 */
+.cmp-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  margin-bottom: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+.cmp-toolbar-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.cmp-toolbar-row .search-box { flex: 1 1 260px; min-width: 200px; }
+.cmp-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cmp-filters .filter-label {
+  font-size: var(--fs-xs); color: var(--text-3); margin-right: 2px; white-space: nowrap;
+}
+.cmp-result-line {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  font-size: var(--fs-xs); color: var(--text-3);
+}
+.cmp-result-line b { color: var(--text-2); font-weight: 600; }
+
+/* 主从布局 */
+.cmp-split {
+  display: grid;
+  grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.cmp-list-pane { min-width: 0; }
+.cmp-detail-pane { min-width: 0; position: sticky; top: calc(var(--topbar-h) + 16px); }
+
+.cmp-list { display: flex; flex-direction: column; gap: 6px; }
+.cmp-count {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0 4px 6px; font-size: var(--fs-xs); color: var(--text-3);
+}
+
+/* 列表卡片 */
+.cmp-card {
+  display: block;
+  width: 100%;
+  padding: 11px 13px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease), transform var(--dur-1) var(--ease);
+  position: relative;
+}
+.cmp-card:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.cmp-card.is-active {
+  border-color: rgba(var(--accent-rgb), 0.55);
+  background: linear-gradient(180deg, rgba(var(--accent-rgb), 0.08), transparent), var(--surface-2);
+  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.18);
+}
+.cmp-card-top { display: flex; align-items: center; gap: 8px; }
+.cmp-card-name { font-size: var(--fs-md); font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-card-en { font-size: var(--fs-xs); color: var(--text-3); font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-card-meta {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  margin-top: 6px; font-size: var(--fs-xs); color: var(--text-2);
+}
+.cmp-card-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--text-3); }
+.cmp-card-snippet {
+  margin-top: 5px; font-size: var(--fs-xs); color: var(--text-3); line-height: 1.55;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.cmp-card-mark {
+  margin-left: auto; flex-shrink: 0;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+  padding: 1px 6px; border-radius: 5px;
+  color: var(--accent); background: rgba(var(--accent-rgb), 0.1); border: 1px solid rgba(var(--accent-rgb), 0.25);
+}
+
+/* 详情面板 */
+.cmp-detail {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.cmp-detail-head {
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid var(--line);
+  background:
+    radial-gradient(420px 140px at 0% 0%, rgba(var(--accent-rgb), 0.10), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
+}
+.cmp-detail-head .eyebrow { display: block; margin-bottom: 6px; }
+.cmp-title { font-size: 24px; letter-spacing: -0.02em; line-height: 1.2; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.cmp-title-en { font-family: var(--font-mono); font-size: var(--fs-sm); font-weight: 500; color: var(--text-3); letter-spacing: 0; }
+.cmp-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.cmp-detail-body { padding: 20px 22px 24px; display: flex; flex-direction: column; gap: 20px; }
+
+.cmp-detail-actions { display: flex; gap: 6px; margin-left: auto; }
+
+/* 正文块 */
+.cmp-block h3 {
+  display: flex; align-items: center; gap: 8px;
+  font-size: var(--fs-md); font-weight: 700; margin-bottom: 10px;
+}
+.cmp-block h3::before {
+  content: ""; width: 3px; height: 14px; border-radius: 3px;
+  background: var(--accent);
+}
+.cmp-text { font-size: var(--fs-base); line-height: 1.85; color: var(--text-2); }
+.cmp-text p { margin: 0 0 10px; }
+.cmp-text p:last-child { margin-bottom: 0; }
+.cmp-text p.bullet { padding-left: 14px; position: relative; }
+.cmp-text p.bullet::before { content: ""; position: absolute; left: 2px; top: 12px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+
+.cmp-callout {
+  padding: 13px 15px;
+  background: rgba(var(--accent-rgb), 0.06);
+  border: 1px solid rgba(var(--accent-rgb), 0.2);
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm);
+  line-height: 1.8;
+  color: var(--text-2);
+}
+.cmp-callout b { color: var(--accent); }
+
+/* 特性列表（种族特性 / 职业特性） */
+.trait-list { display: flex; flex-direction: column; gap: 8px; }
+.trait {
+  padding: 11px 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.trait-name { font-size: var(--fs-sm); font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.trait-name .en { font-family: var(--font-mono); font-size: 11px; font-weight: 500; color: var(--text-3); }
+.trait-desc { margin-top: 4px; font-size: var(--fs-sm); line-height: 1.75; color: var(--text-2); }
+
+/* 职业特性时间线 */
+.timeline { display: flex; flex-direction: column; }
+.tl-item { display: grid; grid-template-columns: 46px 1fr; gap: 12px; padding-bottom: 14px; position: relative; }
+.tl-item::before {
+  content: ""; position: absolute; left: 22px; top: 28px; bottom: 0; width: 1px;
+  background: linear-gradient(180deg, var(--line-strong), transparent);
+}
+.tl-item:last-child::before { display: none; }
+.tl-lv {
+  display: grid; place-items: center; align-self: start;
+  height: 26px; border-radius: var(--r-sm);
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+  color: var(--accent); background: rgba(var(--accent-rgb), 0.1);
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
+  position: relative; z-index: 1; background-color: var(--surface);
+}
+.tl-body { padding-top: 2px; min-width: 0; }
+.tl-name { font-size: var(--fs-sm); font-weight: 700; color: var(--text); }
+.tl-name .en { font-family: var(--font-mono); font-size: 11px; font-weight: 500; color: var(--text-3); margin-left: 6px; }
+.tl-desc { margin-top: 3px; font-size: var(--fs-sm); line-height: 1.75; color: var(--text-2); }
+
+/* 子职业卡片 */
+.sub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.sub-card {
+  display: block; text-align: left; width: 100%;
+  padding: 11px 13px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md);
+  transition: all var(--dur-1) var(--ease);
+}
+.sub-card:hover { border-color: rgba(var(--accent-rgb), 0.45); background: var(--surface-3); }
+.sub-card .n { font-size: var(--fs-sm); font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 6px; }
+.sub-card .n svg { width: 13px; height: 13px; margin-left: auto; color: var(--text-3); }
+.sub-card .e { font-family: var(--font-mono); font-size: 11px; color: var(--text-3); margin-top: 1px; }
+.sub-card .d { font-size: var(--fs-xs); color: var(--text-2); margin-top: 5px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* 种族变体 */
+.variant-list { display: flex; flex-direction: column; gap: 10px; }
+.variant {
+  padding: 13px 15px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md);
+}
+.variant-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.variant-head .n { font-weight: 700; font-size: var(--fs-sm); }
+.variant-head .e { font-family: var(--font-mono); font-size: 11px; color: var(--text-3); }
+.variant-desc { margin-top: 5px; font-size: var(--fs-sm); color: var(--text-2); line-height: 1.7; }
+.variant .trait-list { margin-top: 8px; }
+.variant .trait { background: var(--surface); }
+
+/* 返回按钮（窄屏详情视图） */
+.cmp-back { display: none; margin-bottom: 10px; }
+
+/* 职业列表卡片上的小图标 */
+.cmp-card-icon {
+  display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0;
+  border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); color: var(--accent);
+}
+.cmp-card-icon svg { width: 16px; height: 16px; }
+
+/* 响应式 */
+@media (max-width: 1080px) {
+  .cmp-split { grid-template-columns: 1fr; }
+  .cmp-detail-pane { position: static; }
+  .cmp-split.has-detail .cmp-list-pane { display: none; }
+  .cmp-split:not(.has-detail) .cmp-detail-pane { display: none; }
+  .cmp-back { display: inline-flex; }
+  body.cmp-detail-open .cmp-toolbar, body.cmp-detail-open .cmp-head { display: none; }
+}
+@media (max-width: 640px) {
+  .cmp-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cmp-detail-head, .cmp-detail-body { padding-left: 15px; padding-right: 15px; }
+  .cmp-title { font-size: 21px; }
+  .cmp-toolbar { padding: 11px; }
+}

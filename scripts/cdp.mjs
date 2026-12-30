@@ -1,0 +1,115 @@
+// 通过 Chrome DevTools Protocol 驱动无头 Edge：
+//   node scripts/cdp.mjs <url> [--wait ms] [--eval "js 表达式"] [--shot 输出名] [--full] [--media print] [--width 1440] [--height 900]
+// 输出：JS 求值结果、控制台错误、截图路径
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+
+const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const root = path.resolve(import.meta.dirname, '..');
+const args = process.argv.slice(2);
+const url = args[0];
+const opt = (name, def) => { const i = args.indexOf('--' + name); return i >= 0 ? args[i + 1] : def; };
+const flag = (name) => args.includes('--' + name);
+const waitMs = Number(opt('wait', 1200));
+const evalExpr = opt('eval', null);
+const shotName = opt('shot', null);
+const width = Number(opt('width', 1440));
+const height = Number(opt('height', 900));
+const full = flag('full');
+
+const port = 9300 + Math.floor(Math.random() * 500);
+const profile = path.join(os.tmpdir(), `tb-cdp-${Date.now()}`);
+const edge = spawn(EDGE, [
+  '--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars',
+  `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
+  `--window-size=${width},${height}`, '--no-first-run', '--disable-extensions', 'about:blank',
+], { stdio: 'ignore' });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function getJson(p) {
+  for (let i = 0; i < 60; i++) {
+    try { const r = await fetch(`http://127.0.0.1:${port}${p}`); return await r.json(); } catch { await sleep(150); }
+  }
+  throw new Error('Edge CDP not ready');
+}
+
+async function main() {
+  const targets = await getJson('/json/list');
+  const page = targets.find((t) => t.type === 'page');
+  const ws = new WebSocket(page.webSocketDebuggerUrl);
+  let id = 0;
+  const pending = new Map();
+  const errors = [];
+  const consoleLogs = [];
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const mid = ++id;
+    pending.set(mid, { resolve, reject });
+    ws.send(JSON.stringify({ id: mid, method, params }));
+  });
+  await new Promise((resolve) => ws.addEventListener('open', resolve));
+  ws.addEventListener('message', (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.id && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id); pending.delete(msg.id);
+      if (msg.error) reject(new Error(msg.error.message)); else resolve(msg.result);
+      return;
+    }
+    if (msg.method === 'Runtime.exceptionThrown') {
+      const d = msg.params.exceptionDetails;
+      errors.push((d.exception && (d.exception.description || d.exception.value)) || d.text);
+    } else if (msg.method === 'Runtime.consoleAPICalled' && (msg.params.type === 'error' || msg.params.type === 'warning')) {
+      consoleLogs.push(`[${msg.params.type}] ` + msg.params.args.map((a) => a.value ?? a.description ?? '').join(' '));
+    }
+  });
+
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  const media = opt('media', null);
+  if (media) await send('Emulation.setEmulatedMedia', { media });
+  const loaded = new Promise((resolve) => {
+    const timer = setTimeout(resolve, 8000);
+    const onMsg = (ev) => {
+      const msg = JSON.parse(ev.data);
+      if (msg.method === 'Page.loadEventFired') { clearTimeout(timer); ws.removeEventListener('message', onMsg); resolve(); }
+    };
+    ws.addEventListener('message', onMsg);
+  });
+  await send('Page.navigate', { url });
+  await loaded;
+  await sleep(waitMs);
+
+  if (evalExpr) {
+    const res = await send('Runtime.evaluate', { expression: evalExpr, awaitPromise: true, returnByValue: true });
+    if (res.exceptionDetails) {
+      console.log('EVAL ERROR:', res.exceptionDetails.exception?.description || res.exceptionDetails.text);
+    } else {
+      const v = res.result.value;
+      console.log('EVAL:', typeof v === 'string' ? v : JSON.stringify(v, null, 1));
+    }
+  }
+
+  if (shotName) {
+    const out = path.join(root, '.shots', `${shotName}.png`);
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    let clip;
+    if (full) {
+      const r = await send('Runtime.evaluate', { expression: 'JSON.stringify({h: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight)})', returnByValue: true });
+      const h = Math.min(12000, JSON.parse(r.result.value).h);
+      clip = { x: 0, y: 0, width, height: h, scale: 1 };
+    }
+    const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: full, ...(clip ? { clip } : {}) });
+    fs.writeFileSync(out, Buffer.from(shot.data, 'base64'));
+    console.log('SHOT:', path.relative(root, out), `(${(fs.statSync(out).size / 1024).toFixed(0)}KB)`);
+  }
+
+  if (errors.length) console.log('PAGE ERRORS:\n  ' + errors.join('\n  '));
+  if (consoleLogs.length) console.log('CONSOLE:\n  ' + consoleLogs.join('\n  '));
+  ws.close();
+  try { await send('Browser.close'); } catch { /* ignore */ }
+}
+main().catch((e) => { console.error('CDP FAIL', e.message); process.exitCode = 1; }).finally(() => {
+  setTimeout(() => { try { edge.kill(); } catch { /* ignore */ } }, 500);
+});

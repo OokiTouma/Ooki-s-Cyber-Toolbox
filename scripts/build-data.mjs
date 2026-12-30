@@ -1,0 +1,370 @@
+// 构建统一数据层：合并 5echm 解析结果（scripts/source/spells.phb.json）+ 旧版数据（scripts/legacy-data/*）→ data/*.js
+// 用法: node scripts/build-data.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+
+const root = path.resolve(import.meta.dirname, '..');
+const legacyDir = path.join(root, 'scripts/legacy-data');
+const outDir = path.join(root, 'data');
+fs.mkdirSync(outDir, { recursive: true });
+
+// ---------- 工具 ----------
+const norm = s => String(s || '').toLowerCase().replace(/[\s'’\-_:：]/g, '');
+function slugify(text, used) {
+  let base = String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  if (!base) base = 'item';
+  let id = base, i = 2;
+  while (used.has(id)) id = `${base}-${i++}`;
+  used.add(id);
+  return id;
+}
+function loadLegacy(files) {
+  const ctx = { console };
+  vm.createContext(ctx);
+  for (const f of files) {
+    vm.runInContext(fs.readFileSync(path.join(legacyDir, f), 'utf8'), ctx);
+  }
+  return ctx;
+}
+function writeData(name, value, header) {
+  const js = `/* 自动生成：node scripts/build-data.mjs —— 请勿手工编辑 */\n` +
+    `(window.TB_DATA = window.TB_DATA || {}).${name} = ${JSON.stringify(value)};\n`;
+  fs.writeFileSync(path.join(outDir, `${name}.js`), js);
+  const size = (Buffer.byteLength(js) / 1024).toFixed(0);
+  const count = Array.isArray(value) ? value.length : Object.keys(value).length;
+  console.log(`  data/${name}.js  ${size}KB  (${count})`);
+}
+
+const ctx = loadLegacy(['races_data.js', 'spells_data.js', 'data.js', 'languages.js', 'weapons.js']);
+const RACES_DATA = vm.runInContext('RACES_DATA', ctx);
+const SPELLS_OLD = vm.runInContext('SPELLS', ctx);
+const CLASSES = vm.runInContext('CLASSES', ctx);
+const SUBCLASSES = vm.runInContext('SUBCLASSES', ctx);
+const FEATS = vm.runInContext('FEATS', ctx);
+const BACKGROUNDS = vm.runInContext('BACKGROUNDS', ctx);
+const ARMOR = vm.runInContext('ARMOR', ctx);
+const WEAPONS = vm.runInContext('WEAPONS', ctx);
+const LANGUAGES = vm.runInContext('LANGUAGES', ctx);
+const SKILLS = vm.runInContext('SKILLS', ctx);
+
+// ---------- 1. 法术 ----------
+const phb = JSON.parse(fs.readFileSync(path.join(root, 'scripts/source/spells.phb.json'), 'utf8'));
+const oldSpells = Object.values(SPELLS_OLD).flat();
+const phbEn = new Set(phb.map(s => norm(s.nameEn)));
+
+const usedSpellIds = new Set();
+const spells = phb.map(s => ({
+  id: slugify(s.nameEn, usedSpellIds),
+  name: s.name,
+  nameEn: s.nameEn,
+  level: s.level,
+  school: s.school,
+  castingTime: s.castingTime,
+  range: s.range,
+  components: s.components,
+  material: s.material || '',
+  duration: s.duration,
+  concentration: !!s.concentration,
+  ritual: !!s.ritual,
+  classes: s.classes || [],
+  source: s.source || 'PHB',
+  description: s.description,
+  higherLevels: s.higherLevels || '',
+}));
+
+const extras = oldSpells.filter(s => !phbEn.has(norm(s.nameEn)));
+for (const s of extras) {
+  const duration = (s.duration || '').trim();
+  spells.push({
+    id: slugify(s.nameEn || s.name, usedSpellIds),
+    name: s.name,
+    nameEn: s.nameEn || '',
+    level: s.level,
+    school: s.school,
+    castingTime: s.castingTime || '',
+    range: s.range || '',
+    components: (s.components || '').replace(/\s*,\s*/g, ''),
+    material: '',
+    duration,
+    concentration: /专注/.test(duration) || /^至多/.test(duration),
+    ritual: false,
+    classes: s.class || [],
+    source: '扩展',
+    description: s.description || '',
+    higherLevels: s.higherLevels || '',
+  });
+}
+spells.sort((a, b) => a.level - b.level || a.name.localeCompare(b.name, 'zh'));
+
+// ---------- 2. 种族 ----------
+function normalizeAbility(obj) {
+  if (!obj || typeof obj !== 'object') return obj || {};
+  return obj;
+}
+const ABILITY_KEYS = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
+
+function normalizeVariant(id, v) {
+  return {
+    id,
+    name: v.name || id,
+    nameEn: v.nameEn || '',
+    description: v.description || '',
+    abilityScores: normalizeAbility(v.abilityScores),
+    abilityScoreText: v.abilityScoreText || '',
+    speed: v.speed ?? null,
+    darkvision: v.darkvision ?? null,
+    extraLanguages: v.extraLanguages ?? 0,
+    traits: Array.isArray(v.traits) ? v.traits.map(t => ({ name: t.name || '', description: t.description || '' })) : [],
+  };
+}
+
+const raceIds = Object.keys(RACES_DATA);
+const SOURCE_BOOKS = ['玩家手册', '多元宇宙的怪物', '剑湾冒险者指南', '艾伯伦寻路者指南', '荒洲探险家指南', '星界冒险者指南', '塞洛斯之神话奥德赛', '拉尼卡公会长指南', '龙枪', '费兹班', '魔邓肯', '异界传送', '城主指南'];
+function sourceGroup(raw) {
+  const text = String(raw || '');
+  if (/Plane Shift/i.test(text)) return '异界传送';
+  for (const b of SOURCE_BOOKS) if (text.includes(b)) return b === '城主指南' ? '玩家手册' : b;
+  return text || '其他';
+}
+
+const races = raceIds.map(id => {
+  const r = RACES_DATA[id];
+  const variantMap = { ...(r.variants || {}), ...(r.subraces || {}) };
+  const variants = Object.entries(variantMap).map(([vid, v]) => normalizeVariant(vid, v || {}));
+  const abilityScores = {};
+  for (const k of ABILITY_KEYS) {
+    if (r.abilityScores && typeof r.abilityScores[k] === 'number') abilityScores[k] = r.abilityScores[k];
+  }
+  return {
+    id,
+    name: r.name || id,
+    nameEn: r.nameEn || '',
+    source: sourceGroup(r.source),
+    sourceRaw: r.source || '',
+    size: r.size || '中型',
+    speed: r.speed ?? 30,
+    darkvision: r.darkvision ?? 0,
+    abilityScores,
+    abilityScoreChoice: r.abilityScoreChoice || null,
+    abilityScoreText: r.abilityScoreText || '',
+    age: r.age || '',
+    languages: r.languages || [],
+    extraLanguages: r.extraLanguages ?? 0,
+    description: r.description || '',
+    extra: {
+      flySpeed: r.flySpeed ?? null,
+      swimSpeed: r.swimSpeed ?? null,
+      climbSpeed: r.climbSpeed ?? null,
+      extraSkills: r.extraSkills || null,
+      skillChoices: r.skillChoices || null,
+      languageNote: r.languageNote || '',
+      draconicAncestry: r.draconicAncestry || null,
+    },
+    traits: Array.isArray(r.traits) ? r.traits.map(t => ({ name: t.name || '', description: t.description || '' })) : [],
+    variants,
+  };
+}).sort((a, b) => a.name.localeCompare(b.name, 'zh'));
+
+// ---------- 3. 职业 / 子职业 ----------
+const CLASS_META = {
+  barbarian: { en: 'Barbarian', ability: '力量', casting: null },
+  bard: { en: 'Bard', ability: '魅力', casting: 'full' },
+  cleric: { en: 'Cleric', ability: '感知', casting: 'full' },
+  druid: { en: 'Druid', ability: '感知', casting: 'full' },
+  fighter: { en: 'Fighter', ability: null, casting: null },
+  monk: { en: 'Monk', ability: '感知', casting: null },
+  paladin: { en: 'Paladin', ability: '魅力', casting: 'half' },
+  ranger: { en: 'Ranger', ability: '感知', casting: 'half' },
+  rogue: { en: 'Rogue', ability: null, casting: null },
+  sorcerer: { en: 'Sorcerer', ability: '魅力', casting: 'full' },
+  warlock: { en: 'Warlock', ability: '魅力', casting: 'pact' },
+  wizard: { en: 'Wizard', ability: '智力', casting: 'full' },
+  artificer: { en: 'Artificer', ability: '智力', casting: 'halfUp' },
+  pugilist: { en: 'Pugilist', ability: null, casting: null },
+};
+function splitBilingual(name) {
+  const m = String(name || '').match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+  if (m) return { name: m[1].trim(), nameEn: m[2].trim() };
+  return { name: String(name || '').trim(), nameEn: '' };
+}
+
+const usedClassIds = new Set();
+const classes = Object.keys(CLASSES).map(id => {
+  const c = CLASSES[id];
+  const meta = CLASS_META[id] || { en: '', ability: null, casting: null };
+  const subMap = SUBCLASSES[id] || {};
+  const usedSubIds = new Set();
+  const subclasses = Object.entries(subMap).map(([sk, sv]) => {
+    const nm = splitBilingual(sv.name || sk);
+    const features = (sv.features || []).map(f => {
+      const fn = splitBilingual(f.name || '');
+      return { level: f.level ?? 0, name: fn.name, nameEn: fn.nameEn, description: f.description || '' };
+    }).sort((a, b) => a.level - b.level);
+    return {
+      id: usedSubIds.has(sk) ? slugify(sk, usedSubIds) : (usedSubIds.add(sk), sk),
+      name: nm.name,
+      nameEn: nm.nameEn,
+      level: sv.level ?? (id === 'wizard' || id === 'cleric' || id === 'sorcerer' || id === 'warlock' || id === 'druid' ? 2 : 3),
+      description: sv.description || '',
+      features,
+    };
+  });
+  const features = (c.features || []).map(f => {
+    const fn = splitBilingual(f.name || '');
+    return { level: f.level ?? 0, name: fn.name, nameEn: fn.nameEn, description: f.description || '' };
+  }).sort((a, b) => a.level - b.level);
+  return {
+    id,
+    name: c.name || id,
+    nameEn: meta.en,
+    description: c.description || '',
+    hitDie: c.hitDice || 8,
+    primaryAbility: c.primaryAbility || (meta.ability || ''),
+    savingThrows: c.savingThrows || [],
+    armorProficiencies: c.armorProficiencies || [],
+    weaponProficiencies: c.weaponProficiencies || [],
+    skillCount: c.skillCount || 2,
+    skillChoices: c.skills || [],
+    spellcasting: meta.casting ? { ability: meta.ability, type: meta.casting } : null,
+    resourcePool: c.resourcePool || null,
+    features,
+    subclasses,
+  };
+});
+void usedClassIds;
+
+// 法术位表（5E 规则）
+const fullSlots = {
+  1: [2], 2: [3], 3: [4, 2], 4: [4, 3], 5: [4, 3, 2], 6: [4, 3, 3], 7: [4, 3, 3, 1], 8: [4, 3, 3, 2],
+  9: [4, 3, 3, 3, 1], 10: [4, 3, 3, 3, 2], 11: [4, 3, 3, 3, 2, 1], 12: [4, 3, 3, 3, 2, 1],
+  13: [4, 3, 3, 3, 2, 1, 1], 14: [4, 3, 3, 3, 2, 1, 1], 15: [4, 3, 3, 3, 2, 1, 1, 1], 16: [4, 3, 3, 3, 2, 1, 1, 1],
+  17: [4, 3, 3, 3, 2, 1, 1, 1, 1], 18: [4, 3, 3, 3, 3, 1, 1, 1, 1], 19: [4, 3, 3, 3, 3, 2, 1, 1, 1], 20: [4, 3, 3, 3, 3, 2, 2, 1, 1],
+};
+const halfSlots = {
+  1: [], 2: [2], 3: [3], 4: [3], 5: [4, 2], 6: [4, 2], 7: [4, 3], 8: [4, 3], 9: [4, 3, 2], 10: [4, 3, 2],
+  11: [4, 3, 3], 12: [4, 3, 3], 13: [4, 3, 3, 1], 14: [4, 3, 3, 1], 15: [4, 3, 3, 2], 16: [4, 3, 3, 2],
+  17: [4, 3, 3, 3, 1], 18: [4, 3, 3, 3, 1], 19: [4, 3, 3, 3, 2], 20: [4, 3, 3, 3, 2],
+};
+const halfUpSlots = { ...halfSlots, 1: [2] };
+const pactSlots = {
+  1: [1, 1], 2: [2, 1], 3: [2, 2], 4: [2, 2], 5: [2, 3], 6: [2, 3], 7: [2, 4], 8: [2, 4], 9: [2, 5], 10: [2, 5],
+  11: [3, 5], 12: [3, 5], 13: [3, 5], 14: [3, 5], 15: [3, 5], 16: [3, 5], 17: [4, 5], 18: [4, 5], 19: [4, 5], 20: [4, 5],
+};
+const progression = {
+  proficiencyBonus: { 1: 2, 2: 2, 3: 2, 4: 2, 5: 3, 6: 3, 7: 3, 8: 3, 9: 4, 10: 4, 11: 4, 12: 4, 13: 5, 14: 5, 15: 5, 16: 5, 17: 6, 18: 6, 19: 6, 20: 6 },
+  xp: { 1: 0, 2: 300, 3: 900, 4: 2700, 5: 6500, 6: 14000, 7: 23000, 8: 34000, 9: 48000, 10: 64000, 11: 85000, 12: 100000, 13: 120000, 14: 140000, 15: 165000, 16: 195000, 17: 225000, 18: 265000, 19: 305000, 20: 355000 },
+  spellSlots: { full: fullSlots, half: halfSlots, halfUp: halfUpSlots, pact: pactSlots },
+};
+
+// ---------- 4. 专长 ----------
+const featIds = Object.keys(FEATS);
+const feats = featIds.map(id => {
+  const f = FEATS[id];
+  return {
+    id,
+    name: f.name || id,
+    prerequisite: f.prerequisite || null,
+    description: f.description || '',
+    benefits: Array.isArray(f.benefits) ? f.benefits : [],
+  };
+});
+
+// ---------- 5. 背景 ----------
+const backgrounds = Object.entries(BACKGROUNDS).map(([id, b]) => ({
+  id,
+  name: b.name || id,
+  description: b.description || '',
+  skills: b.skills || [],
+  tools: b.tools || [],
+  languages: b.languages ?? 0,
+  equipment: b.equipment || [],
+  feature: b.feature || '',
+}));
+
+// ---------- 6. 装备 ----------
+const usedGearIds = new Set();
+const ARMOR_EN = {
+  '填充甲': 'padded', '皮甲': 'leather', '镶钉皮甲': 'studded-leather', '兽皮甲': 'hide',
+  '链甲衫': 'chain-shirt', '鳞甲': 'scale-mail', '胸甲': 'breastplate', '半身板甲': 'half-plate',
+  '环甲': 'ring-mail', '链甲': 'chain-mail', '板条甲': 'splint', '板甲': 'plate', '盾牌': 'shield',
+};
+const armor = (Array.isArray(ARMOR) ? ARMOR : Object.values(ARMOR)).map((a, i) => ({
+  id: ARMOR_EN[a.name] || slugify(a.nameEn || 'armor', usedGearIds),
+  nameEn: a.nameEn || '',
+  ...a,
+}));
+const WEAPON_GROUPS = {
+  simpleMelee: { category: 'simple', type: 'melee' },
+  simpleRanged: { category: 'simple', type: 'ranged' },
+  martialMelee: { category: 'martial', type: 'melee' },
+  martialRanged: { category: 'martial', type: 'ranged' },
+  magicPlus1: { category: 'magic', type: 'melee' },
+  magicPlus2: { category: 'magic', type: 'melee' },
+  magicPlus3: { category: 'magic', type: 'melee' },
+  magicSpecial: { category: 'magic', type: 'melee' },
+};
+const weapons = [];
+for (const [group, meta] of Object.entries(WEAPON_GROUPS)) {
+  for (const w of WEAPONS[group] || []) {
+    weapons.push({
+      id: slugify(w.nameEn || w.name, usedGearIds),
+      name: w.name,
+      nameEn: w.nameEn || '',
+      category: meta.category,
+      type: w.type || meta.type,
+      damage: w.damage || '',
+      damageType: w.damageType || '',
+      properties: (w.properties || []).map(p => String(p).trim().replace(/^versatile/, '可变')),
+      cost: w.cost || '',
+      weight: w.weight || '',
+      range: w.range || null,
+      rarity: w.rarity || '',
+      bonus: w.bonus || 0,
+      special: w.special || '',
+      description: w.description || '',
+    });
+  }
+}
+
+const languages = Object.entries(LANGUAGES).map(([id, l]) => ({ id, name: l.name, nameEn: l.nameEn || '', description: l.description || '' }));
+
+// ---------- 输出 ----------
+console.log('构建数据层:');
+writeData('spells', spells);
+writeData('races', races);
+writeData('classes', classes);
+writeData('feats', feats);
+writeData('backgrounds', backgrounds);
+writeData('equipment', { armor, weapons });
+const SKILL_ABILITY = {
+  杂技: 'dexterity', 驯兽: 'wisdom', 奥秘: 'intelligence', 运动: 'strength', 欺瞒: 'charisma', 历史: 'intelligence',
+  洞悉: 'wisdom', 威吓: 'charisma', 调查: 'intelligence', 医药: 'wisdom', 自然: 'intelligence', 察觉: 'wisdom',
+  表演: 'charisma', 游说: 'charisma', 宗教: 'intelligence', 巧手: 'dexterity', 隐匿: 'dexterity', 生存: 'wisdom',
+};
+const skills = (Array.isArray(SKILLS) ? SKILLS : Object.values(SKILLS)).map(k => ({ name: k.name, ability: k.ability || SKILL_ABILITY[k.name] || 'intelligence' }));
+const alignments = [
+  { id: 'lg', name: '守序善良' }, { id: 'ng', name: '中立善良' }, { id: 'cg', name: '混乱善良' },
+  { id: 'ln', name: '守序中立' }, { id: 'tn', name: '绝对中立' }, { id: 'cn', name: '混乱中立' },
+  { id: 'le', name: '守序邪恶' }, { id: 'ne', name: '中立邪恶' }, { id: 'ce', name: '混乱邪恶' },
+];
+const abilities = [
+  { id: 'strength', name: '力量', short: '力', skills: [] },
+  { id: 'dexterity', name: '敏捷', short: '敏', skills: [] },
+  { id: 'constitution', name: '体质', short: '体', skills: [] },
+  { id: 'intelligence', name: '智力', short: '智', skills: [] },
+  { id: 'wisdom', name: '感知', short: '感', skills: [] },
+  { id: 'charisma', name: '魅力', short: '魅', skills: [] },
+];
+writeData('progression', { ...progression, skills, alignments, abilities });
+writeData('languages', languages);
+
+const stats = {
+  generatedAt: new Date().toISOString(),
+  spells: spells.length, races: races.length, classes: classes.length,
+  subclasses: classes.reduce((n, c) => n + c.subclasses.length, 0),
+  feats: feats.length, backgrounds: backgrounds.length,
+  armor: armor.length, weapons: weapons.length,
+};
+fs.writeFileSync(path.join(outDir, 'stats.json'), JSON.stringify(stats, null, 2));
+console.log('统计:', JSON.stringify(stats));

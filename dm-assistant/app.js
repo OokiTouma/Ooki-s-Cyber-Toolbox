@@ -941,9 +941,9 @@ class DMAssistantApp {
         this.closeTransferModal();
 
         if (options.openInNewTab) {
-            window.open('/AZ-s-Cyber-Toolbox/combat-tracker/index.html', '_blank', 'noopener');
+            window.open('../combat-tracker/index.html', '_blank', 'noopener');
         } else {
-            window.location.href = '/AZ-s-Cyber-Toolbox/combat-tracker/index.html';
+            (window.top !== window ? window.top : window).location.href = '../combat-tracker/index.html';
         }
 
         this.notifications.show('遭遇已推送到战斗追踪器。', 'success', 1800);

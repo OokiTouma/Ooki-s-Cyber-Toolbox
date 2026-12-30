@@ -1,0 +1,161 @@
+# 数据层说明（Schema）
+
+本目录下的 `*.js` 均由 `scripts/build-data.mjs` 生成，**请勿手工修改**；需要调整数据时修改数据源并重新运行脚本。
+
+所有文件遵循同一约定：
+
+```js
+/* 自动生成：node scripts/build-data.mjs —— 请勿手工编辑 */
+(window.TB_DATA = window.TB_DATA || {}).spells = [ ... ];
+```
+
+- 通过 `<script src="data/xxx.js">` 同步加载（`file://` 直接打开也可用，不依赖 `fetch`）。
+- 每个集合都是**对象数组**，条目以 `id`（ASCII slug，稳定、可 URL 化）唯一标识。
+- 页面统一通过 `assets/js/data.js` 访问：`TB.data.spells`、`TB.data.index.spells.get(id)`、`TB.data.search(q)` 等。
+
+---
+
+## spells —— 法术
+
+```ts
+{
+  id: string;            // 'fireball'
+  name: string;          // '火球术'
+  nameEn: string;        // 'Fireball'
+  level: 0..9;           // 0 = 戏法
+  school: '防护' | '咒法' | '预言' | '惑控' | '塑能' | '幻术' | '死灵' | '变化';
+  castingTime: string;   // '1动作' / '1附赠动作' / '1反应' / '1分钟'
+  range: string;         // '150 尺' / '自身' / '触碰'
+  components: string;    // 'V,S,M'
+  material: string;      // 材料成分说明（可为空）
+  duration: string;      // '立即' / '专注，至多 10 分钟'
+  concentration: boolean;
+  ritual: boolean;
+  classes: string[];     // 职业 id：['sorcerer','wizard']
+  source: 'PHB' | '扩展';
+  description: string;   // 段落以 \n 分隔；列表项以 '• ' 开头
+  higherLevels: string;  // 升环施法段落（可为空）
+}
+```
+
+## races —— 种族
+
+```ts
+{
+  id: string;                    // 'elf'
+  name: string; nameEn: string;
+  source: string;                // 归一分组：玩家手册 / 多元宇宙的怪物 / 异界传送 …
+  sourceRaw: string;             // 原始来源字符串
+  size: string;                  // 中型 / 小型
+  speed: number;                 // 尺
+  darkvision: number;            // 0 表示无
+  abilityScores: {               // 固定属性加值，缺省即 0
+    strength?: number; dexterity?: number; constitution?: number;
+    intelligence?: number; wisdom?: number; charisma?: number;
+  };
+  abilityScoreChoice: null | { count: number; bonus: number; options?: string[]; exclude?: string[]; text?: string };
+  abilityScoreText: string;      // 自由分配型加值的原文说明
+  age: string;
+  languages: string[];
+  extraLanguages: number;
+  description: string;
+  extra: { flySpeed?: number|null; swimSpeed?: number|null; climbSpeed?: number|null; … };
+  traits: { name: string; description: string }[];
+  variants: {                    // 亚种 / 变体（合并自旧数据 subraces 与 variants）
+    id: string; name: string; nameEn: string; description: string;
+    abilityScores: Record<string, number>;   // 也可能含 { choice, bonus }
+    abilityScoreText: string;
+    speed: number|null; darkvision: number|null; extraLanguages: number;
+    traits: { name: string; description: string }[];
+  }[];
+}
+```
+
+> 属性加值规则：固定值在 `abilityScores`；需要玩家自选的加值记录在 `abilityScoreChoice` 或 `abilityScoreText`（如半精灵、变体人类、多数《多元宇宙的怪物》种族），角色卡生成器据此渲染"自选属性加值"分配器。
+
+## classes —— 职业（含子职业、特性、施法信息）
+
+```ts
+{
+  id: string;                 // 'fighter'
+  name: string; nameEn: string;
+  description: string;
+  hitDie: number;             // 10
+  primaryAbility: string;     // '力量或敏捷'
+  savingThrows: string[];     // ['力量','体质']（中文属性名）
+  armorProficiencies: string[];
+  weaponProficiencies: string[];
+  skillCount: number;         // 可选技能数量
+  skillChoices: string[];     // 可选技能名
+  spellcasting: null | { ability: '智力'|'感知'|'魅力'; type: 'full'|'half'|'halfUp'|'pact' };
+  resourcePool: null | { name: string; levels: Record<string, string> };
+  features: { level: number; name: string; nameEn: string; description: string }[];
+  subclasses: {
+    id: string; name: string; nameEn: string; level: number;   // 解锁等级（2 或 3）
+    description: string;
+    features: { level: number; name: string; nameEn: string; description: string }[];
+  }[];
+}
+```
+
+## feats —— 专长
+
+```ts
+{ id: string; name: string; prerequisite: string|null; description: string; benefits: string[] }
+```
+
+## backgrounds —— 背景
+
+```ts
+{ id: string; name: string; description: string; skills: string[]; tools: string[]; languages: number; equipment: string[]; feature: string }
+```
+
+## equipment —— 装备
+
+```ts
+{
+  armor: { id: string; name: string; nameEn: string; baseAC: number; addDex: boolean; maxDex: number|null; type: '轻甲'|'中甲'|'重甲'|'盾牌'; stealthDisadvantage: boolean }[];
+  weapons: {
+    id: string; name: string; nameEn: string;
+    category: 'simple'|'martial'|'magic'; type: 'melee'|'ranged';
+    damage: string; damageType: string; properties: string[];
+    cost: string; weight: string; range: { normal: number; long: number }|null;
+    rarity: string; bonus: number; special: string; description: string;
+  }[];
+}
+```
+
+## progression —— 规则表
+
+```ts
+{
+  proficiencyBonus: Record<level, number>;          // 1–20 级熟练加值
+  xp: Record<level, number>;                        // 升级所需经验
+  spellSlots: {                                     // 1–20 级各环法术位数组
+    full: Record<level, number[]>;
+    half: Record<level, number[]>;
+    halfUp: Record<level, number[]>;
+    pact: Record<level, [slotCount, slotLevel]>;
+  };
+  skills: { name: string; ability: string }[];      // 18 项技能及其关键属性
+  alignments: { id: string; name: string }[];       // 9 阵营
+  abilities: { id: string; name: string; short: string }[];   // 六维
+}
+```
+
+## languages —— 语言
+
+```ts
+{ id: string; name: string; nameEn: string; description: string }
+```
+
+---
+
+## 扩展新资料类型的步骤
+
+1. 在 `scripts/build-data.mjs` 里整理数据并 `writeData('xxx', list)`。
+2. 在 `assets/js/data.js` 的 `list` 映射中登记，并在 `search()` 中加一段 `flattenSearch(...)`，让命令面板可搜。
+3. 在 `compendium/compendium.js` 的 `TYPES` 中新增一个配置：`title / desc / icon / filters() / list(f) / card(item) / detail(item)`。
+4. 在 `assets/js/toolbox.js` 的 `TB.NAV` 中加导航项，并在 `index.html` 的资料库网格里加一张入口卡片。
+
+全流程不涉及构建工具，刷新页面即可生效。

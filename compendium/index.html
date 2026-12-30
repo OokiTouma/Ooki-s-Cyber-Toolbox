@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>资料库 | 阿正的赛博工具箱</title>
+  <meta name="description" content="D&D 5E 资料库：法术、种族、职业与子职业、专长、背景、装备的完整速查，支持搜索与多维筛选。">
+  <meta name="theme-color" content="#080b11">
+  <script>try{var t=localStorage.getItem('tb.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  <link rel="stylesheet" href="../assets/css/tokens.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/shell.css">
+  <link rel="stylesheet" href="compendium.css">
+</head>
+<body data-page="spells">
+  <a class="skip-link" href="#cmp-view">跳到主要内容</a>
+
+  <main class="tb-main">
+    <div class="tb-page tb-page--wide cmp-page" id="cmp-view">
+      <div class="empty">
+        <span class="spinner"></span>
+        <h3>正在加载资料库…</h3>
+      </div>
+    </div>
+  </main>
+
+  <!-- 运行时 -->
+  <script src="../assets/js/toolbox.js"></script>
+  <!-- 数据层（由 scripts/build-data.mjs 生成） -->
+  <script src="../data/spells.js"></script>
+  <script src="../data/races.js"></script>
+  <script src="../data/classes.js"></script>
+  <script src="../data/feats.js"></script>
+  <script src="../data/backgrounds.js"></script>
+  <script src="../data/equipment.js"></script>
+  <script src="../data/progression.js"></script>
+  <script src="../data/languages.js"></script>
+  <script src="../assets/js/data.js"></script>
+  <!-- 应用 -->
+  <script src="compendium.js"></script>
+</body>
+</html>

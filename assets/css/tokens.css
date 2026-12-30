@@ -1,0 +1,153 @@
+/* ============================================================
+   阿正的赛博工具箱 · 设计令牌 v3
+   风格：深空墨蓝 + 克制霓虹（暗色优先，支持亮色）
+   ============================================================ */
+
+:root {
+  color-scheme: dark;
+
+  /* ---- 字体 ---- */
+  --font-sans: "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  /* ---- 色板（RGB 三元组，便于叠加透明） ---- */
+  --accent-rgb: 63, 224, 208;      /* 青瓷主色 */
+  --accent2-rgb: 139, 124, 255;    /* 暮紫辅助 */
+  --accent3-rgb: 245, 183, 75;     /* 琥珀提示 */
+  --danger-rgb: 255, 92, 122;
+  --ok-rgb: 74, 222, 128;
+
+  --accent: rgb(var(--accent-rgb));
+  --accent-2: rgb(var(--accent2-rgb));
+  --accent-3: rgb(var(--accent3-rgb));
+  --danger: rgb(var(--danger-rgb));
+  --ok: rgb(var(--ok-rgb));
+  --accent-ink: #04201d;
+
+  /* ---- 表面 ---- */
+  --bg: #080b11;
+  --bg-elev: #0d1119;
+  --surface: #11161f;
+  --surface-2: #161c28;
+  --surface-3: #1d2433;
+  --surface-hover: #1b2231;
+  --surface-active: #232c3e;
+
+  --line: rgba(148, 163, 184, 0.13);
+  --line-strong: rgba(148, 163, 184, 0.24);
+  --line-accent: rgba(var(--accent-rgb), 0.45);
+
+  /* ---- 文字 ---- */
+  --text: #e9eef7;
+  --text-2: #a3b0c2;
+  --text-3: #6c788c;
+  --text-inverse: #0a0f16;
+
+  /* ---- 阴影 ---- */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.28);
+  --shadow-2: 0 12px 40px rgba(0, 0, 0, 0.45);
+  --shadow-glow: 0 0 0 1px rgba(var(--accent-rgb), 0.35), 0 8px 30px rgba(var(--accent-rgb), 0.14);
+
+  /* ---- 间距 ---- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+
+  /* ---- 字号 ---- */
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-base: 14px;
+  --fs-md: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 20px;
+  --fs-2xl: 26px;
+  --fs-3xl: 32px;
+  --fs-4xl: 42px;
+
+  /* ---- 圆角 ---- */
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+  --r-full: 999px;
+
+  /* ---- 动效 ---- */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-1: 0.14s;
+  --dur-2: 0.24s;
+  --dur-3: 0.4s;
+
+  /* ---- 层级 ---- */
+  --z-base: 1;
+  --z-sticky: 30;
+  --z-topbar: 60;
+  --z-drawer: 80;
+  --z-modal: 100;
+  --z-toast: 120;
+  --z-palette: 140;
+
+  /* ---- 布局 ---- */
+  --topbar-h: 56px;
+  --sidebar-w: 236px;
+  --content-max: 1200px;
+  --content-wide: 1440px;
+
+  /* ---- 语义色（兼容旧版工具页变量） ---- */
+  --neon-cyan: var(--accent);
+  --neon-blue: #38bdf8;
+  --neon-purple: var(--accent-2);
+  --neon-pink: #ff5cad;
+  --neon-green: #4ade80;
+  --neon-orange: #f59e0b;
+  --neon-red: var(--danger);
+}
+
+/* ---- 亮色主题 ---- */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --accent-rgb: 13, 148, 136;
+  --accent2-rgb: 106, 92, 230;
+  --accent3-rgb: 190, 120, 10;
+  --danger-rgb: 220, 56, 86;
+  --ok-rgb: 22, 163, 74;
+
+  --accent-ink: #ffffff;
+
+  --bg: #f5f6f9;
+  --bg-elev: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f2f4f8;
+  --surface-3: #e8ecf2;
+  --surface-hover: #eef1f6;
+  --surface-active: #e3e8f0;
+
+  --line: rgba(15, 23, 42, 0.09);
+  --line-strong: rgba(15, 23, 42, 0.18);
+  --line-accent: rgba(var(--accent-rgb), 0.5);
+
+  --text: #0f172a;
+  --text-2: #475569;
+  --text-3: #7b8799;
+  --text-inverse: #ffffff;
+
+  --shadow-1: 0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 18px rgba(15, 23, 42, 0.06);
+  --shadow-2: 0 14px 40px rgba(15, 23, 42, 0.12);
+  --shadow-glow: 0 0 0 1px rgba(var(--accent-rgb), 0.4), 0 8px 24px rgba(var(--accent-rgb), 0.14);
+
+  --neon-cyan: var(--accent);
+  --neon-blue: #0284c7;
+  --neon-purple: var(--accent-2);
+  --neon-pink: #db2777;
+  --neon-green: #16a34a;
+  --neon-orange: #d97706;
+  --neon-red: var(--danger);
+}

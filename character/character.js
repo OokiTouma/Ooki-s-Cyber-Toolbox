@@ -1,0 +1,1570 @@
+/* ============================================================
+   角色卡生成器（v3）
+   - 分步填写 → 实时角色卡预览 → 打印 / PDF / JSON 导入导出
+   - 数据来源：data/*.js（统一数据层）
+   ============================================================ */
+(function () {
+  'use strict';
+  const TB = window.TB;
+  const D = TB.data;
+  const P = D.progression;
+  const esc = TB.escape;
+  const icon = TB.icon;
+  const $ = (sel, el) => (el || document).querySelector(sel);
+  const $$ = (sel, el) => Array.from((el || document).querySelectorAll(sel));
+
+  const ABILITIES = P.abilities;
+  const SKILLS = P.skills;
+  const ALIGNS = P.alignments;
+  const AB_NAME = Object.fromEntries(ABILITIES.map((a) => [a.id, a.name]));
+  const AB_BY_NAME = Object.fromEntries(ABILITIES.map((a) => [a.name, a.id]));
+  const ALIGN_NAME = Object.fromEntries(ALIGNS.map((a) => [a.id, a.name]));
+  const SAVE_KEYS = 'tb.char.saves';
+  const DRAFT_KEY = 'tb.char.draft';
+  const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
+  const POINT_BUY = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
+  const ASI_LEVELS = { fighter: [4, 6, 8, 12, 14, 16, 19], rogue: [4, 8, 10, 12, 16, 19] };
+  const DEFAULT_ASI = [4, 8, 12, 16, 19];
+  const CAST_LABEL = { full: '完整施法者', half: '半施法者', halfUp: '半施法者', pact: '契约施法者' };
+
+  const mod = (score) => Math.floor((score - 10) / 2);
+  const fmtMod = (m) => (m >= 0 ? `+${m}` : `${m}`);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const uid = () => Math.random().toString(36).slice(2, 9);
+  const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+
+  /* ============================================================
+     角色状态
+     ============================================================ */
+  function blank() {
+    return {
+      name: '', player: '', alignment: 'tn', level: 1, xp: 0,
+      gender: '', age: '', height: '', weight: '', faith: '', appearance: '',
+      race: 'human', variant: '', flex: {},
+      classes: [{ id: 'fighter', level: 1, subclass: '' }],
+      background: 'soldier',
+      abilityMode: 'standard',
+      base: { strength: 15, dexterity: 14, constitution: 13, intelligence: 12, wisdom: 10, charisma: 8 },
+      asi: {},
+      skills: [], expertise: [],
+      hpOverride: null, hpCurrent: null, hpTemp: 0,
+      armor: '', shield: false, acOverride: null,
+      attacks: [],
+      spells: [],
+      feats: [],
+      equipment: [],
+      money: { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 },
+      personality: '', ideals: '', bonds: '', flaws: '', backstory: '',
+      _saveId: null,
+    };
+  }
+  function loadDraft() {
+    const d = TB.store.get(DRAFT_KEY, null);
+    if (!d || !d.ch) return null;
+    return { ...blank(), ...d.ch };
+  }
+
+  let ch = loadDraft() || blank();
+  let step = 0;
+
+  const STEPS = [
+    { id: 'identity', name: '身份', icon: 'edit' },
+    { id: 'race', name: '种族', icon: 'users' },
+    { id: 'class', name: '职业', icon: 'shield' },
+    { id: 'abilities', name: '属性', icon: 'bolt' },
+    { id: 'skills', name: '技能', icon: 'target' },
+    { id: 'combat', name: '战斗', icon: 'heart' },
+    { id: 'spells', name: '施法', icon: 'sparkles' },
+    { id: 'equipment', name: '装备', icon: 'package' },
+    { id: 'story', name: '故事', icon: 'book' },
+  ];
+
+  /* ============================================================
+     派生规则
+     ============================================================ */
+  const raceObj = () => D.index.races.get(ch.race) || D.races[0];
+  const variantObj = () => (raceObj().variants || []).find((v) => v.id === ch.variant) || null;
+  const classData = (id) => D.index.classes.get(id) || D.classes[0];
+  const subclassData = (c) => {
+    if (!c.subclass) return null;
+    return (classData(c.id).subclasses || []).find((s) => s.id === c.subclass) || null;
+  };
+  const totalLevel = () => ch.classes.reduce((n, c) => n + clamp(num(c.level), 1, 20), 0);
+  const pb = () => P.proficiencyBonus[clamp(totalLevel(), 1, 20)] || 2;
+
+  function abilitySpec() {
+    const r = raceObj();
+    const v = variantObj();
+    const fixed = Object.fromEntries(ABILITIES.map((a) => [a.id, 0]));
+    let flex = null;
+
+    for (const [k, val] of Object.entries(r.abilityScores || {})) {
+      if (typeof val === 'number' && fixed[k] !== undefined) fixed[k] += val;
+    }
+    if (v && v.abilityScores) {
+      if (typeof v.abilityScores.choice === 'number' || typeof v.abilityScores.bonus === 'number') {
+        const picks = typeof v.abilityScores.choice === 'number' ? v.abilityScores.choice : 1;
+        const bonus = typeof v.abilityScores.bonus === 'number' ? v.abilityScores.bonus : 1;
+        flex = { points: picks * bonus, max: bonus, text: v.abilityScoreText || '自选属性加值' };
+      } else {
+        for (const [k, val] of Object.entries(v.abilityScores)) {
+          if (typeof val === 'number' && fixed[k] !== undefined) fixed[k] += val;
+        }
+      }
+    }
+    if (!flex && r.abilityScoreChoice) {
+      const c = r.abilityScoreChoice;
+      flex = {
+        points: (c.count || 1) * (c.bonus || 1), max: c.bonus || 1, text: c.text || r.abilityScoreText || '',
+        allowed: c.options || null, exclude: c.exclude || null,
+      };
+    }
+    if (!flex && r.abilityScoreText && Object.values(r.abilityScores || {}).every((x) => typeof x !== 'number')) {
+      flex = { points: 3, max: 2, text: r.abilityScoreText };
+    }
+    return { fixed, flex };
+  }
+  function flexAllowed(spec, id) {
+    if (!spec.flex) return false;
+    if (spec.flex.allowed) return spec.flex.allowed.includes(id);
+    if (spec.flex.exclude) return !spec.flex.exclude.includes(id);
+    return true;
+  }
+
+  function asiSlots() {
+    const out = [];
+    for (const c of ch.classes) {
+      const lv = ASI_LEVELS[c.id] || DEFAULT_ASI;
+      for (const l of lv) if (l <= c.level) out.push({ key: `${c.id}-${l}`, level: l, cls: classData(c.id).name });
+    }
+    return out;
+  }
+  function slotState(key) {
+    if (!ch.asi[key]) ch.asi[key] = { type: 'asi', a: '', b: '', feat: '' };
+    return ch.asi[key];
+  }
+
+  function finalScores() {
+    const spec = abilitySpec();
+    const out = {};
+    for (const a of ABILITIES) {
+      let v = num(ch.base[a.id] ?? 10) + (spec.fixed[a.id] || 0);
+      if (spec.flex && flexAllowed(spec, a.id)) v += num(ch.flex[a.id] || 0);
+      for (const slot of asiSlots()) {
+        const s = ch.asi[slot.key];
+        if (s && s.type === 'asi') {
+          if (s.a === a.id) v += 1;
+          if (s.b === a.id) v += 1;
+        }
+      }
+      out[a.id] = clamp(v, 1, 30);
+    }
+    return out;
+  }
+  const abilityMod = (id) => mod(finalScores()[id]);
+
+  function saveProfs() {
+    const set = new Set();
+    for (const c of ch.classes) for (const s of classData(c.id).savingThrows || []) if (AB_BY_NAME[s]) set.add(AB_BY_NAME[s]);
+    return set;
+  }
+  function skillBonus(name) {
+    const sk = SKILLS.find((s) => s.name === name);
+    if (!sk) return 0;
+    let v = mod(finalScores()[sk.ability]);
+    if (ch.skills.includes(name)) v += pb();
+    if (ch.expertise.includes(name)) v += pb();
+    return v;
+  }
+
+  function autoHP() {
+    let hp = 0, first = true;
+    for (const c of ch.classes) {
+      const cd = classData(c.id);
+      const con = abilityMod('constitution');
+      for (let l = 1; l <= c.level; l++) {
+        if (first) { hp += cd.hitDie + con; first = false; }
+        else hp += Math.max(1, Math.floor(cd.hitDie / 2) + 1 + con);
+      }
+    }
+    return Math.max(1, hp);
+  }
+  const maxHP = () => (ch.hpOverride === null || ch.hpOverride === '' ? autoHP() : Math.max(1, num(ch.hpOverride)));
+  const curHP = () => (ch.hpCurrent === null || ch.hpCurrent === '' ? maxHP() : num(ch.hpCurrent));
+
+  function armorObj() { return ch.armor ? D.equipment.armor.find((a) => a.id === ch.armor) || null : null; }
+  function autoAC() {
+    const dex = abilityMod('dexterity');
+    const a = armorObj();
+    let ac;
+    if (a) ac = a.baseAC + (a.addDex ? Math.min(dex, a.maxDex == null ? 99 : a.maxDex) : 0);
+    else {
+      const primary = ch.classes[0] && ch.classes[0].id;
+      if (primary === 'barbarian') ac = 10 + dex + abilityMod('constitution');
+      else if (primary === 'monk') ac = 10 + dex + abilityMod('wisdom');
+      else ac = 10 + dex;
+    }
+    if (ch.shield) ac += 2;
+    return ac;
+  }
+  const finalAC = () => (ch.acOverride === null || ch.acOverride === '' ? autoAC() : num(ch.acOverride));
+  const speed = () => (variantObj() && variantObj().speed) || raceObj().speed || 30;
+  const hitDiceText = () => ch.classes.map((c) => `${c.level}d${classData(c.id).hitDie}`).join(' + ');
+
+  function castingClasses() { return ch.classes.filter((c) => classData(c.id).spellcasting); }
+  function spellSlots() {
+    const casters = castingClasses();
+    if (!casters.length) return { slots: [], pact: null };
+    if (ch.classes.length === 1) {
+      const c = ch.classes[0];
+      const t = classData(c.id).spellcasting.type;
+      if (t === 'pact') {
+        const [n, lv] = P.spellSlots.pact[c.level] || [0, 0];
+        return { slots: [], pact: lv ? { count: n, level: lv } : null };
+      }
+      return { slots: P.spellSlots[t][c.level] || [], pact: null };
+    }
+    let full = 0, pact = 0;
+    for (const c of casters) {
+      const t = classData(c.id).spellcasting.type;
+      if (t === 'full') full += c.level;
+      else if (t === 'half') full += Math.floor(c.level / 2);
+      else if (t === 'halfUp') full += Math.ceil(c.level / 2);
+      else if (t === 'pact') pact += c.level;
+    }
+    const slots = full > 0 ? P.spellSlots.full[Math.min(20, full)] || [] : [];
+    let pactOut = null;
+    if (pact > 0) { const [n, lv] = P.spellSlots.pact[Math.min(20, pact)] || [0, 0]; if (lv) pactOut = { count: n, level: lv }; }
+    return { slots, pact: pactOut };
+  }
+  function castingInfo() {
+    const casters = castingClasses();
+    if (!casters.length) return null;
+    const main = casters.slice().sort((a, b) => b.level - a.level)[0];
+    const cs = classData(main.id).spellcasting;
+    const abId = AB_BY_NAME[cs.ability] || 'intelligence';
+    const m = abilityMod(abId);
+    return { ability: cs.ability, abilityId: abId, type: cs.type, dc: 8 + pb() + m, atk: pb() + m, main: main.id };
+  }
+
+  function derivedFeatures() {
+    const out = [];
+    const r = raceObj();
+    const v = variantObj();
+    for (const t of r.traits || []) out.push({ src: '种族', name: t.name, desc: t.description });
+    if (v) for (const t of v.traits || []) out.push({ src: '种族', name: t.name, desc: t.description });
+    for (const c of ch.classes) {
+      const cd = classData(c.id);
+      for (const f of cd.features || []) if (f.level <= c.level) out.push({ src: cd.name, name: f.name, desc: f.description });
+      const sc = subclassData(c);
+      if (sc) for (const f of sc.features || []) if (f.level <= c.level) out.push({ src: sc.name, name: f.name, desc: f.description });
+    }
+    for (const slot of asiSlots()) {
+      const s = ch.asi[slot.key];
+      if (s && s.type === 'feat' && s.feat) { const f = D.index.feats.get(s.feat); if (f) out.push({ src: '专长', name: f.name, desc: f.description }); }
+    }
+    for (const fid of ch.feats) { const f = D.index.feats.get(fid); if (f) out.push({ src: '专长', name: f.name, desc: f.description }); }
+    return out;
+  }
+
+  function languageText() {
+    const r = raceObj(), v = variantObj();
+    const base = [...(r.languages || [])];
+    const extra = num(r.extraLanguages) + num(v && v.extraLanguages);
+    const bg = D.index.backgrounds.get(ch.background);
+    let text = base.join('、') || '通用语';
+    const extraParts = [];
+    if (extra > 0) extraParts.push(`自选 ${extra} 门`);
+    if (bg && bg.languages) extraParts.push(`背景自选 ${bg.languages} 门`);
+    if (extraParts.length) text += `；${extraParts.join('，')}`;
+    return text;
+  }
+  const classLine = () => ch.classes.map((c) => {
+    const cd = classData(c.id);
+    const sc = subclassData(c);
+    return `${cd.name}${sc ? '·' + sc.name : ''} ${c.level}级`;
+  }).join(' / ');
+
+  /* ============================================================
+     预览：角色卡
+     ============================================================ */
+  function renderSheet() {
+    const scores = finalScores();
+    const saves = saveProfs();
+    const info = castingInfo();
+    const slotsInfo = spellSlots();
+    const featsList = derivedFeatures();
+    const bg = D.index.backgrounds.get(ch.background);
+    const cls = ch.classes.map((c) => classData(c.id).name).join('/');
+    const align = ALIGN_NAME[ch.alignment] || '';
+    const r = raceObj(), v = variantObj();
+    const subline = [r.name + (v ? `·${v.name}` : ''), cls ? `${cls} ${totalLevel()}级` : '', bg ? bg.name + '背景' : '', align].filter(Boolean).join(' · ');
+
+    const abHtml = ABILITIES.map((a) => `
+      <div class="sheet-ab"><div class="n">${a.name}</div><div class="v">${scores[a.id]}</div><div class="m">${fmtMod(mod(scores[a.id]))}</div></div>`).join('');
+
+    const savesHtml = ABILITIES.map((a) => `
+      <div class="sv ${saves.has(a.id) ? 'is-prof' : ''}"><span>${a.name}</span><b>${fmtMod(mod(scores[a.id]) + (saves.has(a.id) ? pb() : 0))}</b></div>`).join('');
+
+    const skillsHtml = SKILLS.map((s) => {
+      const prof = ch.skills.includes(s.name);
+      const exp = ch.expertise.includes(s.name);
+      return `<div class="sk ${prof ? 'is-prof' : ''} ${exp ? 'is-expert' : ''}"><i class="dot"></i><span>${s.name}</span><b>${fmtMod(skillBonus(s.name))}</b></div>`;
+    }).join('');
+
+    const attacksHtml = ch.attacks.length
+      ? `<div class="line-list">${ch.attacks.map((a) => `<div class="line-item"><b>${esc(a.name || '攻击')}</b><span class="grow">命中 ${esc(String(a.hit || '—'))} · 伤害 ${esc(String(a.dmg || '—'))}</span></div>`).join('')}</div>`
+      : '<div class="sheet-empty">尚未添加攻击或武器</div>';
+
+    let spellHtml = '';
+    if (info) {
+      const slotChips = slotsInfo.slots.map((n, i) => n ? `<span class="slot-chip">${i + 1}环 ×${n}</span>` : '').join('');
+      const pactChip = slotsInfo.pact ? `<span class="slot-chip">契约 ×${slotsInfo.pact.count}（${slotsInfo.pact.level}环）</span>` : '';
+      const byLevel = {};
+      for (const sid of ch.spells) { const sp = D.index.spells.get(sid); if (sp) (byLevel[sp.level] = byLevel[sp.level] || []).push(sp.name); }
+      const spellLines = Object.keys(byLevel).map(Number).sort((a, b) => a - b).map((lv) =>
+        `<div class="line-item"><span class="tag">${lv === 0 ? '戏法' : lv + '环'}</span><span class="grow">${esc(byLevel[lv].join('、'))}</span></div>`).join('');
+      spellHtml = `
+        <div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">
+          <div class="stat"><div class="n">施法属性</div><div class="v">${esc(info.ability)}</div></div>
+          <div class="stat"><div class="n">豁免 DC</div><div class="v">${info.dc}</div></div>
+          <div class="stat"><div class="n">法术攻击</div><div class="v">${fmtMod(info.atk)}</div></div>
+        </div>
+        <div class="slot-chips" style="margin-top:6px">${slotChips}${pactChip}</div>
+        <div class="line-list" style="margin-top:6px">${spellLines || '<div class="sheet-empty">尚未选择法术</div>'}</div>`;
+    } else {
+      spellHtml = '<div class="sheet-empty">非施法职业，无施法能力</div>';
+    }
+
+    const featHtml = featsList.length
+      ? `<div class="line-list">${featsList.map((f) => `<div class="line-item"><span class="tag">${esc(f.src)}</span><span class="grow"><b>${esc(f.name)}</b> ${esc(f.desc || '')}</span></div>`).join('')}</div>`
+      : '<div class="sheet-empty">尚未获得特性</div>';
+
+    const equipList = ch.equipment.filter((e) => e.name).map((e) => `${e.name}${num(e.qty) > 1 ? ' ×' + e.qty : ''}`);
+    const moneyText = ['pp', 'gp', 'ep', 'sp', 'cp'].filter((k) => num(ch.money[k]) > 0).map((k) => `${num(ch.money[k])} ${k}`).join(' · ');
+    const equipHtml = (equipList.length || moneyText)
+      ? `<div class="line-list">${equipList.length ? `<div class="line-item"><span class="grow">${esc(equipList.join('、'))}</span></div>` : ''}${moneyText ? `<div class="line-item"><span class="tag">财富</span><span class="grow">${esc(moneyText)}</span></div>` : ''}</div>`
+      : '<div class="sheet-empty">尚未添加装备</div>';
+
+    const story = [
+      ['性格特质', ch.personality], ['理想', ch.ideals], ['羁绊', ch.bonds], ['缺陷', ch.flaws], ['外貌', ch.appearance],
+      ['背景故事', ch.backstory],
+    ].filter(([, txt]) => txt && String(txt).trim());
+    const storyHtml = story.length
+      ? `<div class="sheet-story">${story.map(([k, txt]) => `<div class="story-item"><b>${k}：</b><span class="story-text">${esc(txt)}</span></div>`).join('')}</div>`
+      : '<div class="sheet-empty">在「故事」章节填写角色的性格与经历</div>';
+
+    const hpHtml = `${curHP()} / ${maxHP()}`;
+
+    $('#sheet').innerHTML = `
+      <div class="sheet-top">
+        <div>
+          <span class="eyebrow">D&amp;D 5E · 角色卡</span>
+          <h2 class="sheet-name">${esc(ch.name || '无名冒险者')}</h2>
+          <div class="sheet-sub">${esc(subline || '尚未选择种族与职业')}</div>
+        </div>
+        <div class="sheet-player">玩家<b>${esc(ch.player || '—')}</b></div>
+      </div>
+
+      <div class="ab-row">${abHtml}</div>
+
+      <div class="sheet-cols">
+        <div>
+          <section class="sheet-sec"><h4>豁免检定</h4><div class="sv-grid">${savesHtml}</div></section>
+          <section class="sheet-sec"><h4>技能</h4><div class="sk-list">${skillsHtml}</div></section>
+        </div>
+        <div>
+          <section class="sheet-sec"><h4>战斗数据</h4>
+            <div class="stat-grid">
+              <div class="stat"><div class="n">护甲 AC</div><div class="v">${finalAC()}</div></div>
+              <div class="stat"><div class="n">先攻</div><div class="v">${fmtMod(abilityMod('dexterity'))}</div></div>
+              <div class="stat"><div class="n">速度</div><div class="v">${speed()}</div></div>
+              <div class="stat"><div class="n">熟练</div><div class="v">${fmtMod(pb())}</div></div>
+              <div class="stat hp"><div class="n">生命值</div><div class="v">${hpHtml}</div></div>
+              <div class="stat"><div class="n">生命骰</div><div class="v">${esc(hitDiceText())}</div></div>
+              <div class="stat"><div class="n">被动察觉</div><div class="v">${10 + skillBonus('察觉')}</div></div>
+              <div class="stat"><div class="n">临时生命</div><div class="v">${num(ch.hpTemp)}</div></div>
+            </div>
+          </section>
+          <section class="sheet-sec"><h4>攻击</h4>${attacksHtml}</section>
+          <section class="sheet-sec"><h4>施法</h4>${spellHtml}</section>
+          <section class="sheet-sec"><h4>特性与专长</h4>${featHtml}</section>
+          <section class="sheet-sec"><h4>装备</h4>${equipHtml}</section>
+          <section class="sheet-sec"><h4>角色扮演</h4>${storyHtml}</section>
+        </div>
+      </div>
+
+      <div class="sheet-foot">
+        <span>阿正的赛博工具箱 · 角色卡</span>
+        <span>等级 ${totalLevel()} · 更新于 ${new Date().toLocaleDateString('zh-CN')}</span>
+      </div>`;
+  }
+
+  /* ============================================================
+     步骤 1：身份
+     ============================================================ */
+  function stepIdentity() {
+    const lv = totalLevel();
+    const nextXp = P.xp[lv + 1];
+    return `
+      <div class="ch-panel-head"><h2>${icon('edit')}基础身份</h2><p>角色最基础的信息，会显示在角色卡顶部。</p></div>
+      <div class="ch-grid">
+        <div class="field"><label class="field-label" for="fName">角色名 <span class="req">*</span></label>
+          <input class="input" id="fName" data-bind="name" value="${esc(ch.name)}" placeholder="例如：艾拉·星歌" maxlength="40"></div>
+        <div class="field"><label class="field-label" for="fPlayer">玩家名</label>
+          <input class="input" id="fPlayer" data-bind="player" value="${esc(ch.player)}" placeholder="你的名字" maxlength="30"></div>
+        <div class="field"><label class="field-label" for="fLevel">总等级</label>
+          <div class="stepper">
+            <button type="button" data-step-level="-1" aria-label="降低等级">${icon('minus')}</button>
+            <input id="fLevel" type="text" value="${lv}" readonly aria-readonly="true">
+            <button type="button" data-step-level="1" aria-label="提升等级">${icon('plus')}</button>
+          </div>
+          <span class="field-hint">1–20 级，含兼职等级</span></div>
+        <div class="field"><label class="field-label" for="fXP">经验值</label>
+          <input class="input" id="fXP" type="number" min="0" data-bind="xp" value="${num(ch.xp)}">
+          <span class="field-hint">${nextXp ? `升到 ${lv + 1} 级还需 ${Math.max(0, nextXp - num(ch.xp))} XP` : '已达最高等级'}</span></div>
+        <div class="field"><label class="field-label" for="fAlign">阵营</label>
+          <select class="select" id="fAlign" data-bind="alignment">
+            ${ALIGNS.map((a) => `<option value="${a.id}" ${ch.alignment === a.id ? 'selected' : ''}>${a.name}</option>`).join('')}
+          </select></div>
+        <div class="field"><label class="field-label" for="fGender">性别</label>
+          <input class="input" id="fGender" data-bind="gender" value="${esc(ch.gender)}" placeholder="如：女 / 男 / 其他"></div>
+        <div class="field"><label class="field-label" for="fAge">年龄</label>
+          <input class="input" id="fAge" data-bind="age" value="${esc(ch.age)}" placeholder="如：126 岁"></div>
+        <div class="field"><label class="field-label" for="fHeight">身高</label>
+          <input class="input" id="fHeight" data-bind="height" value="${esc(ch.height)}" placeholder="如：5 尺 6 寸"></div>
+        <div class="field"><label class="field-label" for="fWeight">体重</label>
+          <input class="input" id="fWeight" data-bind="weight" value="${esc(ch.weight)}" placeholder="如：130 磅"></div>
+        <div class="field"><label class="field-label" for="fFaith">信仰</label>
+          <input class="input" id="fFaith" data-bind="faith" value="${esc(ch.faith)}" placeholder="如：晨曦之神"></div>
+        <div class="field span-all"><label class="field-label" for="fAppearance">外貌特征</label>
+          <textarea class="textarea" id="fAppearance" data-bind="appearance" rows="2" placeholder="发色、瞳色、伤疤、衣着风格……">${esc(ch.appearance)}</textarea></div>
+      </div>
+      <div class="ch-tip">${icon('info')}不想从零开始？<button type="button" class="btn btn-ghost btn-sm" data-random-character>随机生成一个角色</button></div>`;
+  }
+
+  /* ============================================================
+     步骤 2：种族
+     ============================================================ */
+  function stepRace() {
+    const r = raceObj(), v = variantObj();
+    const spec = abilitySpec();
+    const scores = finalScores();
+    const flex = spec.flex;
+    const usedFlex = flex ? Object.values(ch.flex || {}).reduce((n, x) => n + num(x), 0) : 0;
+    const flexRemain = flex ? flex.points - usedFlex : 0;
+
+    const fixedTags = ABILITIES.filter((a) => spec.fixed[a.id]).map((a) => `<span class="chip">${a.name} ${fmtMod(spec.fixed[a.id])}</span>`).join('') || '<span class="chip">无固定加值</span>';
+
+    const flexHtml = flex ? `
+      <div class="ch-subhead">自选属性加值 <span class="hint">${esc(flex.text || '')} · 剩余 ${Math.max(0, flexRemain)} 点</span></div>
+      <div class="flex-grid">
+        ${ABILITIES.map((a) => {
+          const val = num((ch.flex || {})[a.id] || 0);
+          const off = !flexAllowed(spec, a.id);
+          const canAdd = !off && val < flex.max && flexRemain > 0;
+          return `<div class="flex-item ${off ? 'is-off' : ''}">
+            <span>${a.name} <small class="dim mono">${scores[a.id]}</small></span>
+            <span class="row" style="gap:4px">
+              <button type="button" class="icon-btn icon-btn--sm" data-flex="${a.id}" data-delta="-1" ${val <= 0 ? 'disabled' : ''} aria-label="减少${a.name}加值">${icon('minus')}</button>
+              <span class="v">${val > 0 ? '+' + val : '0'}</span>
+              <button type="button" class="icon-btn icon-btn--sm" data-flex="${a.id}" data-delta="1" ${!canAdd ? 'disabled' : ''} aria-label="增加${a.name}加值">${icon('plus')}</button>
+            </span>
+          </div>`;
+        }).join('')}
+      </div>` : '';
+
+    return `
+      <div class="ch-panel-head"><h2>${icon('users')}种族与亚种</h2><p>选择种族后，属性加值、速度、语言与种族特性会自动计入角色卡。</p></div>
+      <div class="ch-grid">
+        <div class="field"><label class="field-label" for="fRace">种族</label>
+          <select class="select" id="fRace" data-change="race">
+            ${D.races.map((x) => `<option value="${x.id}" ${x.id === ch.race ? 'selected' : ''}>${esc(x.name)}${x.nameEn ? ' · ' + esc(x.nameEn) : ''}</option>`).join('')}
+          </select></div>
+        <div class="field"><label class="field-label" for="fVariant">亚种 / 变体</label>
+          <select class="select" id="fVariant" data-change="variant" ${(r.variants || []).length ? '' : 'disabled'}>
+            <option value="">${(r.variants || []).length ? '不使用亚种/变体' : '该种族没有亚种'}</option>
+            ${(r.variants || []).map((x) => `<option value="${x.id}" ${x.id === ch.variant ? 'selected' : ''}>${esc(x.name)}${x.nameEn ? ' · ' + esc(x.nameEn) : ''}</option>`).join('')}
+          </select></div>
+      </div>
+
+      <div class="pick-info" style="margin-top:14px">
+        <b>${esc(r.name)}</b>${v ? ` · ${esc(v.name)}` : ''} · ${esc(r.source || '5E')} · ${esc(r.size)} · 速度 ${r.speed} 尺${r.darkvision ? ` · 黑暗视觉 ${r.darkvision} 尺` : ''}
+        <div class="row-tags">${fixedTags}</div>
+        <div style="margin-top:8px">语言：${esc((r.languages || []).join('、') || '通用语')}${(r.extraLanguages || (v && v.extraLanguages)) ? `；另选 ${(r.extraLanguages || 0) + ((v && v.extraLanguages) || 0)} 门` : ''}</div>
+        ${r.description ? `<div style="margin-top:6px">${esc(r.description)}</div>` : ''}
+      </div>
+
+      ${flexHtml}
+
+      <div class="ch-subhead">种族特性 <span class="hint">${(r.traits || []).length + ((v && v.traits) || []).length} 项</span></div>
+      <div class="trait-list">
+        ${(r.traits || []).map((t) => `<div class="trait"><div class="trait-name">${esc(t.name)}</div><div class="trait-desc">${esc(t.description)}</div></div>`).join('')}
+        ${v ? (v.traits || []).map((t) => `<div class="trait"><div class="trait-name">${esc(t.name)}<span class="badge" data-tone="violet">${esc(v.name)}</span></div><div class="trait-desc">${esc(t.description)}</div></div>`).join('') : ''}
+      </div>`;
+  }
+
+  /* ============================================================
+     步骤 3：职业
+     ============================================================ */
+  function classCardInfo(cid) {
+    const cd = classData(cid);
+    const cs = cd.spellcasting;
+    return `<div class="pick-info" style="margin-top:14px">
+      <b>${esc(cd.name)}</b> ${esc(cd.nameEn || '')} · 生命骰 d${cd.hitDie} · 主属性 ${esc(cd.primaryAbility || '—')}
+      ${cs ? ` · ${CAST_LABEL[cs.type] || '施法'}（${esc(cs.ability)}）` : ' · 非施法职业'}
+      <div style="margin-top:6px">豁免熟练：${esc(cd.savingThrows.join('、'))} ｜ 护甲：${esc(cd.armorProficiencies.join('、') || '无')}</div>
+      <div style="margin-top:4px">武器：${esc(cd.weaponProficiencies.join('、') || '无')} ｜ 技能：从 ${esc(cd.skillChoices.join('、'))} 中选 ${cd.skillCount} 项</div>
+    </div>`;
+  }
+
+  function stepClass() {
+    const primary = ch.classes[0];
+    const cd = classData(primary.id);
+    const sub = subclassData(primary);
+    const mc = ch.classes.slice(1);
+    const otherLevels = mc.reduce((n, c) => n + num(c.level), 0);
+
+    const subOptions = (cls, cur, clsLevel) => {
+      const list = cls.subclasses || [];
+      if (!list.length) return '<option value="">该职业没有子职业</option>';
+      return `<option value="">未选择子职业</option>` + list.map((s) => {
+        const locked = clsLevel < s.level;
+        return `<option value="${s.id}" ${s.id === cur ? 'selected' : ''} ${locked ? 'disabled' : ''}>${esc(s.name)}${s.nameEn ? ' · ' + esc(s.nameEn) : ''}${locked ? `（${s.level}级解锁）` : ''}</option>`;
+      }).join('');
+    };
+
+    const mcHtml = mc.map((c, i) => {
+      const idx = i + 1;
+      const cdd = classData(c.id);
+      return `<div class="list-row">
+        <div class="field"><label class="field-label">兼职职业</label>
+          <select class="select" data-mc="${idx}" data-mc-field="id">
+            ${D.classes.map((x) => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}
+          </select></div>
+        <div class="field"><label class="field-label">等级</label>
+          <div class="stepper">
+            <button type="button" data-mc-step="${idx}" data-delta="-1" aria-label="降低兼职等级">${icon('minus')}</button>
+            <input type="text" value="${num(c.level)}" readonly>
+            <button type="button" data-mc-step="${idx}" data-delta="1" aria-label="提升兼职等级">${icon('plus')}</button>
+          </div></div>
+        <div class="field"><label class="field-label">子职业</label>
+          <select class="select" data-mc="${idx}" data-mc-field="subclass">
+            ${subOptions(cdd, c.subclass, c.level)}
+          </select></div>
+        <button type="button" class="icon-btn icon-btn--sm rm" data-mc-remove="${idx}" title="移除兼职" aria-label="移除兼职">${icon('trash')}</button>
+      </div>`;
+    }).join('');
+
+    const maxPrimary = 20 - otherLevels;
+    const featPreview = cd.features.filter((f) => f.level <= primary.level);
+
+    return `
+      <div class="ch-panel-head"><h2>${icon('shield')}职业与子职业</h2><p>主职业决定生命骰、豁免与核心特性；可以添加兼职职业（总等级不超过 20）。</p></div>
+      <div class="ch-grid">
+        <div class="field"><label class="field-label" for="fClass">主职业</label>
+          <select class="select" id="fClass" data-change="class">
+            ${D.classes.map((x) => `<option value="${x.id}" ${x.id === primary.id ? 'selected' : ''}>${esc(x.name)}${x.nameEn ? ' · ' + esc(x.nameEn) : ''}</option>`).join('')}
+          </select></div>
+        <div class="field"><label class="field-label" for="fSub">主职业子职业</label>
+          <select class="select" id="fSub" data-change="subclass">
+            ${subOptions(cd, primary.subclass, primary.level)}
+          </select>
+          <span class="field-hint">${cd.subclasses.length ? `共 ${cd.subclasses.length} 个子职业，达到所需等级后可选` : '该职业暂无子职业数据'}</span></div>
+        <div class="field"><label class="field-label">主职业等级</label>
+          <div class="stepper">
+            <button type="button" data-primary-step="-1" aria-label="降低主职业等级">${icon('minus')}</button>
+            <input type="text" value="${num(primary.level)}" readonly>
+            <button type="button" data-primary-step="1" aria-label="提升主职业等级">${icon('plus')}</button>
+          </div>
+          <span class="field-hint">当前总等级 ${totalLevel()}（主职业 ${primary.level} + 兼职 ${otherLevels}）</span></div>
+      </div>
+      ${classCardInfo(primary.id)}
+
+      <div class="ch-subhead">兼职职业 <span class="hint">共 ${otherLevels} 级</span></div>
+      <div class="list-editor">
+        ${mcHtml || '<div class="ch-tip">' + icon('info') + '暂无兼职。添加兼职后，施法等级与职业特性会自动合并计算。</div>'}
+      </div>
+      <div style="margin-top:10px">
+        <button type="button" class="btn btn-sm" data-mc-add ${totalLevel() >= 20 ? 'disabled' : ''}>${icon('plus')} 添加兼职职业</button>
+      </div>
+
+      <div class="ch-subhead">已解锁职业特性 <span class="hint">${featPreview.length} 项 · 截至 ${primary.level} 级</span></div>
+      <div class="trait-list">
+        ${featPreview.map((f) => `<div class="trait"><div class="trait-name">${esc(f.name)}<span class="badge">${f.level}级</span>${f.nameEn ? `<span class="en">${esc(f.nameEn)}</span>` : ''}</div><div class="trait-desc">${esc(f.description)}</div></div>`).join('')}
+      </div>
+      ${sub ? `<div class="ch-subhead">子职业：${esc(sub.name)}</div>
+        <div class="trait-list">
+          ${(sub.features || []).filter((f) => f.level <= primary.level).map((f) => `<div class="trait"><div class="trait-name">${esc(f.name)}<span class="badge" data-tone="violet">${f.level}级</span></div><div class="trait-desc">${esc(f.description)}</div></div>`).join('') || '<div class="ch-tip">该子职业特性尚未解锁。</div>'}
+        </div>` : ''}`;
+  }
+
+  /* ============================================================
+     步骤 4：属性
+     ============================================================ */
+  function stepAbilities() {
+    const spec = abilitySpec();
+    const scores = finalScores();
+    const slots = asiSlots();
+    const mode = ch.abilityMode;
+
+    const usedStd = ABILITIES.map((a) => num(ch.base[a.id]));
+    const dupStd = mode === 'standard' && new Set(usedStd).size !== usedStd.length;
+    const pbSpent = ABILITIES.reduce((n, a) => n + (POINT_BUY[num(ch.base[a.id])] || 0), 0);
+    const pbLeft = 27 - pbSpent;
+
+    const asiBonus = {};
+    for (const s of slots) {
+      const st = ch.asi[s.key];
+      if (st && st.type === 'asi') {
+        if (st.a) asiBonus[st.a] = (asiBonus[st.a] || 0) + 1;
+        if (st.b) asiBonus[st.b] = (asiBonus[st.b] || 0) + 1;
+      }
+    }
+
+    let editor;
+    if (mode === 'standard') {
+      editor = `<div class="ab-input-row">${ABILITIES.map((a) => `
+        <div class="ab-cell">
+          <span class="name">${a.name}</span>
+          <select class="ab-select" data-base-select="${a.id}" aria-label="${a.name}基础值">
+            ${STANDARD_ARRAY.map((v) => `<option value="${v}" ${num(ch.base[a.id]) === v ? 'selected' : ''}>${v}</option>`).join('')}
+          </select>
+          <span class="mod">${fmtMod(mod(scores[a.id]))}</span>
+          <span class="bonus">最终 ${scores[a.id]}</span>
+        </div>`).join('')}</div>
+        ${dupStd ? `<div class="field-error" style="margin-top:8px">${icon('alert')} 标准数组的 6 个数值（15/14/13/12/10/8）应各用一次，当前有重复。</div>` : ''}`;
+    } else if (mode === 'pointbuy') {
+      editor = `<div class="pb-head">
+          <span class="pb-budget">购点预算 27</span>
+          <span class="pb-remain ${pbLeft < 0 ? 'is-over' : ''}">已花费 <b>${pbSpent}</b> 点，剩余 <b>${pbLeft}</b> 点</span>
+          <span class="dim">（8 级 0 点起，15 级 9 点；种族加值不计入购点）</span>
+        </div>
+        <div class="ab-input-row">${ABILITIES.map((a) => {
+          const v = num(ch.base[a.id]);
+          return `<div class="ab-cell pb-cell">
+            <span class="name">${a.name}</span>
+            <div class="stepper">
+              <button type="button" data-pb="${a.id}" data-delta="-1" ${v <= 8 ? 'disabled' : ''} aria-label="降低${a.name}">${icon('minus')}</button>
+              <input type="text" value="${v}" readonly>
+              <button type="button" data-pb="${a.id}" data-delta="1" ${v >= 15 || pbLeft <= 0 ? 'disabled' : ''} aria-label="提升${a.name}">${icon('plus')}</button>
+            </div>
+            <span class="cost">${POINT_BUY[v] ?? 0} 点</span>
+            <span class="mod">${fmtMod(mod(scores[a.id]))}</span>
+          </div>`;
+        }).join('')}</div>`;
+    } else if (mode === 'roll') {
+      editor = `<div class="pb-head"><button type="button" class="btn btn-sm" data-roll-abilities>${icon('dice')} 投掷 4d6 弃最低（六次）</button>
+          <span class="dim">投掷结果会填入下方基础值，可再手动微调</span></div>
+        <div class="ab-input-row">${ABILITIES.map((a) => `
+          <div class="ab-cell">
+            <span class="name">${a.name}</span>
+            <input class="val" type="number" min="3" max="18" data-base-input="${a.id}" value="${num(ch.base[a.id])}" aria-label="${a.name}基础值">
+            <span class="mod">${fmtMod(mod(scores[a.id]))}</span>
+            <span class="bonus">最终 ${scores[a.id]}</span>
+          </div>`).join('')}</div>`;
+    } else {
+      editor = `<div class="ab-input-row">${ABILITIES.map((a) => `
+        <div class="ab-cell">
+          <span class="name">${a.name}</span>
+          <input class="val" type="number" min="1" max="20" data-base-input="${a.id}" value="${num(ch.base[a.id])}" aria-label="${a.name}基础值">
+          <span class="mod">${fmtMod(mod(scores[a.id]))}</span>
+          <span class="bonus">最终 ${scores[a.id]}</span>
+        </div>`).join('')}</div>`;
+    }
+
+    const slotsHtml = slots.length ? slots.map((s) => {
+      const st = slotState(s.key);
+      return `<div class="list-row">
+        <span class="badge" data-tone="accent">${s.cls} ${s.level}级</span>
+        <select class="select select-sm" data-asi="${s.key}" data-asi-field="type" style="width:auto;flex:0 0 auto">
+          <option value="asi" ${st.type === 'asi' ? 'selected' : ''}>属性提升</option>
+          <option value="feat" ${st.type === 'feat' ? 'selected' : ''}>选择专长</option>
+        </select>
+        ${st.type === 'feat'
+          ? `<select class="select select-sm grow" data-asi="${s.key}" data-asi-field="feat">
+              <option value="">选择一个专长…</option>
+              ${D.feats.map((f) => `<option value="${f.id}" ${st.feat === f.id ? 'selected' : ''}>${esc(f.name)}${f.prerequisite ? '（' + esc(String(f.prerequisite)) + '）' : ''}</option>`).join('')}
+            </select>`
+          : `<select class="select select-sm" data-asi="${s.key}" data-asi-field="a" style="flex:1 1 110px">
+              <option value="">属性 +1…</option>
+              ${ABILITIES.map((a) => `<option value="${a.id}" ${st.a === a.id ? 'selected' : ''}>${a.name} +1（当前 ${scores[a.id]}）</option>`).join('')}
+            </select>
+            <select class="select select-sm" data-asi="${s.key}" data-asi-field="b" style="flex:1 1 110px">
+              <option value="">属性 +1…</option>
+              ${ABILITIES.map((a) => `<option value="${a.id}" ${st.b === a.id ? 'selected' : ''}>${a.name} +1（当前 ${scores[a.id]}）</option>`).join('')}
+            </select>
+            <span class="dim" style="font-size:11px">同选一项即 +2</span>`}
+      </div>`;
+    }).join('') : '<div class="ch-tip">' + icon('info') + '当前等级还没有属性提升机会（多数职业在 4 / 8 / 12 / 16 / 19 级获得）。</div>';
+
+    const breakdown = ABILITIES.map((a) => {
+      const parts = [`基础 ${num(ch.base[a.id])}`];
+      if (spec.fixed[a.id]) parts.push(`种族 ${fmtMod(spec.fixed[a.id])}`);
+      if (spec.flex && ch.flex[a.id]) parts.push(`自选 ${fmtMod(ch.flex[a.id])}`);
+      if (asiBonus[a.id]) parts.push(`提升 ${fmtMod(asiBonus[a.id])}`);
+      return `<div class="flex-item"><span>${a.name}</span><span class="mono" style="font-size:12px;color:var(--text-2)">${scores[a.id]} = ${parts.join(' + ').replace(/\+ 种族 -/, '种族 -').replace(/\+ 提升 -/, '提升 -')}</span></div>`;
+    }).join('');
+
+    return `
+      <div class="ch-panel-head"><h2>${icon('bolt')}属性值</h2><p>力量、敏捷、体质、智力、感知、魅力。最终值 = 基础值 + 种族加值 + 属性提升，上限 20。</p></div>
+      <div class="row between row-wrap" style="margin-bottom:14px">
+        <div class="seg" role="group" aria-label="属性生成方式">
+          <button type="button" data-mode="standard" aria-pressed="${mode === 'standard'}">标准数组</button>
+          <button type="button" data-mode="pointbuy" aria-pressed="${mode === 'pointbuy'}">购点</button>
+          <button type="button" data-mode="roll" aria-pressed="${mode === 'roll'}">掷骰</button>
+          <button type="button" data-mode="manual" aria-pressed="${mode === 'manual'}">手动</button>
+        </div>
+        <span class="dim" style="font-size:12px">熟练加值 ${fmtMod(pb())}</span>
+      </div>
+      ${editor}
+
+      <div class="ch-subhead">属性提升与专长 <span class="hint">已获得 ${slots.length} 次</span></div>
+      <div class="list-editor">${slotsHtml}</div>
+
+      <div class="ch-subhead">计算明细</div>
+      <div class="flex-grid">${breakdown}</div>`;
+  }
+
+  /* ============================================================
+     步骤 5：技能
+     ============================================================ */
+  function stepSkills() {
+    const saves = saveProfs();
+    const cd = classData(ch.classes[0].id);
+    const bg = D.index.backgrounds.get(ch.background);
+    const profCount = ch.skills.length;
+    return `
+      <div class="ch-panel-head"><h2>${icon('target')}技能与豁免</h2><p>点击技能行切换熟练（熟练加值 +${pb()}）；再次点击左侧标记可切换专精（再加 ${pb()}）。</p></div>
+      <div class="pick-info">
+        <b>豁免熟练</b>（来自职业）：${ABILITIES.map((a) => `<span class="chip" style="height:26px;margin-right:4px;${saves.has(a.id) ? 'color:var(--accent);border-color:rgba(var(--accent-rgb),.45)' : ''}">${a.name} ${fmtMod(mod(finalScores()[a.id]) + (saves.has(a.id) ? pb() : 0))}</span>`).join('')}
+        <div style="margin-top:8px"><b>职业可选技能</b>：从「${esc(cd.skillChoices.join('、'))}」中选择 ${cd.skillCount} 项</div>
+        ${bg ? `<div style="margin-top:2px"><b>背景技能</b>：${esc(bg.skills.join('、'))}</div>` : ''}
+      </div>
+      <div class="ch-subhead">技能列表 <span class="hint">已熟练 ${profCount} 项 · 专精 ${ch.expertise.length} 项</span></div>
+      <div class="skill-table">
+        ${SKILLS.map((s) => {
+          const prof = ch.skills.includes(s.name);
+          const exp = ch.expertise.includes(s.name);
+          const ab = ABILITIES.find((a) => a.id === s.ability);
+          return `<div class="skill-row ${prof ? 'is-prof' : ''} ${exp ? 'is-expert' : ''}" data-skill-row="${esc(s.name)}">
+            <button type="button" class="mini-check" data-skill="${esc(s.name)}" aria-label="切换${s.name}熟练" aria-pressed="${prof}">${icon('check')}</button>
+            <span class="sname">${esc(s.name)} <i>${ab ? ab.short : ''}</i></span>
+            <span class="sbonus">${fmtMod(skillBonus(s.name))}</span>
+            <button type="button" class="expert-box" data-expert="${esc(s.name)}" title="切换专精（需先熟练）" aria-pressed="${exp}">★</button>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="ch-tip" style="margin-top:12px">
+        <button type="button" class="btn btn-sm" data-apply-bg-skills ${bg ? '' : 'disabled'}>${icon('check')} 应用背景技能</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-clear-skills>清空已选技能</button>
+      </div>`;
+  }
+
+  /* ============================================================
+     步骤 6：战斗
+     ============================================================ */
+  function stepCombat() {
+    const armor = D.equipment.armor.filter((a) => a.type !== '盾牌');
+    const scores = finalScores();
+    const weapons = D.equipment.weapons;
+    const bestMod = Math.max(abilityMod('strength'), abilityMod('dexterity'));
+    const isFinesse = (w) => (w.properties || []).some((p) => p.includes('灵巧'));
+    const isRanged = (w) => w.type === 'ranged';
+
+    return `
+      <div class="ch-panel-head"><h2>${icon('heart')}战斗数据</h2><p>生命值、护甲等级与武器攻击。带占位符的输入留空时会自动计算。</p></div>
+
+      <div class="ch-subhead">生命值 <span class="hint">自动计算 ${autoHP()}（首级取最大值，之后取平均值）</span></div>
+      <div class="ch-grid">
+        <div class="field"><label class="field-label" for="fHpMax">最大生命值（留空自动）</label>
+          <input class="input" id="fHpMax" type="number" min="1" data-nullable="hpOverride" value="${ch.hpOverride ?? ''}" placeholder="${autoHP()}"></div>
+        <div class="field"><label class="field-label" for="fHpCur">当前生命值（留空取满）</label>
+          <input class="input" id="fHpCur" type="number" min="0" data-nullable="hpCurrent" value="${ch.hpCurrent ?? ''}" placeholder="${maxHP()}"></div>
+        <div class="field"><label class="field-label" for="fHpTemp">临时生命值</label>
+          <input class="input" id="fHpTemp" type="number" min="0" data-bind="hpTemp" value="${num(ch.hpTemp)}"></div>
+        <div class="field"><label class="field-label">生命骰</label>
+          <input class="input" value="${esc(hitDiceText())}" readonly></div>
+      </div>
+
+      <div class="ch-subhead">护甲等级 <span class="hint">自动 AC ${autoAC()}</span></div>
+      <div class="ch-grid">
+        <div class="field"><label class="field-label" for="fArmor">护甲</label>
+          <select class="select" id="fArmor" data-change="armor">
+            <option value="">无护甲（10 + 敏捷调整值）</option>
+            ${armor.map((a) => `<option value="${a.id}" ${ch.armor === a.id ? 'selected' : ''}>${esc(a.name)}（${a.type} · AC ${a.baseAC}${a.addDex ? (a.maxDex == null ? ' + 敏捷' : ` + 敏捷（上限 ${a.maxDex}）`) : ''}）</option>`).join('')}
+          </select></div>
+        <div class="field"><label class="field-label">盾牌</label>
+          <label class="check" style="height:38px;align-items:center">
+            <input type="checkbox" data-change="shield" ${ch.shield ? 'checked' : ''}><span class="box">${icon('check')}</span><span>持握盾牌（AC +2）</span>
+          </label></div>
+        <div class="field"><label class="field-label" for="fAcOverride">AC 手动覆盖（留空自动）</label>
+          <input class="input" id="fAcOverride" type="number" min="1" data-nullable="acOverride" value="${ch.acOverride ?? ''}" placeholder="${autoAC()}"></div>
+        <div class="field"><label class="field-label">其他战斗数据</label>
+          <div class="row row-wrap" style="gap:6px;padding-top:4px">
+            <span class="badge">先攻 ${fmtMod(abilityMod('dexterity'))}</span>
+            <span class="badge">速度 ${speed()} 尺</span>
+            <span class="badge">被动察觉 ${10 + skillBonus('察觉')}</span>
+            <span class="badge">熟练 ${fmtMod(pb())}</span>
+          </div></div>
+      </div>
+
+      <div class="ch-subhead">武器与攻击 <span class="hint">命中 = 熟练 + 属性调整值</span></div>
+      <div class="list-editor">
+        ${ch.attacks.map((a, i) => `<div class="atk-row">
+          <input class="input aname" data-atk="${i}" data-atk-field="name" value="${esc(a.name || '')}" placeholder="攻击名称">
+          <input class="input" data-atk="${i}" data-atk-field="hit" value="${esc(a.hit || '')}" placeholder="命中" aria-label="命中加值">
+          <input class="input" data-atk="${i}" data-atk-field="dmg" value="${esc(a.dmg || '')}" placeholder="伤害" aria-label="伤害">
+          <button type="button" class="icon-btn icon-btn--sm" data-atk-remove="${i}" aria-label="移除攻击">${icon('x')}</button>
+        </div>`).join('')}
+      </div>
+      <div class="row row-wrap" style="margin-top:10px">
+        <select class="select select-sm" id="fWeaponPick" style="flex:1 1 220px" aria-label="选择武器">
+          <option value="">从装备库选择武器添加…</option>
+          ${weapons.map((w) => `<option value="${w.id}">${esc(w.name)} · ${w.damage} ${esc(w.damageType)}${w.category === 'magic' ? ' · 魔法' : ''}</option>`).join('')}
+        </select>
+        <button type="button" class="btn btn-sm" data-atk-add>${icon('plus')} 添加武器</button>
+      </div>
+      <div class="ch-tip">${icon('info')}近战默认用力量、远程默认用敏捷；灵巧武器自动取较高者（当前力量 ${fmtMod(abilityMod('strength'))} / 敏捷 ${fmtMod(abilityMod('dexterity'))}）。</div>`;
+  }
+
+  /* ============================================================
+     步骤 7：施法
+     ============================================================ */
+  function stepSpells() {
+    const info = castingInfo();
+    if (!info) {
+      return `
+        <div class="ch-panel-head"><h2>${icon('sparkles')}施法</h2><p>当前职业组合没有施法能力。</p></div>
+        <div class="notice">${icon('info')}<div>你选择的职业（${esc(ch.classes.map((c) => classData(c.id).name).join('、'))}）不是施法职业。若子职业或种族赋予施法能力，可在角色卡中手动备注。</div></div>`;
+    }
+    const slotsInfo = spellSlots();
+    const casters = castingClasses().map((c) => c.id);
+    const slotsHtml = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((lv) => {
+      const n = slotsInfo.slots[lv - 1] || 0;
+      return `<span class="slot-chip ${n ? '' : 'off'}">${lv}环 ${n ? '×' + n : '—'}</span>`;
+    }).join('') + (slotsInfo.pact ? `<span class="slot-chip">契约 ×${slotsInfo.pact.count}（${slotsInfo.pact.level}环，短休恢复）</span>` : '');
+
+    const groups = [];
+    for (let lv = 0; lv <= 9; lv++) {
+      const ids = ch.spells.filter((id) => { const s = D.index.spells.get(id); return s && s.level === lv; });
+      groups.push(`
+        <div class="spell-group">
+          <div class="spell-group-head">
+            <span>${lv === 0 ? '戏法' : lv + '环法术'}</span><span class="n">${ids.length} 个</span>
+            <button type="button" class="btn btn-xs btn-sm btn-ghost add" data-spell-pick="${lv}" data-casters="${casters.join(',')}">${icon('plus')} 添加${lv === 0 ? '戏法' : lv + '环法术'}</button>
+          </div>
+          <div class="spell-chips">
+            ${ids.map((id) => { const s = D.index.spells.get(id); return `<span class="spell-chip">${esc(s.name)}<span class="lv">${esc(s.nameEn || '')}</span><button type="button" data-spell-remove="${id}" aria-label="移除${esc(s.name)}">${icon('x')}</button></span>`; }).join('') || '<span class="sheet-empty">尚未选择</span>'}
+          </div>
+        </div>`);
+    }
+
+    return `
+      <div class="ch-panel-head"><h2>${icon('sparkles')}施法</h2><p>根据职业等级自动计算法术位、豁免 DC 与法术攻击加值，并从资料库挑选法术。</p></div>
+      <dl class="cmp-stat-grid">
+        <div class="cmp-stat"><dt>施法属性</dt><dd>${esc(info.ability)}（${fmtMod(abilityMod(info.abilityId))}）</dd></div>
+        <div class="cmp-stat"><dt>法术豁免 DC</dt><dd>${info.dc}</dd></div>
+        <div class="cmp-stat"><dt>法术攻击加值</dt><dd>${fmtMod(info.atk)}</dd></div>
+        <div class="cmp-stat"><dt>施法职业</dt><dd>${esc(D.classLabel(info.main))}${castingClasses().length > 1 ? ` 等 ${castingClasses().length} 个` : ''}</dd></div>
+      </dl>
+      <div class="ch-subhead">法术位</div>
+      <div class="slot-chips">${slotsHtml}</div>
+      <div class="ch-subhead">已选法术 <span class="hint">共 ${ch.spells.length} 个</span></div>
+      ${groups.join('')}`;
+  }
+
+  /* ============================================================
+     步骤 8：装备
+     ============================================================ */
+  function stepEquipment() {
+    const bg = D.index.backgrounds.get(ch.background);
+    return `
+      <div class="ch-panel-head"><h2>${icon('package')}装备与财富</h2><p>记录携带的物品与钱币，会显示在角色卡的装备栏。</p></div>
+      <div class="row row-wrap" style="margin-bottom:12px">
+        <button type="button" class="btn btn-sm" data-load-bg-equip ${bg ? '' : 'disabled'}>${icon('check')} 载入背景起始装备${bg ? `（${esc(bg.name)}）` : ''}</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-add-equip>${icon('plus')} 添加物品</button>
+      </div>
+      <div class="list-editor">
+        ${ch.equipment.map((e, i) => `<div class="list-row">
+          <div class="field"><label class="field-label">物品名称</label><input class="input" data-equip="${i}" data-equip-field="name" value="${esc(e.name || '')}" placeholder="如：长剑、治疗药水"></div>
+          <div class="field" style="flex:0 0 90px"><label class="field-label">数量</label><input class="input" type="number" min="1" data-equip="${i}" data-equip-field="qty" value="${num(e.qty) || 1}"></div>
+          <button type="button" class="icon-btn icon-btn--sm rm" data-equip-remove="${i}" aria-label="移除物品">${icon('trash')}</button>
+        </div>`).join('') || '<div class="ch-tip">' + icon('info') + '还没有物品。点击「载入背景起始装备」或手动添加。</div>'}
+      </div>
+
+      <div class="ch-subhead">财富</div>
+      <div class="money-row">
+        ${['pp', 'gp', 'ep', 'sp', 'cp'].map((k) => `<label class="money-cell"><span>${k.toUpperCase()}</span><input type="number" min="0" data-money="${k}" value="${num(ch.money[k])}" aria-label="${k}"></label>`).join('')}
+      </div>
+      <div class="ch-tip">${icon('info')}1 金币（gp）= 10 银币（sp）= 100 铜币（cp）；铂金币（pp）= 10 gp。</div>`;
+  }
+
+  /* ============================================================
+     步骤 9：故事
+     ============================================================ */
+  function stepStory() {
+    const traits = ['我说话时总带着一种不容置疑的自信。', '我喜欢在安静的地方读书，偶尔抬头观察别人。', '我对任何赌局都难以抗拒。', '我从不拒绝一杯好酒。', '我说话直接，常常冒犯别人。', '我总是把最值钱的东西藏在最不起眼的地方。'];
+    return `
+      <div class="ch-panel-head"><h2>${icon('book')}角色扮演</h2><p>性格、理想、羁绊与缺陷，让角色从一张数值表变成一个有血有肉的人。</p></div>
+      <div class="ch-grid">
+        <div class="field"><label class="field-label" for="fPersonality">性格特质</label>
+          <textarea class="textarea" id="fPersonality" data-bind="personality" rows="2" placeholder="角色平时给人的印象">${esc(ch.personality)}</textarea></div>
+        <div class="field"><label class="field-label" for="fIdeals">理想</label>
+          <textarea class="textarea" id="fIdeals" data-bind="ideals" rows="2" placeholder="角色追求或信奉的东西">${esc(ch.ideals)}</textarea></div>
+        <div class="field"><label class="field-label" for="fBonds">羁绊</label>
+          <textarea class="textarea" id="fBonds" data-bind="bonds" rows="2" placeholder="角色与某个人、地点或物品的联系">${esc(ch.bonds)}</textarea></div>
+        <div class="field"><label class="field-label" for="fFlaws">缺陷</label>
+          <textarea class="textarea" id="fFlaws" data-bind="flaws" rows="2" placeholder="角色的弱点、执念或致命习惯">${esc(ch.flaws)}</textarea></div>
+        <div class="field span-all"><label class="field-label" for="fBackstory">背景故事</label>
+          <textarea class="textarea" id="fBackstory" data-bind="backstory" rows="6" placeholder="角色的来历、经历与目标……">${esc(ch.backstory)}</textarea></div>
+      </div>
+      <div class="ch-tip">${icon('info')}没有灵感？<button type="button" class="btn btn-ghost btn-sm" data-random-traits>随机填入一条性格特质</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-random-story>随机生成背景故事段落</button></div>
+      <template id="traitPool">${esc(JSON.stringify(traits))}</template>`;
+  }
+
+  const STEP_RENDERERS = {
+    identity: stepIdentity, race: stepRace, class: stepClass, abilities: stepAbilities,
+    skills: stepSkills, combat: stepCombat, spells: stepSpells, equipment: stepEquipment, story: stepStory,
+  };
+
+  /* ============================================================
+     渲染
+     ============================================================ */
+  function renderSteps() {
+    $('#steps').innerHTML = STEPS.map((s, i) => `
+      <button type="button" class="ch-step-btn ${i === step ? 'is-active' : ''}" data-step="${i}" aria-current="${i === step}">
+        <span class="n">${i + 1}</span>${esc(s.name)}
+      </button>`).join('');
+  }
+  function renderPanel() {
+    const s = STEPS[step];
+    $('#stepPanel').innerHTML = `
+      ${STEP_RENDERERS[s.id]()}
+      <div class="ch-step-foot">
+        <button type="button" class="btn btn-ghost" data-nav="-1" ${step === 0 ? 'disabled' : ''}>${icon('arrow-left')} 上一步</button>
+        <span class="dim" style="font-size:12px;align-self:center">${step + 1} / ${STEPS.length}</span>
+        <button type="button" class="btn btn-primary" data-nav="1" ${step === STEPS.length - 1 ? 'disabled' : ''}>下一步 ${icon('arrow-right')}</button>
+      </div>`;
+  }
+  function renderAll() {
+    ch.level = totalLevel();
+    renderSteps();
+    renderPanel();
+    renderSheet();
+    saveDraft();
+  }
+  function renderStep() {
+    ch.level = totalLevel();
+    renderSteps();
+    renderPanel();
+    renderSheet();
+    saveDraft();
+  }
+
+  /* 草稿自动保存（防抖） */
+  let draftTimer = null;
+  function saveDraft() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => {
+      TB.store.set(DRAFT_KEY, { ch, updatedAt: Date.now() });
+      const el = $('#saveState');
+      if (el) el.innerHTML = `${icon('check')}草稿已自动保存 ${new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`;
+    }, 350);
+  }
+
+  /* ============================================================
+     交互
+     ============================================================ */
+  const panel = () => $('#stepPanel');
+
+  /* 文本 / 数字类字段：只更新状态与预览 */
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (el.dataset.bind) {
+      ch[el.dataset.bind] = el.type === 'number' ? num(el.value) : el.value;
+      renderSheet(); saveDraft();
+    } else if (el.dataset.nullable) {
+      ch[el.dataset.nullable] = el.value === '' ? null : num(el.value);
+      renderSheet(); saveDraft();
+    } else if (el.dataset.baseInput) {
+      ch.base[el.dataset.baseInput] = clamp(num(el.value) || 8, 3, 20);
+      refreshAbilityCells();
+      saveDraft();
+    }
+    if (el.dataset.atk) {
+      const i = Number(el.dataset.atk);
+      ch.attacks[i][el.dataset.atkField] = el.value;
+      renderSheet(); saveDraft();
+    }
+    if (el.dataset.equip) {
+      const i = Number(el.dataset.equip);
+      ch.equipment[i][el.dataset.equipField] = el.dataset.equipField === 'qty' ? Math.max(1, num(el.value)) : el.value;
+      renderSheet(); saveDraft();
+    }
+    if (el.dataset.money) {
+      ch.money[el.dataset.money] = Math.max(0, num(el.value));
+      renderSheet(); saveDraft();
+    }
+  });
+
+  /* 下拉类字段 */
+  document.addEventListener('change', (e) => {
+    const el = e.target;
+    const chg = el.dataset.change;
+    if (chg === 'race') {
+      ch.race = el.value; ch.variant = ''; ch.flex = {};
+      renderStep();
+    } else if (chg === 'variant') {
+      ch.variant = el.value; ch.flex = {};
+      renderStep();
+    } else if (chg === 'class') {
+      ch.classes[0].id = el.value;
+      ch.classes[0].subclass = '';
+      renderStep();
+    } else if (chg === 'subclass') {
+      ch.classes[0].subclass = el.value;
+      renderStep();
+    } else if (chg === 'armor') {
+      ch.armor = el.value; renderStep();
+    } else if (chg === 'shield') {
+      ch.shield = el.checked; renderStep();
+    } else if (el.dataset.baseSelect) {
+      ch.base[el.dataset.baseSelect] = num(el.value);
+      renderStep();
+    } else if (el.dataset.asi) {
+      const st = slotState(el.dataset.asi);
+      const field = el.dataset.asiField;
+      st[field] = el.value;
+      if (field === 'type' && el.value === 'asi') { st.a = st.a || ''; st.b = st.b || ''; }
+      renderStep();
+    } else if (el.dataset.mc !== undefined) {
+      const idx = Number(el.dataset.mc);
+      ch.classes[idx][el.dataset.mcField] = el.value;
+      if (el.dataset.mcField === 'id') ch.classes[idx].subclass = '';
+      renderStep();
+    }
+  });
+
+  /* 点击类交互 */
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    const hit = (sel) => t.closest(sel);
+
+    /* 步骤切换 */
+    const stepBtn = hit('[data-step]');
+    if (stepBtn) { step = Number(stepBtn.dataset.step); renderSteps(); renderPanel(); scrollTop(); return; }
+    const nav = hit('[data-nav]');
+    if (nav) {
+      const next = step + Number(nav.dataset.nav);
+      if (next >= 0 && next < STEPS.length) { step = next; renderSteps(); renderPanel(); scrollTop(); }
+      return;
+    }
+
+    /* 身份：等级 stepper */
+    const lvBtn = hit('[data-step-level]');
+    if (lvBtn) {
+      const total = clamp(totalLevel() + Number(lvBtn.dataset.stepLevel), 1, 20);
+      const others = ch.classes.slice(1).reduce((n, c) => n + c.level, 0);
+      ch.classes[0].level = clamp(total - others, 1, 20);
+      while (totalLevel() > total) { // 若兼职占用导致无法继续，压缩最后一个兼职
+        const last = ch.classes[ch.classes.length - 1];
+        if (last.level > 1) last.level -= 1; else ch.classes.pop();
+      }
+      ch.xp = P.xp[totalLevel()] || 0;
+      ch.level = totalLevel();
+      renderStep();
+      return;
+    }
+
+    /* 种族：自选属性加值 */
+    const flexBtn = hit('[data-flex]');
+    if (flexBtn) {
+      const spec = abilitySpec();
+      const id = flexBtn.dataset.flex;
+      const delta = Number(flexBtn.dataset.delta);
+      const all = Object.values(ch.flex || {}).reduce((n, x) => n + num(x), 0);
+      const cur = num((ch.flex || {})[id] || 0);
+      const val = cur + delta;
+      if (val < 0 || val > spec.flex.max) return;
+      if (delta > 0 && all >= spec.flex.points) return;
+      if (!flexAllowed(spec, id)) return;
+      ch.flex[id] = val;
+      renderStep();
+      return;
+    }
+
+    /* 职业：主职业等级 */
+    const pStep = hit('[data-primary-step]');
+    if (pStep) {
+      const delta = Number(pStep.dataset.primaryStep);
+      const others = ch.classes.slice(1).reduce((n, c) => n + c.level, 0);
+      const next = clamp(ch.classes[0].level + delta, 1, 20 - others);
+      ch.classes[0].level = next;
+      ch.xp = P.xp[totalLevel()] || 0;
+      renderStep();
+      return;
+    }
+
+    /* 兼职 */
+    if (hit('[data-mc-add]')) {
+      if (totalLevel() >= 20) return;
+      const used = new Set(ch.classes.map((c) => c.id));
+      const pick = D.classes.find((c) => !used.has(c.id)) || D.classes[1];
+      // 从主职业借 1 级给兼职，保持总等级不变（若主职业只有 1 级则总等级 +1）
+      if (ch.classes[0].level > 1) ch.classes[0].level -= 1;
+      ch.classes.push({ id: pick.id, level: 1, subclass: '' });
+      renderStep();
+      return;
+    }
+    const mcStep = hit('[data-mc-step]');
+    if (mcStep) {
+      const idx = Number(mcStep.dataset.mcStep);
+      const delta = Number(mcStep.dataset.delta);
+      const c = ch.classes[idx];
+      const total = totalLevel();
+      const nextLv = c.level + delta;
+      if (nextLv < 1) return;
+      if (delta > 0 && total >= 20) return;
+      c.level = nextLv;
+      ch.xp = P.xp[totalLevel()] || 0;
+      renderStep();
+      return;
+    }
+    const mcRemove = hit('[data-mc-remove]');
+    if (mcRemove) {
+      const idx = Number(mcRemove.dataset.mcRemove);
+      const removed = ch.classes.splice(idx, 1)[0];
+      ch.classes[0].level = clamp(ch.classes[0].level + removed.level, 1, 20);
+      renderStep();
+      return;
+    }
+
+    /* 属性模式 */
+    const modeBtn = hit('[data-mode]');
+    if (modeBtn) {
+      const m = modeBtn.dataset.mode;
+      if (m !== ch.abilityMode) {
+        ch.abilityMode = m;
+        if (m === 'standard') {
+          ch.base = { strength: 15, dexterity: 14, constitution: 13, intelligence: 12, wisdom: 10, charisma: 8 };
+        } else if (m === 'pointbuy') {
+          ch.base = { strength: 8, dexterity: 8, constitution: 8, intelligence: 8, wisdom: 8, charisma: 8 };
+        }
+      }
+      renderStep();
+      return;
+    }
+    /* 购点 stepper */
+    const pbBtn = hit('[data-pb]');
+    if (pbBtn) {
+      const id = pbBtn.dataset.pb;
+      const delta = Number(pbBtn.dataset.delta);
+      const v = clamp(num(ch.base[id]) + delta, 8, 15);
+      const spent = ABILITIES.reduce((n, a) => n + (POINT_BUY[num(ch.base[a.id])] || 0), 0);
+      const nextSpent = spent - (POINT_BUY[num(ch.base[id])] || 0) + (POINT_BUY[v] || 0);
+      if (nextSpent > 27) return;
+      ch.base[id] = v;
+      renderStep();
+      return;
+    }
+    /* 掷骰 */
+    if (hit('[data-roll-abilities]')) {
+      const rolls = [];
+      for (let i = 0; i < 6; i++) {
+        const dice = Array.from({ length: 4 }, () => 1 + Math.floor(Math.random() * 6)).sort((a, b) => b - a);
+        rolls.push(dice[0] + dice[1] + dice[2]);
+      }
+      rolls.sort((a, b) => b - a);
+      ABILITIES.forEach((a, i) => { ch.base[a.id] = rolls[i]; });
+      renderStep();
+      TB.ui.toast(`掷骰结果：${rolls.join(' / ')}`, 'success');
+      return;
+    }
+
+    /* 技能 */
+    const skillBtn = hit('[data-skill]');
+    if (skillBtn) {
+      const name = skillBtn.dataset.skill;
+      const i = ch.skills.indexOf(name);
+      if (i >= 0) { ch.skills.splice(i, 1); ch.expertise = ch.expertise.filter((x) => x !== name); }
+      else ch.skills.push(name);
+      renderStep();
+      return;
+    }
+    const expertBtn = hit('[data-expert]');
+    if (expertBtn) {
+      const name = expertBtn.dataset.expert;
+      if (!ch.skills.includes(name)) { TB.ui.toast('请先使该技能熟练，再设置专精', 'warning'); return; }
+      const i = ch.expertise.indexOf(name);
+      if (i >= 0) ch.expertise.splice(i, 1); else ch.expertise.push(name);
+      renderStep();
+      return;
+    }
+    if (hit('[data-apply-bg-skills]')) {
+      const bg = D.index.backgrounds.get(ch.background);
+      if (bg) for (const s of bg.skills) if (!ch.skills.includes(s)) ch.skills.push(s);
+      renderStep();
+      TB.ui.toast('已应用背景技能熟练', 'success');
+      return;
+    }
+    if (hit('[data-clear-skills]')) {
+      ch.skills = []; ch.expertise = [];
+      renderStep();
+      return;
+    }
+
+    /* 攻击 */
+    if (hit('[data-atk-add]')) {
+      const sel = $('#fWeaponPick');
+      const w = D.equipment.weapons.find((x) => x.id === sel.value);
+      if (!w) { TB.ui.toast('请先选择一把武器', 'warning'); return; }
+      const useDex = w.type === 'ranged' || (w.properties || []).some((p) => p.includes('灵巧'));
+      const abil = useDex ? Math.max(abilityMod('dexterity'), (w.properties || []).some((p) => p.includes('灵巧')) ? abilityMod('strength') : -99) : abilityMod('strength');
+      const dmgMod = abil;
+      const props = (w.properties || []).join(' ');
+      const twoHanded = /双手/.test(props) && !/轻型/.test(props);
+      const dmg = `${w.damage}${dmgMod ? fmtMod(dmgMod) : ''} ${w.damageType}${w.bonus ? `（含 +${w.bonus}）` : ''}`;
+      ch.attacks.push({ name: w.name, hit: fmtMod(pb() + abil + (w.bonus || 0)), dmg });
+      renderStep();
+      return;
+    }
+    const atkRm = hit('[data-atk-remove]');
+    if (atkRm) { ch.attacks.splice(Number(atkRm.dataset.atkRemove), 1); renderStep(); return; }
+
+    /* 法术 */
+    const spellPick = hit('[data-spell-pick]');
+    if (spellPick) {
+      const lv = Number(spellPick.dataset.spellPick);
+      const casters = spellPick.dataset.casters.split(',');
+      openSpellPicker(lv, casters);
+      return;
+    }
+    const spellRm = hit('[data-spell-remove]');
+    if (spellRm) {
+      ch.spells = ch.spells.filter((id) => id !== spellRm.dataset.spellRemove);
+      renderStep();
+      return;
+    }
+
+    /* 装备 */
+    if (hit('[data-add-equip]')) { ch.equipment.push({ name: '', qty: 1 }); renderStep(); return; }
+    const eqRm = hit('[data-equip-remove]');
+    if (eqRm) { ch.equipment.splice(Number(eqRm.dataset.equipRemove), 1); renderStep(); return; }
+    if (hit('[data-load-bg-equip]')) {
+      const bg = D.index.backgrounds.get(ch.background);
+      if (!bg) return;
+      for (const item of bg.equipment || []) {
+        const m = String(item).match(/^(\d+)\s*金币$/);
+        if (m) { ch.money.gp = num(ch.money.gp) + Number(m[1]); continue; }
+        const exist = ch.equipment.find((x) => x.name === item);
+        if (exist) exist.qty = num(exist.qty) + 1; else ch.equipment.push({ name: String(item), qty: 1 });
+      }
+      renderStep();
+      TB.ui.toast('已载入背景起始装备', 'success');
+      return;
+    }
+
+    /* 故事随机 */
+    if (hit('[data-random-traits]')) {
+      const pool = JSON.parse($('#traitPool').textContent || '[]');
+      ch.personality = pool[Math.floor(Math.random() * pool.length)];
+      renderPanel();
+      return;
+    }
+    if (hit('[data-random-story]')) {
+      ch.backstory = randomStory();
+      renderPanel();
+      return;
+    }
+
+    /* 随机角色 */
+    if (hit('[data-random-character]')) { randomCharacter(); return; }
+
+    /* 顶栏操作 */
+    if (hit('#btnNew')) { onNew(); return; }
+    if (hit('#btnSave')) { onSave(); return; }
+    if (hit('#btnLoad')) { onLoadDialog(); return; }
+    if (hit('#btnExport')) { onExport(); return; }
+    if (hit('#btnImport')) { $('#fileImport').click(); return; }
+    if (hit('#btnPrint')) { window.print(); return; }
+    if (hit('#btnRandom')) { randomCharacter(); return; }
+
+    /* 移动端 编辑/预览 切换 */
+    const viewBtn = hit('[data-view-btn]');
+    if (viewBtn) {
+      const layout = $('#layout');
+      layout.dataset.view = viewBtn.dataset.viewBtn;
+      $$('[data-view-btn]').forEach((b) => b.setAttribute('aria-pressed', String(b === viewBtn)));
+      return;
+    }
+  });
+
+  function scrollTop() {
+    const el = $('.tb-page');
+    const y = el ? el.getBoundingClientRect().top + window.scrollY - 70 : 0;
+    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  }
+
+  /* 只刷新属性格子的派生数值（避免输入时失去焦点） */
+  function refreshAbilityCells() {
+    const scores = finalScores();
+    $$('.ab-cell').forEach((cell, i) => {
+      const a = ABILITIES[i];
+      if (!a) return;
+      const modEl = cell.querySelector('.mod');
+      const bonusEl = cell.querySelector('.bonus');
+      if (modEl) modEl.textContent = fmtMod(mod(scores[a.id]));
+      if (bonusEl) bonusEl.textContent = `最终 ${scores[a.id]}`;
+    });
+    renderSheet();
+  }
+
+  /* 法术选择弹层 */
+  function openSpellPicker(level, casters) {
+    const pool = D.spells.filter((s) => s.level === level && s.classes.some((c) => casters.includes(c)));
+    const picked = new Set(ch.spells);
+    const body = document.createElement('div');
+    body.innerHTML = `
+      <div class="search-box">${icon('search')}<input class="input" id="spellPickSearch" placeholder="搜索法术名称…" autocomplete="off"></div>
+      <div class="pick-list" id="spellPickList"></div>`;
+    TB.ui.modal({ title: `选择${level === 0 ? '戏法' : level + '环法术'}（${pool.length} 个可用）`, body, size: 520 });
+
+    const listEl = body.querySelector('#spellPickList');
+    const input = body.querySelector('#spellPickSearch');
+    const draw = (q) => {
+      const needle = q.trim().toLowerCase();
+      const items = pool.filter((s) => !needle || `${s.name} ${s.nameEn}`.toLowerCase().includes(needle));
+      listEl.innerHTML = items.map((s) => `
+        <button type="button" class="pick-item ${picked.has(s.id) ? 'is-picked' : ''}" data-pick="${s.id}">
+          <span><span class="pn">${esc(s.name)}</span> <span class="pe">${esc(s.nameEn)}</span></span>
+          <span class="ps">${esc(s.school)} · ${esc(s.castingTime)}${s.concentration ? ' · 专注' : ''}</span>
+        </button>`).join('') || `<div class="empty" style="padding:24px">${icon('search')}<p>没有匹配的法术</p></div>`;
+    };
+    draw('');
+    input.addEventListener('input', () => draw(input.value));
+    listEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-pick]');
+      if (!btn) return;
+      const id = btn.dataset.pick;
+      if (!ch.spells.includes(id)) ch.spells.push(id);
+      picked.add(id);
+      btn.classList.add('is-picked');
+      renderStep();
+      const card = $('#sheet'); if (card) card.scrollTop = 0;
+    });
+  }
+
+  /* ============================================================
+     随机角色
+     ============================================================ */
+  const NAMES = ['艾拉·星歌', '凯尔·石盾', '薇拉·暗影', '洛恩·银须', '莉亚·风语', '塔尔·铁拳', '赛琳·月痕', '诺克·灰烬', '菲恩·轻足', '伊莎贝拉·晨光', '格罗姆·裂颅', '米拉·夜莺', '奥兹·齿轮', '希尔瓦·叶语', '罗兰·守望'];
+  const STORIES = [
+    '在边陲小镇长大的角色，少年时目击了一场突如其来的袭击，从此决定拿起武器守护身边的人。',
+    '曾经是商队护卫，一次事故后独自流落异乡，如今靠接取冒险委托维持生计，并寻找失散的同伴。',
+    '出身学者家庭，因一卷禁忌手稿与家族决裂，带着仅有的积蓄和未完成的研究踏上旅途。',
+    '在神殿中度过童年，成年后离开修道院，想亲眼看看经书上写的世界究竟是什么样子。',
+  ];
+  function randomStory() {
+    return STORIES[Math.floor(Math.random() * STORIES.length)];
+  }
+  function rix(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function randomCharacter() {
+    const races = D.races.filter((r) => (r.traits || []).length);
+    const r = rix(races);
+    const v = (r.variants || []).length && Math.random() < 0.5 ? rix(r.variants) : null;
+    const cls = rix(D.classes.filter((c) => c.id !== 'pugilist'));
+    const level = 1 + Math.floor(Math.random() * 5);
+    const subs = (cls.subclasses || []).filter((s) => s.level <= level);
+    const sub = subs.length && Math.random() < 0.7 ? rix(subs) : '';
+    const bg = rix(D.backgrounds);
+    const arr = STANDARD_ARRAY.slice().sort(() => Math.random() - 0.5);
+
+    ch = blank();
+    ch.name = rix(NAMES);
+    ch.alignment = rix(ALIGNS).id;
+    ch.race = r.id; ch.variant = v ? v.id : '';
+    ch.classes = [{ id: cls.id, level, subclass: sub }];
+    ch.background = bg.id;
+    ABILITIES.forEach((a, i) => { ch.base[a.id] = arr[i]; });
+    // 背景技能
+    ch.skills = [...bg.skills];
+    // 职业可选技能：补足到 skillCount
+    const pool = (cls.skillChoices || []).filter((s) => !ch.skills.includes(s));
+    while (ch.skills.filter((s) => (cls.skillChoices || []).includes(s)).length < cls.skillCount && pool.length) {
+      const s = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+      if (s) ch.skills.push(s);
+    }
+    // 随机自选属性加值
+    const spec = abilitySpec();
+    if (spec.flex) {
+      let left = spec.flex.points;
+      const ids = ABILITIES.map((a) => a.id).filter((id) => flexAllowed(spec, id));
+      ch.flex = {};
+      while (left > 0 && ids.length) {
+        const id = rix(ids);
+        const cur = ch.flex[id] || 0;
+        if (cur < spec.flex.max) { ch.flex[id] = cur + 1; left -= 1; } else if (ids.every((x) => (ch.flex[x] || 0) >= spec.flex.max)) break;
+      }
+    }
+    // 随机文本
+    ch.gender = rix(['女', '男', '其他']);
+    ch.age = `${20 + Math.floor(Math.random() * 100)} 岁`;
+    ch.faith = rix(['晨曦之神', '风暴之王', '知识之母', '森林女士', '无信仰']);
+    ch.personality = rix(['我说话时总带着一种不容置疑的自信。', '我对任何赌局都难以抗拒。', '我总是把最值钱的东西藏在最不起眼的地方。', '我从不拒绝一杯好酒。']);
+    ch.ideals = rix(['自由：所有人都应自由地追逐自己的道路。', '知识：知识是通向一切答案的钥匙。', '荣誉：我的承诺就是我的生命。', '守护：我有责任保护弱小者。']);
+    ch.bonds = rix(['我欠一位救命恩人一份无法偿还的恩情。', '我的家族徽记是我最珍视的东西。', '我一直在寻找失散多年的兄弟姐妹。']);
+    ch.flaws = rix(['我很难拒绝漂亮脸蛋的请求。', '我说话太直，常常得罪人。', '我对自己曾犯下的错误耿耿于怀。']);
+    ch.backstory = randomStory();
+    // 起始装备
+    for (const item of bg.equipment || []) {
+      const m = String(item).match(/^(\d+)\s*金币$/);
+      if (m) ch.money.gp += Number(m[1]); else ch.equipment.push({ name: String(item), qty: 1 });
+    }
+    // 初始武器（取职业武器熟练对应的第一把简单/军用近战武器）
+    const w = cls.weaponProficiencies.some((x) => x.includes('军用'))
+      ? D.equipment.weapons.find((x) => x.category === 'martial' && x.type === 'melee' && !(x.properties || []).some((p) => p.includes('双手')))
+      : D.equipment.weapons.find((x) => x.category === 'simple' && x.type === 'melee' && !(x.properties || []).some((p) => p.includes('双手')));
+    if (w) {
+      const useDex = w.type === 'ranged';
+      const abil = useDex ? abilityMod('dexterity') : Math.max(abilityMod('strength'), (w.properties || []).some((p) => p.includes('灵巧')) ? abilityMod('dexterity') : -99);
+      ch.attacks.push({ name: w.name, hit: fmtMod(pb() + abil), dmg: `${w.damage}${abil ? fmtMod(abil) : ''} ${w.damageType}` });
+    }
+    step = 0;
+    renderAll();
+    TB.ui.toast(`已生成随机角色：${ch.name}（${r.name} ${cls.name} ${level}级）`, 'success');
+  }
+
+  /* ============================================================
+     存档 / 导入导出
+     ============================================================ */
+  function onNew() {
+    TB.ui.confirm('将清空当前正在编辑的角色（草稿也会被重置）。确定要新建吗？', { title: '新建角色', okText: '新建' }).then((yes) => {
+      if (!yes) return;
+      ch = blank();
+      step = 0;
+      renderAll();
+      TB.ui.toast('已新建角色', 'success');
+    });
+  }
+
+  function onSave() {
+    const body = document.createElement('div');
+    body.innerHTML = `
+      <div class="field"><label class="field-label" for="saveName">存档名称</label>
+        <input class="input" id="saveName" value="${esc(ch.name || '未命名角色')}" maxlength="40"></div>
+      <p class="field-hint" style="margin-top:8px">存档保存在浏览器本地；可通过「导出」备份为 JSON 文件。</p>`;
+    TB.ui.modal({
+      title: '保存角色', body, size: 420,
+      actions: [{ label: '取消', value: false }, { label: '保存', value: 'ok', variant: 'primary' }],
+    }).then((v) => {
+      if (v !== 'ok') return;
+      const name = body.querySelector('#saveName').value.trim() || '未命名角色';
+      const saves = TB.store.get(SAVE_KEYS, []);
+      const snap = JSON.parse(JSON.stringify(ch));
+      snap.name = name;
+      if (snap._saveId && saves.some((s) => s.id === snap._saveId)) {
+        const i = saves.findIndex((s) => s.id === snap._saveId);
+        saves[i] = { ...saves[i], name, updatedAt: Date.now(), ch: snap };
+      } else {
+        snap._saveId = uid();
+        ch._saveId = snap._saveId;
+        saves.unshift({ id: snap._saveId, name, updatedAt: Date.now(), ch: snap });
+      }
+      TB.store.set(SAVE_KEYS, saves.slice(0, 30));
+      ch.name = name;
+      renderSheet(); saveDraft();
+      const el = $('#saveState');
+      if (el) el.innerHTML = `${icon('check')}已保存「${esc(name)}」`;
+      TB.ui.toast(`已保存「${name}」`, 'success');
+    });
+  }
+
+  function onLoadDialog() {
+    const saves = TB.store.get(SAVE_KEYS, []);
+    const body = document.createElement('div');
+    if (!saves.length) {
+      body.innerHTML = `<div class="empty" style="padding:30px">${icon('save')}<h3>还没有存档</h3><p>点击右上角「保存」即可把当前角色存到本地。</p></div>`;
+      TB.ui.modal({ title: '读取存档', body, size: 480 });
+      return;
+    }
+    body.innerHTML = `<div class="list-editor">${saves.map((s) => `
+      <div class="list-row">
+        <div class="grow"><b>${esc(s.name)}</b><div class="dim" style="font-size:12px">${new Date(s.updatedAt).toLocaleString('zh-CN')}</div></div>
+        <button type="button" class="btn btn-sm btn-primary" data-load="${s.id}">载入</button>
+        <button type="button" class="icon-btn icon-btn--sm" data-del="${s.id}" title="删除存档" aria-label="删除存档">${icon('trash')}</button>
+      </div>`).join('')}</div>`;
+    TB.ui.modal({ title: '读取存档', body, size: 480 });
+    body.addEventListener('click', (e) => {
+      const load = e.target.closest('[data-load]');
+      if (load) {
+        const entry = TB.store.get(SAVE_KEYS, []).find((s) => s.id === load.dataset.load);
+        if (entry) {
+          ch = { ...blank(), ...JSON.parse(JSON.stringify(entry.ch)), _saveId: entry.id };
+          step = 0;
+          renderAll();
+          const overlay = e.target.closest('.overlay'); if (overlay) overlay.remove();
+          TB.ui.toast(`已载入「${entry.name}」`, 'success');
+        }
+        return;
+      }
+      const del = e.target.closest('[data-del]');
+      if (del) {
+        TB.ui.confirm('删除后无法恢复，确定删除这个存档吗？', { title: '删除存档', okText: '删除', danger: true }).then((yes) => {
+          if (!yes) return;
+          const next = TB.store.get(SAVE_KEYS, []).filter((s) => s.id !== del.dataset.del);
+          TB.store.set(SAVE_KEYS, next);
+          onLoadDialog();
+        });
+      }
+    });
+  }
+
+  function onExport() {
+    const payload = { app: 'AZ-Cyber-Toolbox', type: 'character', version: 3, exportedAt: new Date().toISOString(), character: ch };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${(ch.name || 'character').replace(/[\\/:*?"<>|]/g, '_')}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    TB.ui.toast('已导出角色 JSON', 'success');
+  }
+
+  function bindImport() {
+    const input = $('#fileImport');
+    input.addEventListener('change', () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result));
+          const obj = data && data.character ? data.character : data;
+          if (!obj || typeof obj !== 'object' || !Array.isArray(obj.classes)) throw new Error('格式不正确');
+          ch = { ...blank(), ...obj, _saveId: null };
+          step = 0;
+          renderAll();
+          TB.ui.toast('已导入角色', 'success');
+        } catch (err) {
+          TB.ui.toast('导入失败：不是有效的角色 JSON 文件', 'error');
+        }
+        input.value = '';
+      };
+      reader.readAsText(file);
+    });
+  }
+
+  /* ============================================================
+     启动
+     ============================================================ */
+  function boot() {
+    renderAll();
+    bindImport();
+    const el = $('#saveState');
+    if (el) el.innerHTML = `${icon('check')}草稿自动保存`;
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

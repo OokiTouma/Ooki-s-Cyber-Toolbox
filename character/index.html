@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>角色卡生成器 | 阿正的赛博工具箱</title>
+  <meta name="description" content="D&D 5E 角色卡生成器：分步填写种族、职业、背景、属性、技能、法术与装备，实时预览规范角色卡，支持自动草稿、多存档、JSON 导入导出与打印 / 导出 PDF。">
+  <meta name="theme-color" content="#080b11">
+  <script>try{var t=localStorage.getItem('tb.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  <link rel="stylesheet" href="../assets/css/tokens.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/shell.css">
+  <link rel="stylesheet" href="character.css">
+</head>
+<body data-page="character">
+  <a class="skip-link" href="#layout">跳到主要内容</a>
+
+  <main class="tb-main">
+    <div class="tb-page ch-page">
+      <header class="ch-header">
+        <div>
+          <span class="eyebrow">角色工具 · Character Builder</span>
+          <h1><span class="tb-page-icon" data-icon="wand"></span>角色卡生成器</h1>
+        </div>
+        <div class="ch-actions">
+          <span class="ch-saved" id="saveState" aria-live="polite"></span>
+          <button class="btn btn-ghost btn-sm" type="button" id="btnLoad" title="读取本地存档">读取存档</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="btnNew" title="清空并新建角色">新建</button>
+          <button class="btn btn-outline btn-sm" type="button" id="btnSave" title="保存到本地存档">保存</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="btnImport" title="从 JSON 导入角色">导入</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="btnExport" title="导出为 JSON 文件">导出</button>
+          <button class="btn btn-primary btn-sm" type="button" id="btnPrint" title="打印或另存为 PDF">打印 / PDF</button>
+        </div>
+      </header>
+
+      <div class="ch-view-toggle seg" role="group" aria-label="视图切换">
+        <button type="button" data-view-btn="edit" aria-pressed="true">编辑</button>
+        <button type="button" data-view-btn="preview" aria-pressed="false">预览角色卡</button>
+      </div>
+
+      <div class="ch-layout" id="layout" data-view="edit">
+        <section class="ch-editor" aria-label="角色编辑">
+          <nav class="ch-steps" id="steps" aria-label="章节导航"></nav>
+          <div class="ch-panel" id="stepPanel">
+            <div class="empty"><span class="spinner"></span><h3>正在准备角色卡…</h3></div>
+          </div>
+        </section>
+
+        <aside class="ch-preview" aria-label="角色卡预览">
+          <div class="ch-preview-bar"><b>角色卡预览</b><span class="sp"></span><span>实时更新 · 可打印为 A4</span></div>
+          <div class="sheet" id="sheet" aria-live="off"></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <input type="file" id="fileImport" hidden accept=".json,application/json">
+
+  <script src="../assets/js/toolbox.js"></script>
+  <script src="../data/spells.js"></script>
+  <script src="../data/races.js"></script>
+  <script src="../data/classes.js"></script>
+  <script src="../data/feats.js"></script>
+  <script src="../data/backgrounds.js"></script>
+  <script src="../data/equipment.js"></script>
+  <script src="../data/progression.js"></script>
+  <script src="../data/languages.js"></script>
+  <script src="../assets/js/data.js"></script>
+  <script src="character.js"></script>
+</body>
+</html>
