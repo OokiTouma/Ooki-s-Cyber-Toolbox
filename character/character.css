@@ -268,7 +268,7 @@
     var(--s-paper);
   border: 1px solid var(--s-line);
   border-radius: var(--r-lg);
-  padding: 24px 26px 20px;
+  padding: 20px 24px 16px;
   color: var(--s-text);
   font-size: 12px;
   line-height: 1.55;
@@ -289,7 +289,7 @@
 .sheet-zone:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* 顶部身份 */
-.sheet-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; padding: 6px 8px 12px; margin: -6px -8px 0; border-bottom: 1px solid var(--s-line); }
+.sheet-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; padding: 4px 8px 10px; margin: -4px -8px 0; border-bottom: 1px solid var(--s-line); }
 .sheet-top .eyebrow { color: var(--s-accent); }
 .sheet-name { margin-top: 4px; font-size: 25px; font-weight: 800; letter-spacing: -0.02em; color: var(--s-text); line-height: 1.15; }
 .sheet-sub { margin-top: 4px; font-size: 12px; color: var(--s-text2); }
@@ -297,7 +297,7 @@
 .sheet-player b { display: block; color: var(--s-text); font-size: 13px; font-weight: 600; margin-top: 2px; }
 
 /* 背景 / 职业 / 子职业 / 种族 选择格 */
-.sheet-picks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.sheet-picks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
 .sheet-pick {
   min-width: 0;
   padding: 6px 9px 7px;
@@ -311,20 +311,20 @@
 .sheet-pick.is-empty b { color: var(--s-text3); font-weight: 400; }
 
 /* 六维 */
-.ab-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
+.ab-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
 .sheet-ab { text-align: center; padding: 7px 2px 6px; border: 1px solid var(--s-line); border-radius: 8px; background: var(--s-soft); }
 .sheet-ab .n { font-size: 10px; color: var(--s-text3); letter-spacing: 0.04em; }
 .sheet-ab .v { font-family: var(--font-mono); font-size: 19px; font-weight: 700; line-height: 1.2; color: var(--s-text); }
 .sheet-ab .m { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--s-accent); }
 
-.sheet-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 0 16px; align-items: start; }
+.sheet-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 0 14px; align-items: start; }
 .sheet-cols > div { min-width: 0; }
 
-.sheet-sec { margin-top: 16px; }
+.sheet-sec { margin-top: 13px; }
 .sheet-sec > h4 {
   display: flex; align-items: center; gap: 6px;
   font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
-  color: var(--s-accent); margin: 0 0 7px;
+  color: var(--s-accent); margin: 0 0 6px;
 }
 .sheet-sec > h4::after { content: ""; flex: 1; height: 1px; background: var(--s-line); }
 
@@ -368,14 +368,14 @@
 .story-item b { color: var(--s-text); font-weight: 600; }
 .story-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 
-.sheet-foot { margin-top: 16px; padding-top: 8px; border-top: 1px solid var(--s-line); display: flex; justify-content: space-between; font-size: 10px; color: var(--s-text3); }
+.sheet-foot { margin-top: 12px; padding-top: 6px; border-top: 1px solid var(--s-line); display: flex; justify-content: space-between; gap: 10px; font-size: 10px; color: var(--s-text3); }
 
 /* 空状态提示 */
 .ch-tip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: var(--fs-xs); color: var(--text-3); }
 .ch-tip svg { width: 13px; height: 13px; }
 
 /* ---------- 响应式 ---------- */
-@media (max-width: 1340px) {
+@media screen and (max-width: 1340px) {
   .ch-layout { grid-template-columns: 1fr; }
   .ch-view-toggle { display: inline-flex; }
   .ch-layout[data-view="sheet"] .ch-editor-pane { display: none; }
@@ -384,13 +384,13 @@
   .ch-steps { position: static; flex-wrap: wrap; overflow: visible; background: none; backdrop-filter: none; }
   .ch-panel { max-width: 780px; }
 }
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
   .sheet-cols { grid-template-columns: 1fr; }
   .sheet { padding: 16px 14px; }
   .sheet-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sheet-name { font-size: 21px; }
 }
-@media (max-width: 640px) {
+@media screen and (max-width: 640px) {
   .ch-header h1 { font-size: 22px; }
   .ch-panel { padding: 16px 14px; }
   .ch-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -403,37 +403,56 @@
   .ab-select { font-size: 14px; }
 }
 
-/* ---------- 打印 / 导出 PDF ---------- */
+/* ---------- 打印 / 导出 PDF ----------
+   - 与创建页左侧的角色卡同一模板：同样的 666px 纸面、圆角描边、配色与字号
+   - 只隐藏站点外壳与编辑面板；A4 纵向、居中输出，配色强制打印 */
 @media print {
-  @page { size: A4; margin: 11mm 10mm; }
-  html, body { background: #fff !important; }
+  @page { size: A4; margin: 8mm; }
+
+  html, body {
+    background: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
   body.tb-shell-ready { padding-top: 0 !important; }
   .tb-topbar, .tb-sidebar, .tb-scrim, .toast-stack, .skip-link,
   .ch-header, .ch-editor-pane, .ch-view-toggle, .ch-sheet-hint, .overlay { display: none !important; }
   .tb-main { margin: 0 !important; min-height: 0 !important; }
-  .tb-page { max-width: none !important; padding: 0 !important; }
+  .tb-page { max-width: none !important; padding: 0 !important; margin: 0 !important; }
   .ch-layout { display: block !important; }
   .ch-sheet-pane { display: block !important; }
+
+  /* 角色卡纸面：屏幕模板的白纸版本（与亮色主题下的创建页一致） */
   .sheet {
-    --s-text: #111;
-    --s-text2: #333;
-    --s-text3: #666;
-    --s-line: #bbb;
-    --s-soft: #f3f3f3;
-    --s-paper: #fff;
-    --s-accent: #0b6b63;
-    --s-accent2: #4b3fb5;
-    border: none !important;
-    border-radius: 0 !important;
+    --s-text: #0f172a;
+    --s-text2: #475569;
+    --s-text3: #6b7788;
+    --s-line: #d5dde7;
+    --s-soft: #f3f6fa;
+    --s-paper: #ffffff;
+    --s-accent: #0d8a7f;
+    --s-accent2: #5b4bd6;
+    --accent-rgb: 13, 148, 136;
+    --accent2-rgb: 106, 92, 230;
+    --accent3-rgb: 190, 120, 10;
+    width: 666px;
+    max-width: 100%;
+    margin: 0 auto;
+    border: 1px solid var(--s-line) !important;
+    border-radius: 14px !important;
+    zoom: var(--print-scale, 1);
     box-shadow: none !important;
-    background: #fff !important;
-    color: #111 !important;
-    padding: 0 !important;
-    font-size: 10.5px;
+    color: var(--s-text) !important;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
   .sheet-zone { outline: none !important; background: none !important; cursor: default; }
-  .sheet-name { font-size: 22px; color: #111 !important; }
-  .sheet-sec { break-inside: avoid; }
-  .line-item, .sk, .sv, .stat, .sheet-pick { break-inside: avoid; }
-  .sheet-cols { gap: 0 20px; }
+  /* 整块不拆：顶部身份、选择格、六维、页脚 */
+  .sheet-top, .sheet-picks, .ab-row, .sheet-foot { break-inside: avoid; }
+  /* 小节标题不落单，内容可以顺着分页往下流；条目 / 卡片本身不拆开 */
+  .sheet-sec > h4 { break-after: avoid; }
+  .stat-grid, .sv-grid, .slot-chips { break-inside: avoid; }
+  .line-item, .sk, .sv, .stat, .sheet-pick, .story-item { break-inside: avoid; }
 }

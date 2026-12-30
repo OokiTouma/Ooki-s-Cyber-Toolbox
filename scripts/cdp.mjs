@@ -1,5 +1,5 @@
 // 通过 Chrome DevTools Protocol 驱动无头 Edge：
-//   node scripts/cdp.mjs <url> [--wait ms] [--eval "js 表达式"] [--eval2 "\"导航后再求值\""] [--wait2 ms] [--shot 输出名] [--full] [--media print] [--width 1440] [--height 900]
+//   node scripts/cdp.mjs <url> [--wait ms] [--eval "js 表达式"] [--eval2 "\"导航后再求值\""] [--wait2 ms] [--shot 输出名] [--pdf 输出名] [--full] [--media print] [--width 1440] [--height 900]
 // 输出：JS 求值结果、控制台错误、截图路径
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -17,6 +17,7 @@ const evalExpr = opt('eval', null);
 const eval2 = opt('eval2', null);
 const wait2 = Number(opt('wait2', 2200));
 const shotName = opt('shot', null);
+const pdfName = opt('pdf', null);
 const width = Number(opt('width', 1440));
 const height = Number(opt('height', 900));
 const full = flag('full');
@@ -104,6 +105,17 @@ async function main() {
     }
   }
 
+  if (pdfName) {
+    await send('Emulation.setEmulatedMedia', { media: 'print' });
+    const pdf = await send('Page.printToPDF', { printBackground: true, preferCSSPageSize: true });
+    const out = path.join(root, '.shots', `${pdfName}.pdf`);
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    const buf = Buffer.from(pdf.data, 'base64');
+    fs.writeFileSync(out, buf);
+    const pages = (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+    console.log('PDF:', path.relative(root, out), `(${(buf.length / 1024).toFixed(0)}KB, ${pages} page)`);
+  }
+
   if (shotName) {
     const out = path.join(root, '.shots', `${shotName}.png`);
     fs.mkdirSync(path.dirname(out), { recursive: true });
@@ -120,13 +132,28 @@ async function main() {
 
   if (errors.length) console.log('PAGE ERRORS:\n  ' + errors.join('\n  '));
   if (consoleLogs.length) console.log('CONSOLE:\n  ' + consoleLogs.join('\n  '));
+  // 先请浏览器自己退出（不等它，ws 一关这个 Promise 永远不会 settle），再关连接；
+  // 真正的兜底清理在下面的 finally 里。
+  try { send('Browser.close').catch(() => {}); } catch { /* ignore */ }
   ws.close();
-  try { await send('Browser.close'); } catch { /* ignore */ }
 }
 main().catch((e) => { console.error('CDP FAIL', e.message); process.exitCode = 1; }).finally(() => {
   setTimeout(() => {
+    // Edge 的无头主进程可能不是 spawn 返回的那个 pid（启动器先退出），
+    // 所以按本次唯一的 user-data-dir 标记（tb-cdp-<ts>）找到整棵进程树再杀。
+    const tag = path.basename(profile);
+    const ps = [
+      "$tag = '" + tag + "';",
+      "$all = Get-CimInstance Win32_Process -Filter \"Name='msedge.exe'\";",
+      "$set = @{};",
+      "$all | Where-Object { $_.CommandLine -like \"*$tag*\" } | ForEach-Object { $set[[int]$_.ProcessId] = $true };",
+      "do { $added = $false; foreach ($p in $all) { if (-not $set.ContainsKey([int]$p.ProcessId) -and $set.ContainsKey([int]$p.ParentProcessId)) { $set[[int]$p.ProcessId] = $true; $added = $true } } } while ($added);",
+      "$set.Keys | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }",
+    ].join(' ');
+    try {
+      const r = spawnSync('powershell', ['-NoProfile', '-Command', ps], { stdio: 'ignore', windowsHide: true, timeout: 15000 });
+      if (process.env.TB_CDP_DEBUG) console.error('[cleanup]', tag, 'status', r.status, r.error ? r.error.message : '');
+    } catch (err) { if (process.env.TB_CDP_DEBUG) console.error('[cleanup err]', err && err.message); }
     try { edge.kill(); } catch { /* ignore */ }
-    // 杀掉整棵进程树，避免无头 Edge 的子进程泄漏
-    try { spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { /* ignore */ }
-  }, 500);
+  }, 400);
 });

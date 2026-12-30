@@ -384,11 +384,12 @@
       <div class="ab-row ${zCls('abilities')}" ${zAttr('abilities', '属性值')}>${abHtml}</div>
 
       <div class="sheet-cols">
-        <div>
+        <div class="sheet-col">
           <section class="sheet-sec ${zCls('skills')}" ${zAttr('skills', '豁免与技能')}><h4>豁免检定</h4><div class="sv-grid">${savesHtml}</div></section>
           <section class="sheet-sec ${zCls('skills')}" ${zAttr('skills', '技能')}><h4>技能</h4><div class="sk-list">${skillsHtml}</div></section>
+          <section class="sheet-sec ${zCls('class')}" ${zAttr('class', '特性与专长')}><h4>特性与专长</h4>${featHtml}</section>
         </div>
-        <div>
+        <div class="sheet-col">
           <section class="sheet-sec ${zCls('combat')}" ${zAttr('combat', '战斗数据')}><h4>战斗数据</h4>
             <div class="stat-grid">
               <div class="stat"><div class="n">护甲 AC</div><div class="v">${finalAC()}</div></div>
@@ -403,7 +404,6 @@
           </section>
           <section class="sheet-sec ${zCls('combat')}" ${zAttr('combat', '攻击与武器')}><h4>攻击</h4>${attacksHtml}</section>
           <section class="sheet-sec ${zCls('spells')}" ${zAttr('spells', '施法')}><h4>施法</h4>${spellHtml}</section>
-          <section class="sheet-sec ${zCls('class')}" ${zAttr('class', '特性与专长')}><h4>特性与专长</h4>${featHtml}</section>
           <section class="sheet-sec ${zCls('equipment')}" ${zAttr('equipment', '装备')}><h4>装备</h4>${equipHtml}</section>
           <section class="sheet-sec ${zCls('story')}" ${zAttr('story', '角色扮演')}><h4>角色扮演</h4>${storyHtml}</section>
         </div>
@@ -413,7 +413,28 @@
         <span>阿正的赛博工具箱 · 角色卡</span>
         <span>等级 ${totalLevel()} · 更新于 ${new Date().toLocaleDateString('zh-CN')}</span>
       </div>`;
+
+    // 内容略高于一页 A4 时，按比例缩进一页内（打印时生效，模板不变）
+    fitSheetForPrint();
   }
+
+  /* ---------------- 打印自适应 ----------------
+     A4 纵向 + @page margin 8mm → 可用约 281mm ≈ 1062px（96dpi），留 8px 余量。
+     纸面固定 666px 宽，屏幕与打印同宽同高，所以可以直接用屏幕测量值。 */
+  const PRINT_PAGE_H = 1054;
+  const PRINT_MIN_SCALE = 0.8;
+  function fitSheetForPrint() {
+    const el = $('#sheet');
+    if (!el) return;
+    el.style.removeProperty('--print-scale');
+    const w = el.getBoundingClientRect().width;
+    if (!w || Math.abs(w - 666) > 1) return; // 非桌面纸面（窄屏）时交给 beforeprint 再测
+    const h = el.scrollHeight;
+    if (!h || h <= PRINT_PAGE_H) return;
+    const scale = Math.max(PRINT_MIN_SCALE, Math.floor((PRINT_PAGE_H / h) * 1000) / 1000);
+    if (scale < 1) el.style.setProperty('--print-scale', String(scale));
+  }
+  window.addEventListener('beforeprint', fitSheetForPrint);
 
   /* ============================================================
      步骤 1：身份
