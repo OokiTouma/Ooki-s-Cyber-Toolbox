@@ -329,6 +329,94 @@
     return { ability: AB_NAME[abId] || abId, abilityId: abId, dc: 8 + pb() + m, atk: pb() + m };
   }
 
+  /* ============================================================
+     徒手打击：基础 1 + 力量，按当前种族/亚种/职业/专长/特性选择合成增强
+     骰取生效来源中平均伤害最高者，伤害类型优先承袭种族天生武器，
+     属性取可用属性中调整值最高者（武僧敏捷/力量自选，半血裔体质）
+     ============================================================ */
+  const diceAvg = (d) => {
+    const m = String(d || '').match(/^(\d+)d(\d+)$/i);
+    return m ? Number(m[1]) * (Number(m[2]) + 1) / 2 : (Number(d) || 1);
+  };
+  const KIND_PRIO = { choice: 4, variant: 3, race: 3, class: 2, feat: 1 };
+
+  function unarmedProfile() {
+    const base = (D.unarmed && D.unarmed.base) || { damage: '1', damageType: '钝击' };
+    const r = raceObj(), v = variantObj();
+    const active = [], inactive = [];
+    for (const s of (D.unarmed && D.unarmed.sources) || []) {
+      let ok = false;
+      let dice = s.damage || null;
+      if (s.kind === 'race') ok = r.id === s.owner;
+      else if (s.kind === 'variant') ok = !!v && v.id === s.owner && (!s.ownerRace || r.id === s.ownerRace);
+      else if (s.kind === 'choice') ok = !!(s.choice && choiceGet(s.choice.key).includes(s.choice.option));
+      else if (s.kind === 'class') {
+        const cc = ch.classes.find((c) => c.id === s.owner);
+        const lvs = Object.keys(s.levels || {}).map(Number).sort((a, b) => a - b);
+        const cur = cc ? lvs.filter((x) => x <= clamp(num(cc.level), 1, 20)).pop() : null;
+        if (cur != null) { dice = s.levels[String(cur)] || s.levels[cur]; ok = true; }
+      } else if (s.kind === 'feat') ok = (ch.feats || []).includes(s.owner);
+      if (!ok) continue;
+
+      if (s.require === 'unarmoredOrLight') {
+        const armor = D.equipment.armor.find((a) => a.id === ch.armor);
+        if (ch.shield || (armor && armor.type !== '轻甲')) {
+          inactive.push({ ...s, reason: '需未着甲或仅着轻甲且未持盾' });
+          continue;
+        }
+      }
+      active.push({ ...s, dice, level: s.kind === 'class' ? (ch.classes.find((c) => c.id === s.owner) || {}).level : null });
+    }
+
+    const diceFrom = active.reduce((best, s) => (!best || diceAvg(s.dice) > diceAvg(best.dice) ? s : best), null);
+    const typeFrom = active.slice().sort((a, b) => (KIND_PRIO[b.kind] || 0) - (KIND_PRIO[a.kind] || 0))
+      .find((s) => s.damageType && s.damageType !== base.damageType);
+    const abilityIds = [...new Set(active.map((s) => s.ability).filter(Boolean))];
+    const useDex = abilityIds.includes('dexOrStr');
+    let ability = 'strength', best = abilityMod('strength');
+    for (const a of abilityIds) {
+      if (a === 'dexOrStr') continue;
+      const m = abilityMod(a);
+      if (m > best) { best = m; ability = a; }
+    }
+    if (useDex && abilityMod('dexterity') > best) { best = abilityMod('dexterity'); ability = 'dexterity'; }
+    const abilityNote = ability === 'constitution' ? '体质' : (useDex && ability === 'dexterity' ? '敏捷（武僧武艺）' : '力量');
+
+    const damage = (diceFrom && diceFrom.dice) || base.damage || '1';
+    const damageType = (typeFrom && typeFrom.damageType) || base.damageType || '钝击';
+    const labels = [...new Set(active.map((s) => s.label || s.trait))];
+    const primary = diceFrom || typeFrom || active[0];
+    const shortLabel = primary ? `徒手（${primary.label || primary.trait}）` : '徒手';
+    const label = labels.length ? `徒手（${labels.slice(0, 2).join(' · ')}${labels.length > 2 ? ' 等' : ''}）` : '徒手';
+    return {
+      id: base.id || 'unarmed-strike',
+      baseDamage: base.damage || '1',
+      damage, damageType,
+      ability, abilityId: ability, abilityNote,
+      mod: abilityMod(ability),
+      hit: fmtMod(pb() + abilityMod(ability)),
+      dmg: `${damage}${abilityMod(ability) ? fmtMod(abilityMod(ability)) : ''} ${damageType}`,
+      name: shortLabel, label,
+      sources: active, inactive,
+      ruleNote: base.ruleNote || '',
+    };
+  }
+
+  /* 同步角色卡中的徒手攻击：等级/种族/职业/护甲变化后自动重算 */
+  function syncUnarmedAttacks() {
+    if (!Array.isArray(ch.attacks)) ch.attacks = [];
+    const p = unarmedProfile();
+    if (!ch.attacks.some((a) => a.unarmed) && ch._unarmedAuto !== false) {
+      ch.attacks.unshift({ unarmed: true, name: '', hit: '', dmg: '' });
+    }
+    for (const a of ch.attacks) {
+      if (!a.unarmed || a.auto === false) continue;
+      a.name = p.name;
+      a.hit = p.hit;
+      a.dmg = p.dmg;
+    }
+  }
+
   /* 特性说明拆分：把“；”分隔的长段拆成要点（括号内不拆），过短的不拆 */
   function traitDescHtml(desc) {
     const text = String(desc || '');
@@ -1178,6 +1266,7 @@
     const armor = D.equipment.armor.filter((a) => a.type !== '盾牌');
     const scores = finalScores();
     const weapons = D.equipment.weapons;
+    const p = unarmedProfile();
     const bestMod = Math.max(abilityMod('strength'), abilityMod('dexterity'));
     const isFinesse = (w) => (w.properties || []).some((p) => p.includes('灵巧'));
     const isRanged = (w) => w.type === 'ranged';
@@ -1221,7 +1310,7 @@
 
       <div class="ch-subhead">武器与攻击 <span class="hint">命中 = 熟练 + 属性调整值</span></div>
       <div class="list-editor">
-        ${ch.attacks.map((a, i) => `<div class="atk-row">
+        ${ch.attacks.map((a, i) => `<div class="atk-row${a.unarmed ? ' is-auto' : ''}">
           <input class="input aname" data-atk="${i}" data-atk-field="name" value="${esc(a.name || '')}" placeholder="攻击名称">
           <input class="input" data-atk="${i}" data-atk-field="hit" value="${esc(a.hit || '')}" placeholder="命中" aria-label="命中加值">
           <input class="input" data-atk="${i}" data-atk-field="dmg" value="${esc(a.dmg || '')}" placeholder="伤害" aria-label="伤害">
@@ -1231,11 +1320,24 @@
       <div class="row row-wrap" style="margin-top:10px">
         <select class="select select-sm" id="fWeaponPick" style="flex:1 1 220px" aria-label="选择武器">
           <option value="">从装备库选择武器添加…</option>
-          ${weapons.map((w) => `<option value="${w.id}">${esc(w.name)} · ${w.damage} ${esc(w.damageType)}${w.category === 'magic' ? ' · 魔法' : ''}</option>`).join('')}
+          ${weapons.map((w) => w.category === 'unarmed'
+            ? `<option value="${w.id}">${esc(p.label)} · ${esc(p.damage)} ${esc(p.damageType)} · 命中 ${p.hit}${p.sources.length ? ' · 已增强' : ''}</option>`
+            : `<option value="${w.id}">${esc(w.name)} · ${esc(w.damage)} ${esc(w.damageType)}${w.category === 'magic' ? ' · 魔法' : ''}</option>`).join('')}
         </select>
         <button type="button" class="btn btn-sm" data-atk-add>${icon('plus')} 添加武器</button>
       </div>
-      <div class="ch-tip">${icon('info')}近战默认用力量、远程默认用敏捷；灵巧武器自动取较高者（当前力量 ${fmtMod(abilityMod('strength'))} / 敏捷 ${fmtMod(abilityMod('dexterity'))}）。</div>`;
+
+      <div class="ch-unarmed" id="unarmedProfile">
+        <div class="ch-unarmed-head">
+          <b>${icon('sword')} 徒手打击 · ${esc(p.label)}</b>
+          <span class="badge" data-tone="accent">命中 ${p.hit} · 伤害 ${esc(p.dmg)}</span>
+        </div>
+        <div class="ch-unarmed-meta">基础伤害 ${esc(p.baseDamage)} + 力量调整值 钝击 ｜ 当前使用 ${esc(p.abilityNote)} ${fmtMod(p.mod)}</div>
+        ${p.sources.length ? `<div class="ch-unarmed-sources"><span>生效增强</span>${p.sources.map((s) => `<span class="chip">${esc(s.ownerName)} · ${esc(s.label)}${s.dice ? ' ' + esc(s.dice) : ''}${s.level ? `（${s.level}级）` : ''}</span>`).join('')}</div>` : ''}
+        ${p.inactive.length ? `<div class="notice" style="margin-top:8px">${icon('info')}<div>${p.inactive.map((s) => `${esc(s.ownerName)}·${esc(s.label)}未生效：${esc(s.reason || s.requireNote || '')}`).join('；')}</div></div>` : ''}
+        ${p.ruleNote ? `<div class="ch-unarmed-note">${esc(p.ruleNote)}</div>` : ''}
+      </div>
+      <div class="ch-tip">${icon('info')}近战默认用力量、远程默认用敏捷；灵巧武器自动取较高者（当前力量 ${fmtMod(abilityMod('strength'))} / 敏捷 ${fmtMod(abilityMod('dexterity'))}）。徒手攻击会随种族、职业等级、护甲与特性选择自动重算。</div>`;
   }
 
   /* ============================================================
@@ -1386,6 +1488,7 @@
   }
   function renderAll() {
     ch.level = totalLevel();
+    syncUnarmedAttacks();
     renderSteps();
     renderPanel();
     renderSheet();
@@ -1393,6 +1496,7 @@
   }
   function renderStep() {
     ch.level = totalLevel();
+    syncUnarmedAttacks();
     renderSteps();
     renderPanel();
     renderSheet();
@@ -1431,6 +1535,7 @@
     }
     if (el.dataset.atk) {
       const i = Number(el.dataset.atk);
+      if (ch.attacks[i] && ch.attacks[i].unarmed) ch.attacks[i].auto = false;
       ch.attacks[i][el.dataset.atkField] = el.value;
       renderSheet(); saveDraft();
     }
@@ -1722,6 +1827,13 @@
       const sel = $('#fWeaponPick');
       const w = D.equipment.weapons.find((x) => x.id === sel.value);
       if (!w) { TB.ui.toast('请先选择一把武器', 'warning'); return; }
+      if (w.category === 'unarmed') {
+        if (ch.attacks.some((a) => a.unarmed)) { TB.ui.toast('角色卡中已有徒手攻击，可直接编辑', 'warning'); return; }
+        const p = unarmedProfile();
+        ch.attacks.unshift({ unarmed: true, name: p.name, hit: p.hit, dmg: p.dmg });
+        renderStep();
+        return;
+      }
       const useDex = w.type === 'ranged' || (w.properties || []).some((p) => p.includes('灵巧'));
       const abil = useDex ? Math.max(abilityMod('dexterity'), (w.properties || []).some((p) => p.includes('灵巧')) ? abilityMod('strength') : -99) : abilityMod('strength');
       const dmgMod = abil;
@@ -1733,7 +1845,13 @@
       return;
     }
     const atkRm = hit('[data-atk-remove]');
-    if (atkRm) { ch.attacks.splice(Number(atkRm.dataset.atkRemove), 1); renderStep(); return; }
+    if (atkRm) {
+      const idx = Number(atkRm.dataset.atkRemove);
+      if (ch.attacks[idx] && ch.attacks[idx].unarmed) ch._unarmedAuto = false;
+      ch.attacks.splice(idx, 1);
+      renderStep();
+      return;
+    }
 
     /* 法术 */
     const spellPick = hit('[data-spell-pick]');

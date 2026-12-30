@@ -404,10 +404,10 @@
     /* -------------------- 装备 -------------------- */
     equipment: {
       title: '装备',
-      desc: '70 件武器（含魔法武器）与 13 种护甲的数据速查：伤害、属性、射程、AC 计算与价格。',
+      desc: `${D.equipment.weapons.length} 件武器（含徒手打击与魔法武器）与 ${D.equipment.armor.length} 种护甲的数据速查：伤害、属性、射程、AC 计算与价格。`,
       icon: 'package',
       filters(f) {
-        const catLabel = { all: '全部', simple: '简易', martial: '军用', magic: '魔法' };
+        const catLabel = { all: '全部', simple: '简易', martial: '军用', magic: '魔法', unarmed: '徒手' };
         const armorTypes = ['全部', '轻甲', '中甲', '重甲', '盾牌'];
         return `
           <div class="cmp-filters">
@@ -416,7 +416,7 @@
               <button type="button" data-kind="armor" aria-pressed="${f.kind === 'armor'}">护甲</button>
             </div>
             ${f.kind === 'weapons'
-              ? ['all', 'simple', 'martial', 'magic'].map((c) => `<button class="chip" type="button" data-filter="cat" data-value="${c}" aria-pressed="${f.cat === c}">${catLabel[c]}</button>`).join('')
+              ? ['all', 'simple', 'martial', 'magic', 'unarmed'].map((c) => `<button class="chip" type="button" data-filter="cat" data-value="${c}" aria-pressed="${f.cat === c}">${catLabel[c]}</button>`).join('')
               : armorTypes.map((t) => `<button class="chip" type="button" data-filter="cat" data-value="${t}" aria-pressed="${f.cat === t}">${t}</button>`).join('')}
           </div>`;
       },
@@ -438,7 +438,7 @@
           <div class="cmp-card-meta">
             ${isArmor
               ? `<span>${esc(w.type)}</span>${w.stealthDisadvantage ? '<span class="dot"></span><span>隐匿劣势</span>' : ''}`
-              : `<span class="badge" data-tone="${w.category === 'magic' ? 'violet' : 'accent'}">${{ simple: '简易', martial: '军用', magic: '魔法' }[w.category] || ''}</span><span>${esc(w.damageType)}</span>${w.range ? `<span class="dot"></span><span>${w.range.normal}/${w.range.long} 尺</span>` : ''}`}
+              : `<span class="badge" data-tone="${w.category === 'magic' ? 'violet' : (w.category === 'unarmed' ? 'ok' : 'accent')}">${{ simple: '简易', martial: '军用', magic: '魔法', unarmed: '徒手' }[w.category] || ''}</span><span>${esc(w.damageType)}</span>${w.range ? `<span class="dot"></span><span>${w.range.normal}/${w.range.long} 尺</span>` : ''}`}
           </div>
         </a>`;
       },
@@ -471,15 +471,20 @@
               </div></div>
             </div>`;
         }
+        const unarmedSources = w.category === 'unarmed' ? ((D.unarmed && D.unarmed.sources) || []) : [];
+        const srcHref = (s) => s.kind === 'class' ? `#/classes/${s.owner}`
+          : s.kind === 'feat' ? `#/feats/${s.owner}`
+          : s.kind === 'variant' ? `#/races/${s.ownerRace || s.owner}`
+          : `#/races/${s.owner}`;
         return `
           <div class="cmp-detail-head">
             <div class="row between">
-              <span class="eyebrow">武器 · ${{ simple: '简易', martial: '军用', magic: '魔法' }[w.category] || ''}${w.type === 'ranged' ? '远程' : '近战'}</span>
+              <span class="eyebrow">武器 · ${{ simple: '简易', martial: '军用', magic: '魔法', unarmed: '徒手打击' }[w.category] || ''}${w.type === 'ranged' ? '远程' : '近战'}</span>
               <button class="icon-btn icon-btn--sm" type="button" data-copy-link title="复制链接">${icon('copy')}</button>
             </div>
             <h2 class="cmp-title">${esc(w.name)} <span class="cmp-title-en">${esc(w.nameEn)}</span></h2>
             <div class="cmp-badges">
-              <span class="badge" data-tone="${w.category === 'magic' ? 'violet' : 'accent'}">${{ simple: '简易武器', martial: '军用武器', magic: '魔法武器' }[w.category] || ''}</span>
+              <span class="badge" data-tone="${w.category === 'magic' ? 'violet' : (w.category === 'unarmed' ? 'ok' : 'accent')}">${{ simple: '简易武器', martial: '军用武器', magic: '魔法武器', unarmed: '徒手打击' }[w.category] || ''}</span>
               <span class="badge">${w.type === 'ranged' ? '远程' : '近战'}</span>
               ${w.rarity ? `<span class="badge" data-tone="amber">${esc(w.rarity)}</span>` : ''}
               ${w.bonus ? `<span class="badge" data-tone="violet">+${w.bonus}</span>` : ''}
@@ -487,14 +492,22 @@
           </div>
           <div class="cmp-detail-body">
             <dl class="cmp-stat-grid">
-              <div class="cmp-stat"><dt>伤害</dt><dd>${esc(w.damage)}${w.bonus ? `<span class="sub">含 +${w.bonus} 加值</span>` : ''}</dd></div>
+              <div class="cmp-stat"><dt>伤害</dt><dd>${esc(w.damage)}${w.bonus ? `<span class="sub">含 +${w.bonus} 加值</span>` : ''}${w.category === 'unarmed' ? '<span class="sub">+ 力量调整值</span>' : ''}</dd></div>
               <div class="cmp-stat"><dt>伤害类型</dt><dd>${esc(w.damageType || '—')}</dd></div>
               <div class="cmp-stat"><dt>射程</dt><dd>${w.range ? `${w.range.normal}/${w.range.long} 尺` : '—'}</dd></div>
               <div class="cmp-stat"><dt>价格</dt><dd>${esc(w.cost || '—')}</dd></div>
               <div class="cmp-stat"><dt>重量</dt><dd>${esc(w.weight || '—')}</dd></div>
             </dl>
             ${(w.properties || []).length ? `<div class="cmp-block"><h3>武器属性</h3><div class="row row-wrap" style="gap:6px">${w.properties.map((p) => `<span class="chip">${esc(p)}</span>`).join('')}</div></div>` : ''}
+            ${w.ruleNote ? `<div class="cmp-block"><h3>规则说明</h3><div class="cmp-callout">${esc(w.ruleNote)}</div></div>` : ''}
             ${w.description ? `<div class="cmp-block"><h3>描述</h3><div class="cmp-text"><p>${esc(w.description)}</p></div></div>` : ''}
+            ${unarmedSources.length ? `<div class="cmp-block"><h3>可增强徒手打击的特性（${unarmedSources.length}）</h3><div class="trait-list">${unarmedSources.map((s) => {
+              const dice = s.levels ? Object.entries(s.levels).map(([lv, d]) => `${lv}级 ${d}`).join(' / ') : s.damage;
+              return `<a class="trait" href="${srcHref(s)}" style="text-decoration:none">
+                <div class="trait-name">${esc(s.label)}<span class="en">${esc(s.ownerName)}</span></div>
+                <div class="trait-desc">${dice ? `${esc(dice)}${s.damageType ? ' ' + esc(s.damageType) : ''}` : (s.damageType ? esc(s.damageType) + '伤害' : '')}${s.ability === 'constitution' ? ' · 体质调整值' : (s.ability === 'dexOrStr' ? ' · 可用敏捷' : '')}${s.requireNote ? ' · ' + esc(s.requireNote) : ''}${s.note ? ' · ' + esc(s.note) : ''}</div>
+              </a>`;
+            }).join('')}</div></div>` : ''}
           </div>`;
       },
     },

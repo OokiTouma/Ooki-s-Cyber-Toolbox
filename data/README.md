@@ -141,13 +141,45 @@ type FeatureChoice =
   armor: { id: string; name: string; nameEn: string; baseAC: number; addDex: boolean; maxDex: number|null; type: '轻甲'|'中甲'|'重甲'|'盾牌'; stealthDisadvantage: boolean }[];
   weapons: {
     id: string; name: string; nameEn: string;
-    category: 'simple'|'martial'|'magic'; type: 'melee'|'ranged';
+    category: 'simple'|'martial'|'magic'|'unarmed'; type: 'melee'|'ranged';
     damage: string; damageType: string; properties: string[];
     cost: string; weight: string; range: { normal: number; long: number }|null;
     rarity: string; bonus: number; special: string; description: string;
   }[];
 }
 ```
+
+## unarmed —— 徒手打击与增强来源
+
+由 `scripts/source/unarmed.json` 生成 `data/unarmed.js`，`TB.data.unarmed` 暴露。基础条目同时作为 `equipment.weapons` 的第一条 `unarmed-strike` 出现（伤害 `1` + 力量调整值钝击）。
+
+```ts
+{
+  base: {
+    id: 'unarmed-strike'; name: '徒手'; nameEn: 'Unarmed Strike';
+    category: 'unarmed'; type: 'melee'; damage: '1'; damageType: '钝击';
+    properties: string[]; description: string; ruleNote: string;
+  };
+  sources: {
+    id: string;
+    kind: 'race'|'variant'|'class'|'feat'|'choice';
+    owner: string;          // 种族 / 亚种 / 职业 / 专长 id
+    ownerRace?: string;     // variant 所属种族
+    ownerName: string; trait: string; label: string;
+    damage?: string;        // 固定伤害骰，如 '1d6'；省略则沿用基础伤害
+    levels?: Record<level, string>; // 随等级变化的骰，如拳斗骰 / 武艺
+    damageType?: string; ability?: 'strength'|'dexterity'|'constitution'|'dexOrStr';
+    choice?: { key: string; option: string }; // 对应 ch.choices 键与选项 id
+    require?: 'unarmoredOrLight'; requireNote?: string;
+    source?: string; note?: string;
+  }[];
+}
+```
+
+角色卡合成规则（`character/character.js` 的 `unarmedProfile()`）：
+- 仅收集当前角色种族 / 亚种 / 已选特性 / 职业等级（含兼职）/ 已选专长中生效的来源；`require: 'unarmoredOrLight'` 会检查护甲与盾牌。
+- 伤害骰取生效来源中平均伤害最高者；伤害类型优先承袭种族/亚种/特性选择的天生武器类型（如啃咬穿刺），否则用职业或基础钝击；属性取可用属性中调整值最高者（`dexOrStr` 取力量与敏捷较高者，半血裔用体质）。
+- 结果同步到 `ch.attacks` 中标记 `unarmed: true` 的攻击行（等级、种族、职业、护甲、特性选择变化后自动重算；手动编辑该行则停止自动覆盖）。
 
 ## progression —— 规则表
 

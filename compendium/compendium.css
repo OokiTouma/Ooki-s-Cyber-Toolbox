@@ -212,6 +212,10 @@
 .variant .trait-list { margin-top: 8px; }
 .variant .trait { background: var(--surface); }
 
+/* 徒手增强来源卡片可点击跳转 */
+a.trait { color: inherit; transition: border-color .15s ease, background .15s ease; }
+a.trait:hover { border-color: var(--line-accent); background: var(--surface-hover); }
+
 /* 返回按钮（窄屏详情视图） */
 .cmp-back { display: none; margin-bottom: 10px; }
 

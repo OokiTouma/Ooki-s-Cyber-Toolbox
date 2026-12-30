@@ -350,6 +350,19 @@ for (const [group, meta] of Object.entries(WEAPON_GROUPS)) {
   }
 }
 
+// 徒手打击：基础条目 + 种族/亚种/职业/专长/特性选择带来的增强规格
+const UNARMED = JSON.parse(fs.readFileSync(path.join(root, 'scripts/source/unarmed.json'), 'utf8'));
+weapons.unshift({
+  ...UNARMED.base,
+  properties: (UNARMED.base.properties || []).slice(),
+});
+for (const s of UNARMED.sources) {
+  if (s.kind === 'race' && !races.some((r) => r.id === s.owner)) console.warn('unarmed: 未找到种族', s.owner);
+  if (s.kind === 'variant' && !races.some((r) => (!s.ownerRace || r.id === s.ownerRace) && (r.variants || []).some((v) => v.id === s.owner))) console.warn('unarmed: 未找到亚种', s.owner);
+  if (s.kind === 'class' && !classes.some((c) => c.id === s.owner)) console.warn('unarmed: 未找到职业', s.owner);
+  if (s.kind === 'feat' && !feats.some((f) => f.id === s.owner)) console.warn('unarmed: 未找到专长', s.owner);
+}
+
 const languages = Object.entries(LANGUAGES).map(([id, l]) => ({ id, name: l.name, nameEn: l.nameEn || '', description: l.description || '' }));
 
 // ---------- 怪物（怪物图鉴 + 战斗追踪器自带扩展） ----------
@@ -525,6 +538,7 @@ writeData('classes', classes);
 writeData('feats', feats);
 writeData('backgrounds', backgrounds);
 writeData('equipment', { armor, weapons });
+writeData('unarmed', UNARMED);
 const SKILL_ABILITY = {
   杂技: 'dexterity', 驯兽: 'wisdom', 奥秘: 'intelligence', 运动: 'strength', 欺瞒: 'charisma', 历史: 'intelligence',
   洞悉: 'wisdom', 威吓: 'charisma', 调查: 'intelligence', 医药: 'wisdom', 自然: 'intelligence', 察觉: 'wisdom',
@@ -555,7 +569,7 @@ const stats = {
   spells: spells.length, races: races.length, classes: classes.length,
   subclasses: classes.reduce((n, c) => n + c.subclasses.length, 0),
   feats: feats.length, backgrounds: backgrounds.length,
-  armor: armor.length, weapons: weapons.length, monsters: monsters.length,
+  armor: armor.length, weapons: weapons.length, unarmedSources: UNARMED.sources.length, monsters: monsters.length,
   monsterDetails, presetCampaigns: presets.length,
 };
 fs.writeFileSync(path.join(outDir, 'stats.json'), JSON.stringify(stats, null, 2));

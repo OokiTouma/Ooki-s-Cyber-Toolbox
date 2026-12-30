@@ -82,6 +82,7 @@
     backgrounds: list.backgrounds,
     monsters: D.monsters || [],
     encounters: D.encounters || [],
+    unarmed: D.unarmed || { base: {}, sources: [] },
     equipment,
     progression: D.progression || {},
     languages: D.languages || [],
