@@ -356,25 +356,40 @@
 
     const hpHtml = `${curHP()} / ${maxHP()}`;
 
+    const curSection = STEPS[step] ? STEPS[step].id : 'identity';
+    const zCls = (sec) => `sheet-zone${curSection === sec ? ' is-active' : ''}`;
+    const zAttr = (sec, label) => `data-edit="${sec}" role="button" tabindex="0" aria-label="点击编辑：${label}" title="点击在右侧编辑"`;
+    const bgName = bg ? bg.name : '';
+    const raceName = r.name + (v ? ` · ${v.name}` : '');
+    const classPick = ch.classes.map((c) => `${classData(c.id).name} ${c.level}级`).join(' / ');
+    const subPick = ch.classes.map((c) => { const s = subclassData(c); return s ? s.name : ''; }).filter(Boolean).join(' / ');
+
     $('#sheet').innerHTML = `
-      <div class="sheet-top">
+      <div class="sheet-top ${zCls('identity')}" ${zAttr('identity', '身份信息')}>
         <div>
           <span class="eyebrow">D&amp;D 5E · 角色卡</span>
           <h2 class="sheet-name">${esc(ch.name || '无名冒险者')}</h2>
-          <div class="sheet-sub">${esc(subline || '尚未选择种族与职业')}</div>
+          <div class="sheet-sub">${esc([align, `总等级 ${totalLevel()}`].filter(Boolean).join(' · '))}</div>
         </div>
         <div class="sheet-player">玩家<b>${esc(ch.player || '—')}</b></div>
       </div>
 
-      <div class="ab-row">${abHtml}</div>
+      <div class="sheet-picks">
+        <div class="sheet-pick ${zCls('identity')} ${bgName ? '' : 'is-empty'}" ${zAttr('identity', '背景')}><span class="k">背景</span><b>${esc(bgName || '点击选择')}</b></div>
+        <div class="sheet-pick ${zCls('class')} ${classPick ? '' : 'is-empty'}" ${zAttr('class', '职业')}><span class="k">职业</span><b>${esc(classPick || '点击选择')}</b></div>
+        <div class="sheet-pick ${zCls('class')} ${subPick ? '' : 'is-empty'}" ${zAttr('class', '子职业')}><span class="k">子职业</span><b>${esc(subPick || '点击选择')}</b></div>
+        <div class="sheet-pick ${zCls('race')} ${raceName ? '' : 'is-empty'}" ${zAttr('race', '种族')}><span class="k">种族</span><b>${esc(raceName || '点击选择')}</b></div>
+      </div>
+
+      <div class="ab-row ${zCls('abilities')}" ${zAttr('abilities', '属性值')}>${abHtml}</div>
 
       <div class="sheet-cols">
         <div>
-          <section class="sheet-sec"><h4>豁免检定</h4><div class="sv-grid">${savesHtml}</div></section>
-          <section class="sheet-sec"><h4>技能</h4><div class="sk-list">${skillsHtml}</div></section>
+          <section class="sheet-sec ${zCls('skills')}" ${zAttr('skills', '豁免与技能')}><h4>豁免检定</h4><div class="sv-grid">${savesHtml}</div></section>
+          <section class="sheet-sec ${zCls('skills')}" ${zAttr('skills', '技能')}><h4>技能</h4><div class="sk-list">${skillsHtml}</div></section>
         </div>
         <div>
-          <section class="sheet-sec"><h4>战斗数据</h4>
+          <section class="sheet-sec ${zCls('combat')}" ${zAttr('combat', '战斗数据')}><h4>战斗数据</h4>
             <div class="stat-grid">
               <div class="stat"><div class="n">护甲 AC</div><div class="v">${finalAC()}</div></div>
               <div class="stat"><div class="n">先攻</div><div class="v">${fmtMod(abilityMod('dexterity'))}</div></div>
@@ -386,11 +401,11 @@
               <div class="stat"><div class="n">临时生命</div><div class="v">${num(ch.hpTemp)}</div></div>
             </div>
           </section>
-          <section class="sheet-sec"><h4>攻击</h4>${attacksHtml}</section>
-          <section class="sheet-sec"><h4>施法</h4>${spellHtml}</section>
-          <section class="sheet-sec"><h4>特性与专长</h4>${featHtml}</section>
-          <section class="sheet-sec"><h4>装备</h4>${equipHtml}</section>
-          <section class="sheet-sec"><h4>角色扮演</h4>${storyHtml}</section>
+          <section class="sheet-sec ${zCls('combat')}" ${zAttr('combat', '攻击与武器')}><h4>攻击</h4>${attacksHtml}</section>
+          <section class="sheet-sec ${zCls('spells')}" ${zAttr('spells', '施法')}><h4>施法</h4>${spellHtml}</section>
+          <section class="sheet-sec ${zCls('class')}" ${zAttr('class', '特性与专长')}><h4>特性与专长</h4>${featHtml}</section>
+          <section class="sheet-sec ${zCls('equipment')}" ${zAttr('equipment', '装备')}><h4>装备</h4>${equipHtml}</section>
+          <section class="sheet-sec ${zCls('story')}" ${zAttr('story', '角色扮演')}><h4>角色扮演</h4>${storyHtml}</section>
         </div>
       </div>
 
@@ -406,6 +421,7 @@
   function stepIdentity() {
     const lv = totalLevel();
     const nextXp = P.xp[lv + 1];
+    const bg = D.index.backgrounds.get(ch.background);
     return `
       <div class="ch-panel-head"><h2>${icon('edit')}基础身份</h2><p>角色最基础的信息，会显示在角色卡顶部。</p></div>
       <div class="ch-grid">
@@ -427,6 +443,11 @@
           <select class="select" id="fAlign" data-bind="alignment">
             ${ALIGNS.map((a) => `<option value="${a.id}" ${ch.alignment === a.id ? 'selected' : ''}>${a.name}</option>`).join('')}
           </select></div>
+        <div class="field"><label class="field-label" for="fBg">背景</label>
+          <select class="select" id="fBg" data-change="background">
+            ${D.backgrounds.map((b) => `<option value="${b.id}" ${ch.background === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}
+          </select>
+          <span class="field-hint">影响技能、工具与起始装备</span></div>
         <div class="field"><label class="field-label" for="fGender">性别</label>
           <input class="input" id="fGender" data-bind="gender" value="${esc(ch.gender)}" placeholder="如：女 / 男 / 其他"></div>
         <div class="field"><label class="field-label" for="fAge">年龄</label>
@@ -440,6 +461,7 @@
         <div class="field span-all"><label class="field-label" for="fAppearance">外貌特征</label>
           <textarea class="textarea" id="fAppearance" data-bind="appearance" rows="2" placeholder="发色、瞳色、伤疤、衣着风格……">${esc(ch.appearance)}</textarea></div>
       </div>
+      ${bg ? `<div class="pick-info" style="margin-top:14px"><b>${esc(bg.name)}</b> · 技能：${esc((bg.skills || []).join('、'))}${(bg.tools || []).length ? ` · 工具：${esc(bg.tools.join('、'))}` : ''}${bg.feature ? ` · 特性：${esc(bg.feature)}` : ""}<div style="margin-top:4px">${esc(bg.description || '')}</div></div>` : ''}
       <div class="ch-tip">${icon('info')}不想从零开始？<button type="button" class="btn btn-ghost btn-sm" data-random-character>随机生成一个角色</button></div>`;
   }
 
@@ -1030,6 +1052,15 @@
       ch.armor = el.value; renderStep();
     } else if (chg === 'shield') {
       ch.shield = el.checked; renderStep();
+    } else if (chg === 'background') {
+      ch.background = el.value;
+      const b = D.index.backgrounds.get(el.value);
+      if (b) {
+        const added = [];
+        for (const sk of b.skills || []) if (!ch.skills.includes(sk)) { ch.skills.push(sk); added.push(sk); }
+        if (added.length) TB.ui.toast(`已加入背景技能：${added.join('、')}`, 'success');
+      }
+      renderStep();
     } else if (el.dataset.baseSelect) {
       ch.base[el.dataset.baseSelect] = num(el.value);
       renderStep();
@@ -1052,13 +1083,17 @@
     const t = e.target;
     const hit = (sel) => t.closest(sel);
 
+    /* 角色卡区域 → 右侧编辑对应章节 */
+    const zone = hit('#sheet [data-edit]');
+    if (zone) { selectSection(zone.dataset.edit); return; }
+
     /* 步骤切换 */
     const stepBtn = hit('[data-step]');
-    if (stepBtn) { step = Number(stepBtn.dataset.step); renderSteps(); renderPanel(); scrollTop(); return; }
+    if (stepBtn) { step = Number(stepBtn.dataset.step); renderSteps(); renderPanel(); syncZoneActive(); scrollEditorTop(); return; }
     const nav = hit('[data-nav]');
     if (nav) {
       const next = step + Number(nav.dataset.nav);
-      if (next >= 0 && next < STEPS.length) { step = next; renderSteps(); renderPanel(); scrollTop(); }
+      if (next >= 0 && next < STEPS.length) { step = next; renderSteps(); renderPanel(); syncZoneActive(); scrollEditorTop(); }
       return;
     }
 
@@ -1291,21 +1326,62 @@
     if (hit('#btnPrint')) { window.print(); return; }
     if (hit('#btnRandom')) { randomCharacter(); return; }
 
-    /* 移动端 编辑/预览 切换 */
+    /* 窄屏 角色卡 / 编辑面板 切换 */
     const viewBtn = hit('[data-view-btn]');
-    if (viewBtn) {
-      const layout = $('#layout');
-      layout.dataset.view = viewBtn.dataset.viewBtn;
-      $$('[data-view-btn]').forEach((b) => b.setAttribute('aria-pressed', String(b === viewBtn)));
-      return;
-    }
+    if (viewBtn) { setView(viewBtn.dataset.viewBtn); if (viewBtn.dataset.viewBtn === 'edit') scrollEditorTop(); return; }
   });
 
-  function scrollTop() {
-    const el = $('.tb-page');
-    const y = el ? el.getBoundingClientRect().top + window.scrollY - 70 : 0;
-    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  const isNarrowView = () => window.matchMedia('(max-width: 1340px)').matches;
+
+  function setView(view) {
+    const layout = $('#layout');
+    if (!layout) return;
+    layout.dataset.view = view;
+    $$('[data-view-btn]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.viewBtn === view)));
   }
+
+  function scrollEditorTop() {
+    if (isNarrowView()) {
+      const el = $('.tb-page');
+      const y = el ? el.getBoundingClientRect().top + window.scrollY - 66 : 0;
+      window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+    } else {
+      const pane = $('#editorPane');
+      if (pane) pane.scrollTop = 0;
+    }
+  }
+
+  function syncZoneActive() {
+    const cur = STEPS[step] ? STEPS[step].id : '';
+    $$('#sheet [data-edit]').forEach((el) => el.classList.toggle('is-active', el.dataset.edit === cur));
+  }
+
+  /* 点击角色卡区域（或键盘回车/空格）→ 切换右侧章节 */
+  function selectSection(sectionId) {
+    const idx = STEPS.findIndex((s) => s.id === sectionId);
+    if (idx < 0) return;
+    step = idx;
+    renderSteps();
+    renderPanel();
+    syncZoneActive();
+    if (isNarrowView()) {
+      setView('edit');
+      window.scrollTo({ top: Math.max(0, ($('#layout').getBoundingClientRect().top + window.scrollY) - 70), behavior: 'smooth' });
+    } else {
+      const pane = $('#editorPane');
+      if (pane) pane.scrollTop = 0;
+      const active = $('#sheet [data-edit].is-active');
+      if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const el = e.target;
+    if (!el || !el.matches || !el.matches('#sheet [data-edit]')) return;
+    e.preventDefault();
+    selectSection(el.dataset.edit);
+  });
 
   /* 只刷新属性格子的派生数值（避免输入时失去焦点） */
   function refreshAbilityCells() {

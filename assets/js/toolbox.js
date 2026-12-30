@@ -20,7 +20,14 @@
     try { BASE = new URL('../../', scriptEl.src).href; } catch (e) { BASE = './'; }
   }
   TB.base = BASE;
-  TB.url = (p) => new URL(String(p || '').replace(/^\//, ''), BASE).href;
+  TB.url = (p) => {
+    const raw = String(p || '').replace(/^\//, '');
+    const [pathPart, hashPart] = raw.split('#');
+    let path = pathPart || '';
+    // file:// 下目录不会自动解析 index.html，这里统一补全，http(s) 下同样有效
+    if (path === '' || path.endsWith('/')) path += 'index.html';
+    return new URL(path, BASE).href + (hashPart !== undefined ? '#' + hashPart : '');
+  };
 
   /* ---------------- 图标 ---------------- */
   const ICONS = {

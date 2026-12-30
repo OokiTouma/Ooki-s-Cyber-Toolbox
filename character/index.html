@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>角色卡生成器 | 阿正的赛博工具箱</title>
-  <meta name="description" content="D&D 5E 角色卡生成器：分步填写种族、职业、背景、属性、技能、法术与装备，实时预览规范角色卡，支持自动草稿、多存档、JSON 导入导出与打印 / 导出 PDF。">
+  <meta name="description" content="D&D 5E 角色卡生成器：左侧点选角色卡上的任意区域，右侧修改对应内容，实时预览规范角色卡，支持自动草稿、多存档、JSON 导入导出与打印 / 导出 PDF。">
   <meta name="theme-color" content="#080b11">
   <script>try{var t=localStorage.getItem('tb.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
   <link rel="stylesheet" href="../assets/css/tokens.css">
@@ -35,21 +35,23 @@
       </header>
 
       <div class="ch-view-toggle seg" role="group" aria-label="视图切换">
-        <button type="button" data-view-btn="edit" aria-pressed="true">编辑</button>
-        <button type="button" data-view-btn="preview" aria-pressed="false">预览角色卡</button>
+        <button type="button" data-view-btn="sheet" aria-pressed="true">角色卡</button>
+        <button type="button" data-view-btn="edit" aria-pressed="false">编辑面板</button>
       </div>
 
-      <div class="ch-layout" id="layout" data-view="edit">
-        <section class="ch-editor" aria-label="角色编辑">
+      <div class="ch-layout" id="layout" data-view="sheet">
+        <!-- 左：可点击的角色卡 -->
+        <section class="ch-sheet-pane" aria-label="角色卡">
+          <div class="ch-sheet-hint"><span data-icon="target" style="display:inline-grid"></span>点击角色卡上的任意区域，在右侧面板修改对应内容</div>
+          <div class="sheet" id="sheet" aria-live="off"></div>
+        </section>
+
+        <!-- 右：编辑面板 -->
+        <aside class="ch-editor-pane" id="editorPane" aria-label="编辑面板">
           <nav class="ch-steps" id="steps" aria-label="章节导航"></nav>
           <div class="ch-panel" id="stepPanel">
             <div class="empty"><span class="spinner"></span><h3>正在准备角色卡…</h3></div>
           </div>
-        </section>
-
-        <aside class="ch-preview" aria-label="角色卡预览">
-          <div class="ch-preview-bar"><b>角色卡预览</b><span class="sp"></span><span>实时更新 · 可打印为 A4</span></div>
-          <div class="sheet" id="sheet" aria-live="off"></div>
         </aside>
       </div>
     </div>
