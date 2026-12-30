@@ -16,7 +16,7 @@
 | 首页 | `index.html` | 工作台总览：数据统计、最近使用、工具入口、资料库快捷入口 |
 | 资料库 | `compendium/` | 法术 · 种族 · 职业与子职业 · 专长 · 背景 · 装备，统一列表 + 详情、搜索与多维筛选 |
 | 角色卡生成器 | `character/` | **左侧可点击角色卡 + 右侧编辑面板**（点卡片区域 → 右侧改对应章节）；自动草稿、多存档、JSON 导入导出、打印 / 导出 PDF |
-| 骰子模拟器 | `dice-simulator/` | 保留旧版实现（`app.html`），由外层导航壳承载 |
+| 骰子模拟器 | `dice-simulator/` | 3D 骰盘：D4 / D6 / D8 / D10 / D12 / D20 / D100 落入骰盘、翻滚弹跳落定，数字朝上可读；修正值、快捷预设、投掷记录（自研 Canvas 3D 引擎，零依赖） |
 | 战斗追踪器 | `combat-tracker/` | 先攻、回合、HP、状态，内置怪物数据 |
 | 城主辅助 | `dm-assistant/` | 剧本推进、朗读、NPC、规则速查、笔记与计时器 |
 
@@ -48,7 +48,11 @@
 │  ├─ index.html · compendium.js · compendium.css
 ├─ character/                 角色卡生成器
 │  ├─ index.html · character.js · character.css
-├─ dice-simulator/ combat-tracker/ dm-assistant/
+├─ dice-simulator/            骰子模拟器（3D 骰盘）
+│  ├─ index.html · dice.css   页面与样式
+│  ├─ dice.js                 3D 骰子引擎：凸包几何、面标注、落定定向、Canvas 渲染
+│  └─ roller.js               骰池 / 修正值 / 结果 / 投掷记录
+├─ combat-tracker/ dm-assistant/
 │  ├─ index.html              壳包装页（导航 + iframe）
 │  └─ app.html …              旧版工具本体（仅修复绝对路径，功能保持不变）
 ├─ spell-search/              旧「法术速查」→ 跳转到 资料库 · 法术
@@ -121,6 +125,13 @@
 { "app": "AZ-Cyber-Toolbox", "type": "character", "version": 3, "exportedAt": "…", "character": { … } }
 ```
 
+### 7. 骰子模拟器（3D 骰盘）
+
+- 自研轻量 3D 引擎（`dice-simulator/dice.js`）：零外部依赖、离线可用。
+- 几何：D4 四面体、D6 立方体、D8 八面体、D10 五角偏方面体（由五角反棱柱极对偶生成）、D12 十二面体、D20 二十面体，全部由凸包算法从顶点集自动生成面；相对面点数之和为 N+1（D10 为 11）。
+- D100 由两颗 D10 组成：十位骰（00–90）+ 个位骰（0–9），00+0 记为 100。
+- 动画：骰子从骰盘上方落入 → 翻滚（四元数 slerp + 衰减自旋）→ 弹跳（easeOutBounce）→ 落定；落定时把结果面法线旋向镜头并保证数字正向可读，支持 1–12 颗混投、修正值、快捷预设（1D20 / 2D6 / 4D6 / D100）、投掷记录与本地持久化，遵循 `prefers-reduced-motion`。
+
 ---
 
 ## 数据管线
@@ -178,7 +189,8 @@ node scripts/cdp.mjs "http://127.0.0.1:8765/character/" --wait 1200 --eval "docu
 | --- | --- |
 | `/spell-search/` | 跳转至 `/compendium/#/spells`（资料库 · 法术） |
 | `/dnd-character-creator/`、`/dnd-character-creator-v2/` | 跳转至 `/character/`（新版角色卡生成器） |
-| `/dice-simulator/`、`/combat-tracker/`、`/dm-assistant/` | 地址不变，外层为导航壳，工具本体位于同目录 `app.html` |
+| `/dice-simulator/` | 地址不变，已重写为新版 3D 骰子模拟器（旧 2D 版见 git 历史） |
+| `/combat-tracker/`、`/dm-assistant/` | 地址不变，外层为导航壳，工具本体位于同目录 `app.html` |
 
 旧版实现（约 1.2MB 的重复角色卡代码与 6 条示例数据的法术页）已移除，历史版本可在 git 历史中找回。
 

@@ -4,18 +4,99 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>骰子模拟器 | 阿正的赛博工具箱</title>
-  <meta name="description" content="支持 D4–D100 多骰同投、历史记录与聚会骰子玩法。">
+  <meta name="description" content="D&D 5E 3D 骰子模拟器：D4 / D6 / D8 / D10 / D12 / D20 / D100 落盘翻滚动画，支持多骰同投、修正值、快捷预设与投掷记录。">
   <meta name="theme-color" content="#080b11">
   <script>try{var t=localStorage.getItem('tb.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
   <link rel="stylesheet" href="../assets/css/tokens.css">
   <link rel="stylesheet" href="../assets/css/base.css">
   <link rel="stylesheet" href="../assets/css/components.css">
   <link rel="stylesheet" href="../assets/css/shell.css">
+  <link rel="stylesheet" href="dice.css">
 </head>
-<body data-page="dice" class="tb-shell-frame">
+<body data-page="dice">
+  <a class="skip-link" href="#diceTray">跳到骰盘</a>
+
   <main class="tb-main">
-    <iframe class="tool-frame" src="app.html?embed=1" title="骰子模拟器" loading="eager"></iframe>
+    <div class="tb-page dice-page">
+      <header class="tb-page-head">
+        <span class="eyebrow">工具 · Dice Roller</span>
+        <h1 class="tb-page-title"><span class="tb-page-icon" data-icon="dice"></span>骰子模拟器</h1>
+        <p class="tb-page-desc">3D 掷骰：D4 / D6 / D8 / D10 / D12 / D20 / D100 从上方落入骰盘、翻滚弹跳后落定，数字朝上可读。支持多骰同投、修正值、快捷预设与投掷记录。</p>
+      </header>
+
+      <div class="dice-layout">
+        <!-- 骰盘 + 结果 -->
+        <section class="dice-stage" aria-label="骰盘">
+          <div class="dice-tray" id="diceTray">
+            <canvas id="diceCanvas" role="img" aria-label="3D 骰盘：投掷后的骰子会落在这里"></canvas>
+            <div class="dice-hint" id="diceHint" hidden>
+              <span data-icon="dice" style="display:inline-grid"></span>
+              从右侧挑选骰子，然后点击「掷骰」
+            </div>
+          </div>
+
+          <div class="dice-result" aria-live="polite">
+            <div class="dice-total-box">
+              <span class="lbl">总点数</span>
+              <strong id="diceTotal">—</strong>
+            </div>
+            <div class="dice-result-mid">
+              <div class="dice-expr" id="diceExpr">尚未投掷</div>
+              <div class="dice-values" id="diceValues"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 侧栏：骰池 + 记录 -->
+        <aside class="dice-side" aria-label="骰池与记录">
+          <section class="panel dice-panel">
+            <div class="dice-panel-head">
+              <h2>骰池</h2>
+              <span class="dim" id="poolCount">0 / 12 颗</span>
+            </div>
+            <div class="dice-picker" id="dicePicker" role="group" aria-label="添加骰子"></div>
+            <div class="dice-pool" id="dicePool" aria-live="polite"></div>
+
+            <div class="dice-roll-row">
+              <div class="dice-mod">
+                <span class="lbl">修正值</span>
+                <div class="stepper">
+                  <button type="button" data-mod="-1" aria-label="减少修正值">−</button>
+                  <input id="modInput" type="text" value="0" readonly aria-label="修正值">
+                  <button type="button" data-mod="1" aria-label="增加修正值">+</button>
+                </div>
+              </div>
+              <button class="btn btn-primary dice-roll-btn" type="button" id="btnRoll">
+                <span id="rollIcon" data-icon="dice" style="display:inline-grid"></span>
+                <span id="rollLabel">掷骰</span>
+              </button>
+            </div>
+
+            <div class="dice-presets">
+              <span class="dim">快捷：</span>
+              <button class="chip" type="button" data-preset="d20">1D20</button>
+              <button class="chip" type="button" data-preset="2d6">2D6</button>
+              <button class="chip" type="button" data-preset="4d6">4D6</button>
+              <button class="chip" type="button" data-preset="d100">D100</button>
+              <button class="chip" type="button" data-clear-pool>清空骰池</button>
+            </div>
+            <p class="dice-footnote">按 <kbd>空格</kbd> 或 <kbd>Enter</kbd> 掷骰 · 点击骰子可重复添加，最多 12 颗 · 所有设置与记录保存在本地。</p>
+          </section>
+
+          <section class="panel dice-history">
+            <div class="dice-panel-head">
+              <h2>投掷记录</h2>
+              <button class="btn btn-ghost btn-sm" type="button" id="btnClearHistory">清空</button>
+            </div>
+            <ol class="dice-history-list" id="diceHistory"></ol>
+          </section>
+        </aside>
+      </div>
+    </div>
   </main>
+
   <script src="../assets/js/toolbox.js"></script>
+  <script src="dice.js"></script>
+  <script src="roller.js"></script>
 </body>
 </html>

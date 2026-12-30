@@ -1,0 +1,256 @@
+/* ============================================================
+   骰子模拟器 · 页面逻辑（骰池 / 修正值 / 结果 / 记录）
+   ============================================================ */
+(function () {
+  'use strict';
+  const TB = window.TB;
+  const D = window.TBDice;
+  const icon = TB.icon;
+  const esc = TB.escape;
+  const $ = (s, el) => (el || document).querySelector(s);
+
+  const ORDER = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100'];
+  const META = {
+    d4: { label: 'D4', range: '1–4', ink: '#14b8a6' },
+    d6: { label: 'D6', range: '1–6', ink: '#3b82f6' },
+    d8: { label: 'D8', range: '1–8', ink: '#8b5cf6' },
+    d10: { label: 'D10', range: '1–10', ink: '#d97706' },
+    d12: { label: 'D12', range: '1–12', ink: '#d946ef' },
+    d20: { label: 'D20', range: '1–20', ink: '#ef4444' },
+    d100: { label: 'D100', range: '1–100', ink: '#d97706' },
+  };
+  const MAX_DICE = 12;
+  const STORE_KEY = 'tb.dice.v1';
+
+  /* ---------------- 状态 ---------------- */
+  function loadState() {
+    const saved = TB.store.get(STORE_KEY, null);
+    const pool = {};
+    ORDER.forEach((t) => { pool[t] = 0; });
+    let mod = 0, history = [];
+    if (saved) {
+      ORDER.forEach((t) => { pool[t] = Math.max(0, Math.min(MAX_DICE, Number(saved.pool && saved.pool[t]) || 0)); });
+      mod = Math.max(-20, Math.min(20, Number(saved.mod) || 0));
+      history = Array.isArray(saved.history) ? saved.history.slice(0, 20) : [];
+    } else {
+      pool.d20 = 1;
+    }
+    return { pool, mod, history };
+  }
+  const state = loadState();
+  const saveState = () => TB.store.set(STORE_KEY, { pool: state.pool, mod: state.mod, history: state.history.slice(0, 20) });
+  const poolTotal = () => ORDER.reduce((n, t) => n + (state.pool[t] || 0), 0);
+
+  /* ---------------- 引擎 ---------------- */
+  const tray = new D.Tray(document.getElementById('diceCanvas'));
+
+  /* ---------------- 渲染 ---------------- */
+  function renderPicker() {
+    $('#dicePicker').innerHTML = ORDER.map((t) => {
+      const c = state.pool[t] || 0;
+      const m = META[t];
+      return `<button type="button" class="die-pick" data-pick="${t}" style="--ink:${m.ink}" aria-label="添加 ${m.label}（${m.range}），当前 ${c} 颗" title="添加 ${m.label}">
+        <span class="nm">${m.label}</span><span class="rg">${m.range}</span><span class="cnt" ${c ? '' : 'hidden'}>${c}</span>
+      </button>`;
+    }).join('');
+  }
+
+  function renderPool() {
+    const chips = [];
+    ORDER.forEach((t) => {
+      const c = state.pool[t] || 0;
+      if (!c) return;
+      const m = META[t];
+      chips.push(`<span class="pool-chip"><span class="t" style="--ink:${m.ink}">${m.label}</span><span class="x">× ${c}</span><button type="button" data-pool-remove="${t}" aria-label="移除一颗 ${m.label}">${icon('x')}</button></span>`);
+    });
+    $('#dicePool').innerHTML = chips.length ? chips.join('') : '<span class="empty-pool">骰池为空 · 点击上方骰子添加</span>';
+    $('#poolCount').textContent = `${poolTotal()} / ${MAX_DICE} 颗`;
+  }
+
+  function exprText(pool, mod) {
+    const parts = [];
+    ORDER.forEach((t) => {
+      const c = pool[t] || 0;
+      if (c) parts.push(`${c > 1 ? c : ''}${META[t].label}`);
+    });
+    let s = parts.join(' + ') || '—';
+    if (mod) s += mod > 0 ? ` + ${mod}` : ` − ${Math.abs(mod)}`;
+    return s;
+  }
+
+  function renderHistory() {
+    const ol = $('#diceHistory');
+    if (!state.history.length) {
+      ol.innerHTML = '<li class="hist-empty">还没有投掷记录</li>';
+      return;
+    }
+    ol.innerHTML = state.history.map((h) => `
+      <li class="hist-item">
+        <div class="hist-top"><span class="hist-expr">${esc(h.expr)}</span><span class="hist-total">${esc(String(h.total))}</span></div>
+        <div class="hist-vals">${(h.detail || []).map((v) => `<span class="${v.crit || ''}">${esc(META[v.type] ? META[v.type].label : v.type)} ${esc(String(v.value))}</span>`).join('')}</div>
+        <time>${new Date(h.at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</time>
+      </li>`).join('');
+  }
+
+  function renderMod() {
+    $('#modInput').value = state.mod > 0 ? `+${state.mod}` : String(state.mod);
+  }
+
+  function updateHint() {
+    $('#diceHint').hidden = tray.dice.length > 0;
+  }
+
+  function resetResult() {
+    const total = $('#diceTotal');
+    total.textContent = '—';
+    total.className = '';
+    $('#diceExpr').textContent = '尚未投掷';
+    $('#diceValues').innerHTML = '';
+  }
+
+  function setBusy(b) {
+    const btn = $('#btnRoll');
+    btn.disabled = b;
+    $('#rollLabel').textContent = b ? '掷骰中…' : '掷骰';
+    $('#rollIcon').innerHTML = b ? '<span class="spinner"></span>' : icon('dice');
+  }
+
+  /* ---------------- 掷骰 ---------------- */
+  let busy = false;
+  async function doRoll() {
+    if (busy) return;
+    const specs = [];
+    ORDER.forEach((t) => { for (let i = 0; i < (state.pool[t] || 0); i++) specs.push(t); });
+    if (!specs.length) { TB.ui.toast('骰池是空的，先点击骰子添加', 'warning'); return; }
+
+    busy = true;
+    setBusy(true);
+    updateHint();
+    const mod = state.mod;
+    const totalEl = $('#diceTotal');
+    totalEl.textContent = '…';
+    totalEl.className = '';
+    $('#diceValues').innerHTML = '';
+    $('#diceExpr').innerHTML = `<b>${esc(exprText(state.pool, mod))}</b> · 掷骰中…`;
+
+    const results = await tray.roll(specs);
+    busy = false;
+    setBusy(false);
+
+    const values = results.map((r) => r.value);
+    const sum = values.reduce((a, b) => a + b, 0) + mod;
+    const singleD20 = results.length === 1 && results[0].type === 'd20';
+
+    totalEl.textContent = String(sum);
+    totalEl.className = singleD20 && results[0].value === 20 ? 'is-crit' : singleD20 && results[0].value === 1 ? 'is-fail' : '';
+
+    $('#diceExpr').innerHTML = `<b>${esc(exprText(state.pool, mod))}</b> · 共 ${results.length} 颗骰子`;
+    $('#diceValues').innerHTML = results.map((r) => {
+      let cls = r.type === 'd100' ? 'is-d100' : '';
+      if (r.type === 'd20' && r.value === 20) cls += ' is-crit';
+      if (r.type === 'd20' && r.value === 1) cls += ' is-fail';
+      return `<span class="val-chip ${cls}" data-type="${r.type}"><i>${META[r.type].label}</i><b>${r.value}</b></span>`;
+    }).join('');
+
+    // 记录
+    state.history.unshift({
+      expr: exprText(state.pool, mod),
+      total: sum,
+      mod,
+      detail: results.map((r) => ({
+        type: r.type,
+        value: r.value,
+        crit: r.type === 'd20' ? (r.value === 20 ? 'crit' : r.value === 1 ? 'fail' : '') : '',
+      })),
+      at: Date.now(),
+    });
+    state.history = state.history.slice(0, 20);
+    saveState();
+    renderHistory();
+    if (singleD20 && results[0].value === 20) TB.ui.toast('D20 掷出 20，大成功！', 'success');
+    if (singleD20 && results[0].value === 1) TB.ui.toast('D20 掷出 1，大失败…', 'warning');
+  }
+
+  /* ---------------- 交互 ---------------- */
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    const pick = t.closest('[data-pick]');
+    if (pick) {
+      const type = pick.dataset.pick;
+      if (poolTotal() >= MAX_DICE) { TB.ui.toast(`最多同时投掷 ${MAX_DICE} 颗骰子`, 'warning'); return; }
+      state.pool[type] = (state.pool[type] || 0) + 1;
+      saveState();
+      renderPicker();
+      renderPool();
+      return;
+    }
+    const rm = t.closest('[data-pool-remove]');
+    if (rm) {
+      const type = rm.dataset.poolRemove;
+      state.pool[type] = Math.max(0, (state.pool[type] || 0) - 1);
+      saveState();
+      renderPicker();
+      renderPool();
+      return;
+    }
+    const modBtn = t.closest('[data-mod]');
+    if (modBtn) {
+      state.mod = Math.max(-20, Math.min(20, state.mod + Number(modBtn.dataset.mod)));
+      saveState();
+      renderMod();
+      return;
+    }
+    if (t.closest('#btnRoll')) { doRoll(); return; }
+    const preset = t.closest('[data-preset]');
+    if (preset) {
+      ORDER.forEach((k) => { state.pool[k] = 0; });
+      const p = preset.dataset.preset;
+      if (p === 'd20') state.pool.d20 = 1;
+      else if (p === '2d6') state.pool.d6 = 2;
+      else if (p === '4d6') state.pool.d6 = 4;
+      else if (p === 'd100') state.pool.d100 = 1;
+      else if (state.pool[p] !== undefined) state.pool[p] = 1;
+      saveState(); renderPicker(); renderPool();
+      doRoll();
+      return;
+    }
+    if (t.closest('[data-clear-pool]')) {
+      ORDER.forEach((k) => { state.pool[k] = 0; });
+      saveState(); renderPicker(); renderPool();
+      tray.clear(); resetResult(); updateHint();
+      return;
+    }
+    if (t.closest('#btnClearHistory')) {
+      if (!state.history.length) return;
+      state.history = [];
+      saveState();
+      renderHistory();
+      TB.ui.toast('已清空投掷记录', 'info');
+      return;
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== ' ' && e.key !== 'Enter') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const el = e.target;
+    const tag = el && el.tagName ? el.tagName : '';
+    if (/INPUT|TEXTAREA|SELECT|BUTTON|A/.test(tag) || (el && el.isContentEditable)) return;
+    if (document.querySelector('.overlay')) return;
+    e.preventDefault();
+    doRoll();
+  });
+
+  /* ---------------- 启动 ---------------- */
+  renderPicker();
+  renderPool();
+  renderMod();
+  renderHistory();
+  updateHint();
+  resetResult();
+
+  // 首次访问（无记录）自动演示一次投掷
+  if (!state.history.length && poolTotal() > 0) {
+    setTimeout(() => { if (!busy) doRoll(); }, 420);
+  }
+})();
