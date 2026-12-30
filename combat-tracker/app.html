@@ -1411,7 +1411,7 @@
         }
     </style>
     <link rel="stylesheet" href="styles.css">
-<style>.is-embed .back-link{display:none !important}</style>
+<style>.is-embed .back-link{display:none !important}.is-embed .page-header{display:none !important}</style>
     <script>if(location.search.indexOf('embed=1')>=0)document.documentElement.classList.add('is-embed');</script>
 </head>
 <body class="combat-tracker-page">
@@ -2963,6 +2963,13 @@
                 setTimeout(() => notification.remove(), 300);
             }, 3000);
         }
+
+        // 接收外层工作区（遭遇构筑）的直接推送，file:// 跨源时也能用
+        window.addEventListener('message', function (event) {
+            const data = event.data;
+            if (!data || data.type !== 'tb-import-encounter' || !data.encounter) return;
+            importEncounterFromDMAssistant(data.encounter);
+        });
 
         checkForDMAssistantTransfer();
         trackToolUsage('combat-tracker', '战斗追踪器');

@@ -213,6 +213,8 @@
     $('#statMult').textContent = `×${ev.mult % 1 ? ev.mult.toFixed(1) : ev.mult}`;
     $('#statAdjusted').textContent = fmt(ev.adjusted);
     $('#statPer').textContent = ev.players > 0 ? fmt(ev.xpPerPlayer) : '—';
+    const tabBadge = document.getElementById('buildCount');
+    if (tabBadge) { tabBadge.textContent = String(ev.count); tabBadge.hidden = !ev.count; }
 
     const dv = $('#diffValue');
     dv.textContent = (ev.difficulty === 'na' || ev.difficulty === 'none') ? '—' : ev.difficultyLabel;
@@ -366,7 +368,7 @@
     TB.ui.toast(`已载入：${s.name}`, 'success');
   }
 
-  function startFight() {
+  async function startFight() {
     const list = state.monsters.filter((e) => BY_ID.has(e.id) && e.count > 0);
     if (!list.length) { TB.ui.toast('遭遇还是空的，先加点怪物再开战', 'warning'); return; }
     const combatants = [];
@@ -388,17 +390,33 @@
       }
     }
     const ev = evaluate();
-    const transfer = {
-      timestamp: Date.now(),
-      source: 'encounter-builder',
-      encounter: {
-        name: defaultEncounterName(),
-        difficulty: ev.difficulty,
-        options: { autoInitiative: true, append: $('#appendChk').checked },
-        combatants,
-        players: [],
-      },
-    };
+    const name = defaultEncounterName();
+    const append = $('#appendChk').checked;
+    const encounter = { name, difficulty: ev.difficulty, options: { autoInitiative: true, append }, combatants, players: [] };
+    const unified = window.CTUnified;
+
+    /* 融合工作区：直接交给 iframe 里的战斗追踪器，不刷新、不跳转 */
+    if (unified) {
+      const existing = unified.trackerCount();
+      if (!append && existing > 0) {
+        const ok = await TB.ui.confirm(`战斗追踪里已有 ${existing} 个单位，这次遭遇会替换掉它们。`, { title: '替换当前战斗', okText: '替换并开战', danger: true });
+        if (!ok) return;
+      }
+      if (unified.importIntoFrame(encounter)) {
+        unified.showTab('track');
+        TB.ui.toast(`已把 ${combatants.length} 只怪物送入战斗追踪`, 'success', 1800);
+        return;
+      }
+      /* iframe 还没就绪（极端情况）：写 localStorage 并让 iframe 重载读取 */
+      try { localStorage.setItem('dmToCombatTransfer', JSON.stringify({ timestamp: Date.now(), source: 'encounter-builder', encounter })); } catch (err) { /* ignore */ }
+      unified.reloadFrame();
+      unified.showTab('track');
+      TB.ui.toast(`已把 ${combatants.length} 只怪物送入战斗追踪`, 'success', 1800);
+      return;
+    }
+
+    /* 独立页模式（兼容旧入口）：写入 localStorage 后跳到追踪器 */
+    const transfer = { timestamp: Date.now(), source: 'encounter-builder', encounter };
     try { localStorage.setItem('dmToCombatTransfer', JSON.stringify(transfer)); } catch (err) { /* ignore */ }
     TB.ui.toast(`已把 ${combatants.length} 只怪物送入战斗追踪器`, 'success', 1400);
     location.href = 'index.html';
