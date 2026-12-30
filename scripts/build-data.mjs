@@ -357,7 +357,7 @@ const monsters = mmMonsters.map((m, i) => ({
 const mctx = { console };
 vm.createContext(mctx);
 for (const f of ['monsters_data.js', 'monsters_data_extended.js']) {
-  const fp = path.join(root, 'combat-tracker', f);
+  const fp = path.join(legacyDir, f);
   if (fs.existsSync(fp)) vm.runInContext(fs.readFileSync(fp, 'utf8'), mctx);
 }
 const legacySets = vm.runInContext('({ a: typeof MONSTERS_DATA !== "undefined" ? MONSTERS_DATA : null, b: typeof MONSTERS_DATA_EXTENDED !== "undefined" ? MONSTERS_DATA_EXTENDED : null })', mctx);
@@ -390,6 +390,85 @@ for (const setRoot of [legacySets.a, legacySets.b]) {
 }
 monsters.sort((a, b) => CR_NUM(a.cr) - CR_NUM(b.cr) || a.name.localeCompare(b.name, 'zh-CN'));
 
+// ---------- 怪物详情（旧版带动作 / 特性 / 技能等）+ 旧 id → 统一 id ----------
+const byName = new Map(monsters.map((m) => [m.name, m]));
+const byNameEn = new Map(monsters.filter((m) => m.nameEn).map((m) => [m.nameEn.toLowerCase(), m]));
+const legacyIdToMonsterId = new Map();
+const legacySeen = new Set();
+for (const setRoot of [legacySets.a, legacySets.b]) {
+  if (!setRoot) continue;
+  for (const key of Object.keys(setRoot)) {
+    const set = setRoot[key];
+    if (!set || !set.monsters || typeof set.monsters !== 'object') continue;
+    for (const mk of Object.keys(set.monsters)) {
+      if (legacySeen.has(mk)) continue;
+      legacySeen.add(mk);
+      const raw = set.monsters[mk];
+      if (!raw || !raw.name) continue;
+      const pm = String(raw.name).match(/^(.+?)\s*[（(]([^）)]+)[）)]\s*$/);
+      const cn = (pm ? pm[1] : String(raw.name)).trim();
+      const en = pm ? pm[2].trim() : '';
+      const target = byName.get(cn) || (en ? byNameEn.get(en.toLowerCase()) : null);
+      if (!target) continue;
+      legacyIdToMonsterId.set(mk, target.id);
+      if (!target.detail) {
+        const detail = {};
+        if (raw.source) detail.source = raw.source;
+        if (raw.notes) detail.notes = raw.notes;
+        if (raw.speed) detail.speed = raw.speed;
+        if (raw.senses) detail.senses = raw.senses;
+        if (raw.languages) detail.languages = raw.languages;
+        if (raw.skills && Object.keys(raw.skills).length) detail.skills = raw.skills;
+        if (raw.savingThrows && Object.keys(raw.savingThrows).length) detail.savingThrows = raw.savingThrows;
+        if (raw.damageImmunities) detail.damageImmunities = raw.damageImmunities;
+        if (raw.conditionImmunities) detail.conditionImmunities = raw.conditionImmunities;
+        if (Array.isArray(raw.traits) && raw.traits.length) detail.traits = raw.traits.filter((t) => t && t.name);
+        if (Array.isArray(raw.actions) && raw.actions.length) detail.actions = raw.actions.filter((a) => a && a.name);
+        if (Object.keys(detail).length) target.detail = detail;
+      }
+    }
+  }
+}
+
+// ---------- 预设遭遇（旧版“预设战斗”：凡达林 / 通用 / 扩展） ----------
+const LEGACY_PRESETS = vm.runInContext('typeof PRESET_ENCOUNTERS !== "undefined" ? PRESET_ENCOUNTERS : null', mctx);
+const LEGACY_EXT_ENCOUNTERS = legacySets.b && legacySets.b.encounters ? legacySets.b.encounters : null;
+const mapPresetMonsters = (arr) => (Array.isArray(arr) ? arr : [])
+  .map((x) => ({ monsterId: legacyIdToMonsterId.get(x && (x.id != null ? x.id : x.monster)), count: Math.max(1, Number(x && x.count) || 1) }))
+  .filter((x) => x.monsterId);
+const presets = [];
+if (LEGACY_PRESETS) {
+  for (const cid of Object.keys(LEGACY_PRESETS)) {
+    const c = LEGACY_PRESETS[cid];
+    const chapters = Object.keys(c.chapters || {}).map((chid) => {
+      const ch = c.chapters[chid];
+      const encounters = Object.keys(ch.encounters || {}).map((eid) => {
+        const e = ch.encounters[eid];
+        return {
+          id: eid, name: e.name || '未命名遭遇', description: e.description || '',
+          difficulty: e.difficulty || '', tactics: e.tactics || '',
+          monsters: mapPresetMonsters(e.monsters),
+        };
+      }).filter((e) => e.monsters.length);
+      return { id: chid, name: ch.name || '', description: ch.description || '', encounters };
+    }).filter((ch) => ch.encounters.length);
+    if (chapters.length) presets.push({ id: cid, name: c.name || cid, description: c.description || '', chapters });
+  }
+}
+if (LEGACY_EXT_ENCOUNTERS && Array.isArray(LEGACY_EXT_ENCOUNTERS.encounters)) {
+  const encounters = LEGACY_EXT_ENCOUNTERS.encounters.map((e, i) => ({
+    id: 'ext-' + i, name: e.name || '未命名遭遇', description: e.description || '',
+    difficulty: e.difficulty || '', tactics: e.tactics || '',
+    monsters: mapPresetMonsters(e.enemies),
+  })).filter((e) => e.monsters.length);
+  if (encounters.length) {
+    presets.push({
+      id: 'extended', name: LEGACY_EXT_ENCOUNTERS.name || '扩展遭遇', description: LEGACY_EXT_ENCOUNTERS.description || '',
+      chapters: [{ id: 'extended', name: LEGACY_EXT_ENCOUNTERS.name || '扩展遭遇', description: LEGACY_EXT_ENCOUNTERS.description || '', encounters }],
+    });
+  }
+}
+
 // ---------- 输出 ----------
 console.log('构建数据层:');
 writeData('spells', spells);
@@ -420,6 +499,8 @@ const abilities = [
 writeData('progression', { ...progression, skills, alignments, abilities });
 writeData('languages', languages);
 writeData('monsters', monsters);
+writeData('encounters', presets);
+const monsterDetails = monsters.filter((m) => m.detail).length;
 
 const stats = {
   generatedAt: new Date().toISOString(),
@@ -427,6 +508,7 @@ const stats = {
   subclasses: classes.reduce((n, c) => n + c.subclasses.length, 0),
   feats: feats.length, backgrounds: backgrounds.length,
   armor: armor.length, weapons: weapons.length, monsters: monsters.length,
+  monsterDetails, presetCampaigns: presets.length,
 };
 fs.writeFileSync(path.join(outDir, 'stats.json'), JSON.stringify(stats, null, 2));
 console.log('统计:', JSON.stringify(stats));

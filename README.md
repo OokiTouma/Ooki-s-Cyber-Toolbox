@@ -17,8 +17,11 @@
 | 资料库 | `compendium/` | 法术 · 种族 · 职业与子职业 · 专长 · 背景 · 装备，统一列表 + 详情、搜索与多维筛选 |
 | 角色卡生成器 | `character/` | **左侧可点击角色卡 + 右侧编辑面板**（点卡片区域 → 右侧改对应章节）；自动草稿、多存档、JSON 导入导出、打印 / 导出 PDF |
 | 骰子模拟器 | `dice-simulator/` | 俯视 3D 骰盘：D4 / D6 / D8 / D10 / D12 / D20 / D100 从上方落下，翻滚 + 多次弹跳后平放落定，结果面朝上可读；修正值、快捷预设、投掷记录（自研 Canvas 3D 引擎，零依赖） |
-| 战斗追踪器 | `combat-tracker/` | **融合工作区**，同一页两个页签：**战斗追踪**（先攻、回合、HP、状态，沿用旧版追踪器）与**遭遇构筑**（复刻 Kobold+ Fight Club：451 只怪物、队伍预算、数量倍率、调整后 XP、难度条、2014 / 2024 规则）。在遭遇构筑里点「开始战斗」，怪物带着先攻直接进入「战斗追踪」页签（追加或替换），不跳转、不刷新 |
-| 城主辅助 | `dm-assistant/` | 剧本推进、朗读、NPC、规则速查、笔记与计时器 |
+| 战斗追踪器 | `combat-tracker/` | **三合一战斗工作区**（新设计语言，暗 / 亮主题）：
+· **战斗追踪**：新版追踪器——先攻、回合、HP、状态、怪物数据库（451 只）、预设遭遇（29 场）、**自动存档**；
+· **遭遇构筑**：复刻 Kobold+ Fight Club（2014 / 2024 规则、队伍预算、数量倍率、难度条）；
+· **城主辅助**：原 `dm-assistant` 应用（剧本推进、朗读、速查、计时器）以新设计语言嵌入为第三个页签。页签间不刷新，遭遇/推送直接写入追踪器 |
+| 城主辅助 | `combat-tracker/index.html#dm` | 工作区的「城主辅助」页签；旧地址 `dm-assistant/` 自动跳转。剧本推进、朗读、NPC、规则速查、笔记与计时器 |
 
 全局快捷键：`Ctrl / ⌘ + K` 唤起命令面板，可搜索工具、法术、种族、职业、子职业、专长、背景与装备；资料库内按 `/` 聚焦列表搜索。
 
@@ -52,16 +55,16 @@
 │  ├─ index.html · dice.css   页面与样式
 │  ├─ dice.js                 3D 骰子引擎：凸包几何、面标注、落定定向、Canvas 渲染
 │  └─ roller.js               骰池 / 修正值 / 结果 / 投掷记录
-├─ combat-tracker/            战斗追踪器（融合工作区：战斗追踪 + 遭遇构筑）
-│  ├─ index.html              工作区页：页签栏 + 追踪器 iframe + 遭遇构筑面板
-│  ├─ unified.css · unified.js  页签切换、iframe 联动（直接调用 / postMessage / 重载）
-│  ├─ app.html · app.js …     旧版战斗追踪器本体（嵌入模式隐藏自带页头；支持追加 / 替换与消息推送）
-│  ├─ encounter.css · encounter.js  遭遇构筑的面板样式与逻辑
-│  ├─ encounter.html          旧地址跳转桩 → index.html#encounter
-│  └─ monsters_data*.js       旧版自带怪物数据（构建时并入 data/monsters.js）
-├─ dm-assistant/
-│  ├─ index.html              壳包装页（导航 + iframe）
-│  └─ app.html …              旧版城主辅助本体
+├─ combat-tracker/            战斗工作区（页签：战斗追踪 / 遭遇构筑 / 城主辅助）
+│  ├─ index.html              工作区页：顶栏页签 + 三个视图（追踪面板 / 构筑面板 / 城主辅助 iframe）
+│  ├─ tracker.css · tracker.js   新版战斗追踪器：卡片列表、HP/状态弹窗、怪物数据库、预设遭遇、自动存档
+│  ├─ encounter.css · encounter.js  遭遇构筑面板（复刻 Kobold+ Fight Club）
+│  ├─ unified.css · unified.js   页签切换、侧栏高亮、主题同步、跨页签导入
+│  └─ encounter.html          旧地址跳转桩 → index.html#encounter
+├─ dm-assistant/              城主辅助（工作区「城主辅助」页签的 iframe 源）
+│  ├─ index.html              旧地址跳转桩 → ../combat-tracker/index.html#dm
+│  ├─ theme.css               新设计语言覆盖层（旧变量 → 令牌、扁平化卡片/按钮/弹窗、明暗主题、嵌入三栏断点）
+│  └─ app.html · app.js …     城主辅助本体（剧本 / 朗读 / 速查 / 计时器；已去掉外部字体）
 ├─ spell-search/              旧「法术速查」→ 跳转到 资料库 · 法术
 ├─ dnd-character-creator*/    旧两版角色卡 → 跳转到 角色卡生成器
 ├─ scripts/
@@ -150,11 +153,19 @@
 - **2014 规则（DMG）**：每名角色按等级取「简单 / 中等 / 困难 / 致命」XP 阈值，按队伍全员求和 = 预算；怪物原始 XP 总和 × 数量倍率 = 调整后 XP。倍率按怪物总数取 `1 / 1.5 / 2 / 2.5 / 3 / 4`（3 只以下按只数，4–6 只 ×2，7–10 只 ×2.5，11–14 只 ×3，15+ 只 ×4），队伍 <3 人倍率上移一档、>5 人下移一档（`×0.5`–`×5`）。调整后 XP 落在哪个阈值区间就判定为 微不足道 / 简单 / 中等 / 困难 / 致命。
 - **2024 规则（新版 DMG）**：没有数量倍率，直接用怪物 XP 总和与「低 / 中 / 高」预算比较；低于低 → 微不足道，低于中 → 低，低于高 → 中，低于高×1.5 → 高，再高即致命。
 - 支持多个等级组（如 3 个 5 级 + 1 个 3 级），预算按各组「人数 × 该等级阈值」累加；`每人 XP` 始终用原始 XP 除以总人数（奖励经验不看调整后 XP）。
-- **融合工作区（`combat-tracker/index.html`）**：战斗追踪器页顶有「战斗追踪 / 遭遇构筑」两个页签，同一页内切换，互不刷新。
-  - 遭遇构筑面板：左侧 451 只怪物的可搜索 / 可按类型和 CR 筛选的列表；右侧队伍设置、遭遇列表（计数步进）、难度条（分段色带 + 当前落点指针 + 各档阈值 + 距下一档还差多少 XP）、原始 / 调整后 / 每人 XP 统计；支持保存 / 载入遭遇（localStorage，最多 20 条）、2014 / 2024 规则切换，页签角标实时显示遭遇中的怪物数。
-  - 「开始战斗」：给每只怪物掷先攻（d20 + 敏捷调整值）后**直接注入 iframe 里的追踪器**并自动切到「战斗追踪」页签（不跳转、不刷新，当前战斗保留在内存中）。同源时直接调用追踪器的导入函数；`file://` 等跨源场景退到 `postMessage`；极端情况下写 `dmToCombatTransfer` 并重载 iframe。勾选「追加到当前战斗」保留已有单位，否则替换（已有单位时会先弹确认）。
-  - 城主辅助（dm-assistant）和旧版 `dmToCombatTransfer` 推送依旧有效：打开工作区时追踪器 iframe 会自动读取并导入。
-  - 旧地址 `/combat-tracker/encounter.html` 自动跳转到 `/combat-tracker/index.html#encounter`（深链直接打开遭遇构筑页签）。
+- **战斗工作区（`combat-tracker/index.html`）**：页顶三个页签——「战斗追踪」「遭遇构筑」「城主辅助」，同一页内切换，互不刷新；三个页签共用同一套设计令牌与明暗主题。深链：`#encounter` → 遭遇构筑，`#dm` → 城主辅助；侧栏与标题随页签联动（城主辅助页签高亮侧栏「城主辅助」）。
+- **遭遇构筑面板**：左侧 451 只怪物的可搜索 / 可按类型和 CR 筛选的列表；右侧队伍设置、遭遇列表（计数步进）、难度条（分段色带 + 当前落点指针 + 各档阈值 + 距下一档还差多少 XP）、原始 / 调整后 / 每人 XP 统计；支持保存 / 载入遭遇（localStorage，最多 20 条）、2014 / 2024 规则切换，页签角标实时显示遭遇中的怪物数。
+- 「开始战斗」：给每只怪物掷先攻（d20 + 敏捷调整值）后直接写入同页的新版追踪器，并自动切到「战斗追踪」页签；勾选「追加到当前战斗」保留已有单位，否则替换（已有单位时先弹确认）。
+- **新版战斗追踪器（`tracker.js` + `tracker.css`）**：
+  - 先攻卡片：可编辑先攻（−/+、输入框、↑↓ 微调，编辑后自动重排并保持当前回合单位）；玩家 / 敌人 / NPC 徽标；攻击摘要（来自怪物详情）；状态标签（点击移除）；AC 与 HP 条（≤25% 红 / ≤50% 琥珀 / 其余绿，0 显示倒地）；伤害 / 治疗 / 状态 / 移除操作。
+  - 轮次条：第 N 轮、当前回合 x / 总数、上一回合 / 下一回合（空格）/ 重置轮次；清空全部（确认）；按先攻排序。
+  - 手动添加单位表单（名称 / 类型 / 先攻 / HP / 最大 HP / AC）。
+  - **怪物数据库**：直接读取统一数据层 `data/monsters.js`（451 只，含中文 / 英文名、体型、类型、AC、HP、CR、先攻调整值；39 只带旧版动作与特性详情），支持搜索、类型、CR 区间筛选，点一下立即加入并掷先攻，命名自动编号（地精 → 地精 2 → 地精 3）。
+  - **预设遭遇**：`data/encounters.js`（凡达林 15 场 + 通用 10 场 + 扩展 4 场），按战役 / 章节分组，一键加入整场敌人并掷先攻。
+  - **自动存档**：每次改动（约 160ms 防抖）及 `beforeunload` / 页面隐藏时写入 `localStorage` 的 `tb.combat.v1`（单位、轮次、当前回合、id 计数），刷新 / 下次打开自动恢复，工具栏实时显示「已自动保存 HH:MM:SS」。
+  - 兼容 `dmToCombatTransfer` 推送（城主辅助 / 旧链接）：打开工作区时自动读取并导入（玩家先攻为 0 时提示手动填写）。
+- **城主辅助页签**：工作区第三个页签以 iframe 按需加载 `dm-assistant/app.html?embed=1`（`loading="lazy"`）；`dm-assistant/theme.css` 把旧版霓虹配色整体映射到站点令牌（去扫描线 / 去外部字体 / 扁平卡片 / 新版按钮与输入框 / 药丸页签 / 统一弹窗与密码门 / 明暗主题），父页面切换主题会实时同步给 iframe。嵌入模式下隐藏其自带页头，并放宽三栏断点以适配工作区宽度。
+- 旧地址：`/combat-tracker/encounter.html` → `/combat-tracker/index.html#encounter`；`/dm-assistant/` → `/combat-tracker/index.html#dm`。
 - 怪物数据来自 5echm《怪物图鉴》中文译本（`scripts/import-5echm-monsters.mjs` 解析 424 条，含名称、中英文名、体型、类型、阵营、AC、HP、CR、XP、六维与先攻调整值），再加上战斗追踪器原有的凡达林 / 龙类等扩展怪物，统一存入 `data/monsters.js`。
 
 ---
@@ -186,7 +197,8 @@ node scripts/build-data.mjs
 | 专长 | 72 | 旧版 `data.js` |
 | 背景 | 39 | 旧版 `data.js` |
 | 武器 / 护甲 | 70 / 13 | 旧版 `weapons.js`、`data.js` |
-| 怪物 | 451（怪物图鉴 424 + 战斗追踪器扩展 27） | 5echm《怪物图鉴》解析 + `combat-tracker/monsters_data*.js` |
+| 怪物 | 451（怪物图鉴 424 + 旧扩展 27；其中 39 只带动作/特性详情） | 5echm《怪物图鉴》解析 + `scripts/legacy-data/monsters_data*.js` |
+| 预设遭遇 | 3 个战役 / 29 场（凡达林 15 + 通用 10 + 扩展 4） | 旧版 `PRESET_ENCOUNTERS` 与扩展遭遇迁入 `data/encounters.js` |
 | 规则表 | 熟练加值、经验、法术位、技能、阵营、属性 | 5E 规则整理 |
 
 字段定义见 [`data/README.md`](data/README.md)。扩展新资料类型时：在 `build-data.mjs` 中生成对应的 `data/<type>.js` → 在 `assets/js/data.js` 注册索引与搜索 → 在 `compendium/compendium.js` 的 `TYPES` 中新增一个配置对象（筛选 / 列表 / 卡片 / 详情），并在 `TB.NAV` 增加导航项即可。
@@ -221,9 +233,9 @@ node scripts/cdp.mjs "http://127.0.0.1:8765/combat-tracker/index.html" --wait 12
 | `/spell-search/` | 跳转至 `/compendium/#/spells`（资料库 · 法术） |
 | `/dnd-character-creator/`、`/dnd-character-creator-v2/` | 跳转至 `/character/`（新版角色卡生成器） |
 | `/dice-simulator/` | 地址不变，已重写为新版 3D 骰子模拟器（旧 2D 版见 git 历史） |
-| `/combat-tracker/` | 地址不变，现为融合工作区（页签：战斗追踪 / 遭遇构筑）；战斗追踪器本体仍位于同目录 `app.html` |
+| `/combat-tracker/` | 地址不变，现为战斗工作区（页签：战斗追踪 / 遭遇构筑 / 城主辅助）；旧版 `app.html` 追踪器已由新版 `tracker.js` 取代并移除 |
 | `/combat-tracker/encounter.html` | 跳转至 `/combat-tracker/index.html#encounter`（遭遇构筑页签） |
-| `/dm-assistant/` | 地址不变，外层为导航壳，工具本体位于同目录 `app.html` |
+| `/dm-assistant/` | 跳转至 `/combat-tracker/index.html#dm`（城主辅助页签）；`dm-assistant/app.html` 作为页签 iframe 源保留 |
 
 旧版实现（约 1.2MB 的重复角色卡代码与 6 条示例数据的法术页）已移除，历史版本可在 git 历史中找回。
 

@@ -1,7 +1,7 @@
 // 通过 Chrome DevTools Protocol 驱动无头 Edge：
 //   node scripts/cdp.mjs <url> [--wait ms] [--eval "js 表达式"] [--eval2 "\"导航后再求值\""] [--wait2 ms] [--shot 输出名] [--full] [--media print] [--width 1440] [--height 900]
 // 输出：JS 求值结果、控制台错误、截图路径
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -124,5 +124,9 @@ async function main() {
   try { await send('Browser.close'); } catch { /* ignore */ }
 }
 main().catch((e) => { console.error('CDP FAIL', e.message); process.exitCode = 1; }).finally(() => {
-  setTimeout(() => { try { edge.kill(); } catch { /* ignore */ } }, 500);
+  setTimeout(() => {
+    try { edge.kill(); } catch { /* ignore */ }
+    // 杀掉整棵进程树，避免无头 Edge 的子进程泄漏
+    try { spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { /* ignore */ }
+  }, 500);
 });

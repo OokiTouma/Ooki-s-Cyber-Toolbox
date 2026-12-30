@@ -164,14 +164,45 @@
   hp: number | null;     // 平均生命值
   cr: string;            // '0' / '1/8' / '1/4' / '1/2' / '1' … '30'
   xp: number;            // 对应 XP（原文缺失时按 DMG 的 CR→XP 表补齐）
-  init: number;          // 先攻调整值（敏捷调整值），遭遇构筑推送时用来掷先攻
+  init: number;          // 先攻调整值（敏捷调整值），遭遇构筑 / 追踪器掷先攻时使用
   abilities: { str?: number; dex?: number; con?: number; int?: number; wis?: number; cha?: number } | null;
-  source: string;        // '怪物图鉴' | '扩展'（战斗追踪器原有的凡达林 / 龙类等）
+  source: string;        // '怪物图鉴' | '扩展'（旧版数据里的凡达林 / 龙类等）
+  detail?: {             // 旧版扩展怪物的富数据（39 只，其它怪物没有此字段）
+    source?: string; notes?: string; speed?: string; senses?: string; languages?: string;
+    skills?: Record<string, number>; savingThrows?: Record<string, number>;
+    damageImmunities?: string; conditionImmunities?: string;
+    traits?: { name: string; description?: string }[];
+    actions?: { name: string; type?: string; attack?: string; reach?: string;
+                target?: string; hit?: string; damage?: string; description?: string }[];
+  };
 }
 ```
 
+> 追踪器「怪物数据库」直接用这份数据（`TB_DATA.monsters`）：有 `detail.actions` 的怪会显示攻击摘要。
+
 > 怪物主要来源于 5echm《怪物图鉴》中文译本解析（424 条），其余由 `combat-tracker/monsters_data*.js` 合并而来（27 条）。
 > 遭遇难度计算不使用本文件，而是消费 `assets/js/encounter-rules.js`；页面通过 `window.TB_DATA.monsters` 与 `TB.data.monsters` 访问。
+
+## encounters —— 预设遭遇（由旧版「预设战斗」迁入）
+
+```ts
+{
+  id: string;            // 'phandelver' | 'generic' | 'extended'
+  name: string;          // '凡达林的地精矿坑'
+  description: string;
+  chapters: {
+    id: string; name: string; description: string;
+    encounters: {
+      id: string; name: string; description: string;
+      difficulty: '' | 'easy' | 'medium' | 'hard' | 'deadly';
+      tactics: string;
+      monsters: { monsterId: string; count: number }[];   // monsterId 指向 monsters[].id
+    }[];
+  }[];
+}
+```
+
+> 构建时把旧版 `PRESET_ENCOUNTERS`（凡达林 / 通用）与 `MONSTERS_DATA_EXTENDED.encounters`（扩展）里的旧怪物 id 统一映射为 `data/monsters.js` 的 id，映射不到的条目会被丢弃（当前 0 条丢失）。
 
 ---
 

@@ -81,6 +81,7 @@
     feats: list.feats,
     backgrounds: list.backgrounds,
     monsters: D.monsters || [],
+    encounters: D.encounters || [],
     equipment,
     progression: D.progression || {},
     languages: D.languages || [],

@@ -1,18 +1,26 @@
 /* ============================================================
-   战斗工作区：页签切换（战斗追踪 / 遭遇构筑）与 iframe 联动
-   - 页签：hash #encounter 打开「遭遇构筑」，否则「战斗追踪」
-   - 遭遇构筑的「开始战斗」通过 window.CTUnified 直接把遭遇送进 iframe 里的追踪器
+   战斗工作区：页签切换（战斗追踪 / 遭遇构筑 / 城主辅助）
+   - hash：#encounter → 遭遇构筑，#dm → 城主辅助，其他 → 战斗追踪
+   - 暴露 window.CTUnified 给遭遇构筑的「开始战斗」调用，直接写入新版追踪器
    ============================================================ */
 (function () {
   'use strict';
 
   const $ = (s, el) => (el || document).querySelector(s);
-  const TABS = { track: ['tabTrack', 'viewTrack'], build: ['tabBuild', 'viewBuild'] };
+  const TABS = {
+    track: ['tabTrack', 'viewTrack'],
+    build: ['tabBuild', 'viewBuild'],
+    dm: ['tabDm', 'viewDm'],
+  };
+  const ORDER = ['track', 'build', 'dm'];
+  const HASH = { track: '', build: '#encounter', dm: '#dm' };
+  /* 侧栏高亮 & 页面标题：战斗追踪 / 遭遇构筑 都归属「战斗追踪器」，城主辅助 归属「城主辅助」 */
+  const NAV = { track: 'combat', build: 'combat', dm: 'dm' };
+  const TITLES = { track: '战斗追踪器', build: '遭遇构筑 · 战斗追踪器', dm: '城主辅助 · 战斗追踪器' };
   let current = null;
 
   function setHash(name) {
-    const hash = name === 'build' ? '#encounter' : '';
-    try { history.replaceState(null, '', location.pathname + location.search + hash); } catch (err) { /* file:// 下忽略 */ }
+    try { history.replaceState(null, '', location.pathname + location.search + HASH[name]); } catch (err) { /* file:// 忽略 */ }
   }
 
   function showTab(name, opts) {
@@ -29,49 +37,39 @@
       if (view) view.hidden = !on;
     }
     if (!opts || !opts.silent) setHash(name);
-    if (name === 'build') { const v = $('#viewBuild'); if (v) v.scrollTop = 0; }
+    document.body.dataset.page = NAV[name];
+    if (window.TB && window.TB.shell && typeof window.TB.shell.setActive === 'function') window.TB.shell.setActive(NAV[name]);
+    document.title = `${TITLES[name]} | 阿正的赛博工具箱`;
+    if (name === 'dm') syncDmTheme();
+    if (name === 'track' || name === 'build') {
+      const v = $('#' + TABS[name][1]);
+      if (v) v.scrollTop = 0;
+    }
     document.dispatchEvent(new CustomEvent('ct-tab-change', { detail: { tab: name } }));
   }
 
-  function frame() { return $('#ctFrame'); }
-
-  /** 当前追踪器里已有的单位数；iframe 未就绪或跨源时为 -1 */
-  function trackerCount() {
-    const f = frame();
-    if (!f) return -1;
-    try {
-      const d = f.contentDocument;
-      if (!d || d.readyState !== 'complete') return -1;
-      return d.querySelectorAll('.combatant-card').length;
-    } catch (err) { return -1; }
-  }
-
-  /** 直接把遭遇交给追踪器：同源走函数调用，跨源退到 postMessage；失败返回 false */
-  function importIntoFrame(encounter) {
-    const f = frame();
-    if (!f) return false;
-    try {
-      const w = f.contentWindow;
-      const d = f.contentDocument;
-      if (w && d && typeof w.importEncounterFromDMAssistant === 'function') {
-        w.importEncounterFromDMAssistant(encounter);
-        return true;
-      }
-    } catch (err) { /* 跨源（file://）：改用 postMessage */ }
-    try {
-      if (f.contentWindow) {
-        f.contentWindow.postMessage({ type: 'tb-import-encounter', encounter }, '*');
-        return true;
-      }
-    } catch (err) { /* ignore */ }
-    return false;
-  }
-
-  /** 让 iframe 重新加载，追踪器启动时会读取 localStorage 里的 dmToCombatTransfer */
-  function reloadFrame() {
-    const f = frame();
+  /* 主题同步：父页面切换明暗时，把 data-theme 传给城主辅助 iframe */
+  function syncDmTheme() {
+    const f = $('#dmFrame');
     if (!f) return;
-    f.src = 'app.html?embed=1&r=' + Date.now();
+    try {
+      const d = f.contentDocument;
+      if (d && d.documentElement) d.documentElement.dataset.theme = (window.TB && window.TB.theme) ? window.TB.theme.get() : 'dark';
+    } catch (err) { /* ignore */ }
+  }
+  const dmFrameEl = $('#dmFrame');
+  if (dmFrameEl) dmFrameEl.addEventListener('load', () => { syncDmTheme(); showTab(current || 'dm', { silent: true }); });
+  try { new MutationObserver(syncDmTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); } catch (err) { /* ignore */ }
+
+  /* 当前战斗里的单位数 */
+  function trackerCount() {
+    return window.TBCombat ? window.TBCombat.count() : 0;
+  }
+
+  /* 把遭遇（含预掷先攻）直接写进新版追踪器 */
+  function importEncounter(encounter) {
+    if (!window.TBCombat) return false;
+    return window.TBCombat.addEncounter(encounter);
   }
 
   /* 页签点击 */
@@ -87,19 +85,27 @@
     const active = document.activeElement;
     if (!active || !active.matches || !active.matches('.ct-tab')) return;
     e.preventDefault();
-    const order = ['track', 'build'];
-    const next = order[(order.indexOf(current) + (e.key === 'ArrowRight' ? 1 : order.length - 1)) % order.length];
+    const next = ORDER[(ORDER.indexOf(current) + (e.key === 'ArrowRight' ? 1 : ORDER.length - 1)) % ORDER.length];
     showTab(next);
-    const el = $('#tab' + (next === 'build' ? 'Build' : 'Track'));
+    const el = $('#tab' + (next === 'build' ? 'Build' : next === 'dm' ? 'Dm' : 'Track'));
     if (el) el.focus();
   });
 
   window.addEventListener('hashchange', () => {
-    const want = location.hash === '#encounter' ? 'build' : 'track';
+    const want = location.hash === '#encounter' ? 'build' : location.hash === '#dm' ? 'dm' : 'track';
     if (want !== current) showTab(want, { silent: true });
   });
 
-  window.CTUnified = { showTab, current: () => current, trackerCount, importIntoFrame, reloadFrame };
+  window.CTUnified = {
+    syncDmTheme,
+    showTab,
+    current: () => current,
+    trackerCount,
+    importEncounter,
+    importIntoFrame: importEncounter, // 兼容旧调用名
+    reloadFrame: () => location.reload(),
+  };
 
-  showTab(location.hash === '#encounter' ? 'build' : 'track', { silent: true });
+  const initTab = location.hash === '#encounter' ? 'build' : location.hash === '#dm' ? 'dm' : 'track';
+  showTab(initTab, { silent: true });
 })();

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>战斗追踪器 | 阿正的赛博工具箱</title>
-  <meta name="description" content="D&D 5E 战斗工作区：遭遇构筑（2014 / 2024 规则难度计算、451 只怪物）与战斗追踪（先攻、回合、HP、状态）合并在同一页，配好遭遇一键送入战斗。">
+  <meta name="description" content="D&D 5E 城主战斗工作区：战斗追踪（先攻、回合、HP、状态、自动存档）、遭遇构筑（2014 / 2024 规则难度计算）与城主辅助（剧本、笔记、速查、计时器）三合一。">
   <meta name="theme-color" content="#080b11">
   <script>try{var t=localStorage.getItem('tb.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
   <link rel="stylesheet" href="../assets/css/tokens.css">
@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="../assets/css/components.css">
   <link rel="stylesheet" href="../assets/css/shell.css">
   <link rel="stylesheet" href="encounter.css">
+  <link rel="stylesheet" href="tracker.css">
   <link rel="stylesheet" href="unified.css">
 </head>
 <body data-page="combat" class="ct-unified">
@@ -21,7 +22,7 @@
       <div class="ct-bar-title">
         <span class="ct-bar-icon" data-icon="target" aria-hidden="true"></span>
         <b>战斗追踪器</b>
-        <span class="ct-bar-sub">遭遇构筑 · 先攻 · HP · 回合</span>
+        <span class="ct-bar-sub">遭遇构筑 · 战斗追踪 · 城主辅助</span>
       </div>
       <div class="ct-tabs" role="tablist" aria-label="战斗工作区视图">
         <button type="button" class="ct-tab is-active" role="tab" id="tabTrack" data-tab="track" aria-controls="viewTrack" aria-selected="true">
@@ -31,12 +32,105 @@
           <span data-icon="sparkles" style="display:inline-grid" aria-hidden="true"></span>遭遇构筑
           <span class="ct-tab-count" id="buildCount" hidden></span>
         </button>
+        <button type="button" class="ct-tab" role="tab" id="tabDm" data-tab="dm" aria-controls="viewDm" aria-selected="false">
+          <span data-icon="crown" style="display:inline-grid" aria-hidden="true"></span>城主辅助
+        </button>
       </div>
     </div>
 
-    <!-- 视图一：战斗追踪（沿用旧版追踪器，iframe 隔离样式） -->
+    <!-- 视图一：战斗追踪 -->
     <section class="ct-view ct-view--track" id="viewTrack" role="tabpanel" aria-labelledby="tabTrack">
-      <iframe class="ct-frame" id="ctFrame" src="app.html?embed=1" title="战斗追踪器：先攻、回合、HP 与状态管理" loading="eager"></iframe>
+      <div class="tb-page tb-page--wide cb-page">
+        <div class="cb-layout">
+          <section class="cb-main" aria-label="先攻列表">
+            <!-- 轮次条 -->
+            <div class="panel cb-roundbar">
+              <div class="cb-round"><span>第</span><b id="cbRound">1</b><span>轮</span></div>
+              <div class="cb-turn-info" id="cbTurnInfo">还没有单位</div>
+              <div class="cb-turnbtns">
+                <button class="btn btn-sm" type="button" id="cbPrevTurn" title="上一回合" disabled>← 上一回合</button>
+                <button class="btn btn-primary btn-sm" type="button" id="cbNextTurn" title="下一回合（空格）" disabled>下一回合 →</button>
+                <button class="btn btn-ghost btn-sm" type="button" id="cbReset" title="回到第 1 轮第 1 位（不清空单位）" disabled>重置轮次</button>
+              </div>
+            </div>
+
+            <!-- 工具条 -->
+            <div class="cb-toolbar">
+              <button class="btn btn-primary btn-sm" type="button" id="cbLibrary">
+                <span data-icon="book" style="display:inline-grid"></span>怪物数据库
+              </button>
+              <button class="btn btn-outline btn-sm" type="button" id="cbPresets">
+                <span data-icon="scroll" style="display:inline-grid"></span>预设遭遇
+              </button>
+              <button class="btn btn-ghost btn-sm" type="button" id="cbSort" disabled>
+                <span data-icon="layers" style="display:inline-grid"></span>按先攻排序
+              </button>
+              <button class="btn btn-ghost btn-sm" type="button" id="cbClear" disabled>
+                <span data-icon="trash" style="display:inline-grid"></span>清空全部
+              </button>
+              <span class="cb-save" id="cbSave" aria-live="polite"></span>
+            </div>
+
+            <!-- 单位卡片列表 -->
+            <div class="cb-list" id="cbList" aria-live="polite"></div>
+          </section>
+
+          <!-- 侧栏 -->
+          <aside class="cb-side">
+            <section class="panel cb-add" aria-label="手动添加单位">
+              <h2>手动添加单位</h2>
+              <form class="cb-form" id="cbAddForm" autocomplete="off">
+                <label class="field">
+                  <span class="field-label">名称</span>
+                  <input class="input" id="cbName" type="text" maxlength="40" placeholder="玩家角色名 / 临时 NPC" required>
+                </label>
+                <div class="cb-form-row">
+                  <label class="field">
+                    <span class="field-label">类型</span>
+                    <select class="select" id="cbType">
+                      <option value="player">玩家</option>
+                      <option value="enemy">敌人</option>
+                      <option value="npc">NPC</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span class="field-label">先攻</span>
+                    <input class="input" id="cbInit" type="number" inputmode="numeric" placeholder="0">
+                  </label>
+                </div>
+                <div class="cb-form-row cb-form-row--3">
+                  <label class="field">
+                    <span class="field-label">HP</span>
+                    <input class="input" id="cbHp" type="number" inputmode="numeric" min="0" placeholder="0">
+                  </label>
+                  <label class="field">
+                    <span class="field-label">最大 HP</span>
+                    <input class="input" id="cbMaxHp" type="number" inputmode="numeric" min="0" placeholder="同 HP">
+                  </label>
+                  <label class="field">
+                    <span class="field-label">AC</span>
+                    <input class="input" id="cbAc" type="number" inputmode="numeric" min="0" placeholder="10">
+                  </label>
+                </div>
+                <button class="btn btn-outline" type="submit">
+                  <span data-icon="plus" style="display:inline-grid"></span>添加单位
+                </button>
+              </form>
+              <p class="cb-hint">新单位按先攻自动排序；所有改动实时保存在浏览器本地（<code>tb.combat.v1</code>），刷新或下次打开会自动恢复。</p>
+            </section>
+
+            <section class="panel cb-add" aria-label="操作提示">
+              <h2>操作提示</h2>
+              <ul class="cb-keys">
+                <li><kbd>空格</kbd> 下一回合</li>
+                <li><kbd>↑</kbd><kbd>↓</kbd> 聚焦先攻输入框时微调先攻</li>
+                <li>点卡片上的状态标签即可移除该状态</li>
+                <li>「遭遇构筑」里点「开始战斗」会把怪物连先攻直接送进来</li>
+              </ul>
+            </section>
+          </aside>
+        </div>
+      </div>
     </section>
 
     <!-- 视图二：遭遇构筑 -->
@@ -131,10 +225,15 @@
               <div class="enc-saved-list" id="savedList"></div>
             </section>
 
-            <p class="enc-foot">规则依据 D&amp;D 5E《城主指南》（2014 / 2024）；计算逻辑复刻自开源的 Kobold+ Fight Club（MIT License）。怪物数据来自《怪物图鉴》中文译本与战斗追踪器原有扩展，全部保存在本地浏览器。</p>
+            <p class="enc-foot">规则依据 D&amp;D 5E《城主指南》（2014 / 2024）；计算逻辑复刻自开源的 Kobold+ Fight Club（MIT License）。怪物数据来自《怪物图鉴》中文译本与扩展数据，全部保存在本地浏览器。</p>
           </aside>
         </div>
       </div>
+    </section>
+
+    <!-- 视图三：城主辅助（沿用 DM 辅助应用，iframe 隔离，按需加载） -->
+    <section class="ct-view ct-view--dm" id="viewDm" role="tabpanel" aria-labelledby="tabDm" hidden>
+      <iframe class="ct-dm-frame" id="dmFrame" src="../dm-assistant/app.html?embed=1" title="城主辅助：剧本推进、朗读、NPC、战斗建议、规则速查、笔记与计时器" loading="lazy"></iframe>
     </section>
   </main>
 
@@ -142,7 +241,9 @@
   <script src="../assets/js/toolbox.js"></script>
   <!-- 数据层（由 scripts/build-data.mjs 生成） -->
   <script src="../data/monsters.js"></script>
+  <script src="../data/encounters.js"></script>
   <script src="../assets/js/encounter-rules.js"></script>
+  <script src="tracker.js"></script>
   <script src="encounter.js"></script>
   <script src="unified.js"></script>
 </body>
