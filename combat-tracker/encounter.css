@@ -52,7 +52,7 @@
 }
 .enc-mrow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto 26px;
+  grid-template-columns: minmax(0, 1fr) auto auto auto auto;
   align-items: center;
   gap: 10px;
   width: 100%;
@@ -132,6 +132,32 @@
 .enc-mplus svg { width: 14px; height: 14px; }
 .enc-mrow:hover .enc-mplus { color: var(--accent); background: rgba(var(--accent-rgb), 0.14); }
 .enc-mrow.is-in .enc-mplus { color: var(--accent); background: rgba(var(--accent-rgb), 0.18); }
+.enc-mtools { display: inline-flex; align-items: center; gap: 6px; }
+.enc-minfo {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  color: var(--text-3);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: color var(--dur-1) var(--ease), background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+}
+.enc-minfo svg { width: 14px; height: 14px; }
+.enc-minfo:hover { color: var(--accent); background: rgba(var(--accent-rgb), 0.14); border-color: rgba(var(--accent-rgb), 0.4); }
+.enc-mrow:focus-visible { outline: 2px solid rgba(var(--accent-rgb), 0.55); outline-offset: 1px; }
+
+/* 怪物详情弹窗 */
+.enc-dhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.enc-dmeta { font-size: var(--fs-xs); color: var(--text-3); }
+.enc-dgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); margin-bottom: 12px; }
+.enc-dkv { display: flex; gap: 8px; font-size: var(--fs-xs); line-height: 1.6; min-width: 0; }
+.enc-dkv span { color: var(--text-3); flex: 0 0 auto; }
+.enc-dkv b { color: var(--text-2); font-weight: 500; min-width: 0; }
+.enc-dintro { font-size: var(--fs-xs); color: var(--text-3); line-height: 1.7; margin-bottom: 8px; }
+.enc-dhead + .enc-dgrid { margin-top: 0; }
 .enc-list-empty { padding: 36px 12px; text-align: center; color: var(--text-3); font-size: var(--fs-sm); }
 .enc-more { padding: 8px; text-align: center; color: var(--text-3); font-size: var(--fs-xs); }
 

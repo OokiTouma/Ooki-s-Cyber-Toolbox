@@ -116,7 +116,7 @@
     box.innerHTML = list.map((m) => {
       const on = countOf(m.id) > 0;
       const meta = `${m.size || ''}${m.type || ''}${m.alignment ? ' · ' + m.alignment : ''}`;
-      return `<button type="button" class="enc-mrow${on ? ' is-in' : ''}" data-add="${esc(m.id)}" role="listitem" title="加入遭遇：${esc(m.name)}">
+      return `<div class="enc-mrow${on ? ' is-in' : ''}" tabindex="0" role="button" data-add="${esc(m.id)}" aria-label="加入遭遇：${esc(m.name)}">
         <span class="enc-mmain">
           <span class="enc-mname"><b>${esc(m.name)}</b>${m.nameEn ? `<i>${esc(m.nameEn)}</i>` : ''}</span>
           <span class="enc-mmeta">${esc(meta)}</span>
@@ -124,8 +124,8 @@
         <span class="enc-mstat">AC ${m.ac != null ? m.ac : '—'} · HP ${m.hp != null ? m.hp : '—'}</span>
         <span class="enc-mcr">CR ${esc(m.cr)}</span>
         <span class="enc-mxp">${fmt(m.xp)} XP</span>
-        <span class="enc-mplus" aria-hidden="true">${icon(on ? 'check' : 'plus')}</span>
-      </button>`;
+        <span class="enc-mtools"><button type="button" class="enc-minfo" data-minfo="${esc(m.id)}" aria-label="查看 ${esc(m.name)} 详情" title="查看详情">${icon('scroll')}</button><span class="enc-mplus" aria-hidden="true">${icon(on ? 'check' : 'plus')}</span></span>
+      </div>`;
     }).join('');
   }
 
@@ -399,6 +399,12 @@
       for (let i = 0; i < e.count; i++) {
         const initiative = Math.floor(Math.random() * 20) + 1 + (Number(m.init) || 0);
         const meta = [m.size, m.type].filter(Boolean).join('') + (m.alignment ? '，' + m.alignment : '');
+        const acts = (m.detail && Array.isArray(m.detail.actions)) ? m.detail.actions : [];
+        const attackSummary = acts
+          .filter((a) => a && (a.attack || a.damage || a.hit || a.description))
+          .slice(0, 2)
+          .map((a) => [a.name, a.attack, a.damage || a.hit].filter(Boolean).join(' · '))
+          .join(' / ');
         combatants.push({
           name: e.count > 1 ? `${m.name} ${i + 1}` : m.name,
           type: 'enemy',
@@ -407,6 +413,7 @@
           maxHp: Number(m.hp) || 0,
           ac: Number(m.ac) || 10,
           notes: `CR ${m.cr} · ${meta}`,
+          attackSummary,
           conditions: [],
         });
       }
@@ -479,8 +486,53 @@
     }
   });
 
+  /* ---------------- 怪物详情弹窗 ---------------- */
+  function monsterDetailHtml(m) {
+    const d = m.detail || {};
+    const kvRow = (label, val) => val ? `<div class="enc-dkv"><span>${label}</span><b>${esc(String(val))}</b></div>` : '';
+    const kvObj = (label, obj) => obj && Object.keys(obj).length
+      ? `<div class="enc-dkv"><span>${label}</span><b>${Object.entries(obj).map(([k, v]) => `${esc(k)} ${esc(v)}`).join('，')}</b></div>` : '';
+    const traitList = (items) => `<div class="trait-list">${items.map((x) => `<div class="trait"><div class="trait-name">${esc(x.name)}</div>${x.description ? `<div class="trait-desc">${esc(x.description)}</div>` : ''}</div>`).join('')}</div>`;
+    const sec = (title, items) => items && items.length ? `<div class="cmp-block"><h3>${title}</h3>${traitList(items)}</div>` : '';
+    const withIntro = (title, box) => box && box.items && box.items.length
+      ? `<div class="cmp-block"><h3>${title}</h3>${box.intro ? `<div class="enc-dintro">${esc(box.intro)}</div>` : ''}${traitList(box.items)}</div>` : '';
+    const hasDetail = d.traits || d.actions || d.reactions || (d.legendary && d.legendary.items && d.legendary.items.length);
+    return `
+      <div class="enc-dhead">
+        <span class="badge">AC ${m.ac != null ? m.ac : '—'}</span>
+        <span class="badge">HP ${m.hp != null ? m.hp : '—'}</span>
+        <span class="badge" data-tone="amber">CR ${esc(m.cr)}</span>
+        <span class="badge">${fmt(m.xp)} XP</span>
+        <span class="enc-dmeta">${esc(`${m.size || ''}${m.typeFull || m.type || ''}`)}${m.alignment ? ' · ' + esc(m.alignment) : ''}${d.speed ? ' · 速度 ' + esc(d.speed) : ''}</span>
+      </div>
+      <div class="enc-dgrid">
+        ${kvRow('感官', d.senses)}${kvRow('语言', d.languages)}
+        ${kvObj('豁免', d.savingThrows)}${kvObj('技能', d.skills)}
+        ${kvRow('伤害抗性', d.damageResistances)}${kvRow('伤害易伤', d.damageVulnerabilities)}${kvRow('伤害免疫', d.damageImmunities)}${kvRow('状态免疫', d.conditionImmunities)}
+      </div>
+      ${sec('特性', d.traits)}${sec('动作', d.actions)}${sec('反应', d.reactions)}
+      ${withIntro('传奇动作', d.legendary)}${withIntro('巢穴动作', d.lair)}
+      ${hasDetail ? '' : `<div class="enc-list-empty">这只怪物来自旧版扩展数据，暂无详细的特性与动作条目。</div>`}`;
+  }
+
+  function openMonsterDetail(id) {
+    const m = BY_ID.get(id);
+    if (!m) return;
+    TB.ui.modal({ title: `${m.name}${m.nameEn ? ' · ' + m.nameEn : ''}`, body: monsterDetailHtml(m), size: 660 });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const row = e.target && e.target.closest && e.target.closest('.enc-mrow');
+    if (!row || e.target.closest('[data-minfo]')) return;
+    e.preventDefault();
+    addMonster(row.dataset.add);
+  });
+
   document.addEventListener('click', (e) => {
     const t = e.target;
+    const info = t.closest('[data-minfo]');
+    if (info) { openMonsterDetail(info.dataset.minfo); return; }
     const add = t.closest('[data-add]');
     if (add) { addMonster(add.dataset.add); return; }
 

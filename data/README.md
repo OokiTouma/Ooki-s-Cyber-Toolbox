@@ -250,18 +250,22 @@ type FeatureChoice =
   init: number;          // 先攻调整值（敏捷调整值），遭遇构筑 / 追踪器掷先攻时使用
   abilities: { str?: number; dex?: number; con?: number; int?: number; wis?: number; cha?: number } | null;
   source: string;        // '怪物图鉴' | '扩展'（旧版数据里的凡达林 / 龙类等）
-  detail?: {             // 旧版扩展怪物的富数据（39 只，其它怪物没有此字段）
+  detail?: {             // 怪物图鉴 424 只全量解析富数据 + 旧版扩展怪物富数据
     source?: string; notes?: string; speed?: string; senses?: string; languages?: string;
     skills?: Record<string, number>; savingThrows?: Record<string, number>;
+    damageResistances?: string; damageVulnerabilities?: string;
     damageImmunities?: string; conditionImmunities?: string;
-    traits?: { name: string; description?: string }[];
-    actions?: { name: string; type?: string; attack?: string; reach?: string;
+    traits?: { name: string; nameEn?: string; description?: string }[];
+    actions?: { name: string; nameEn?: string; type?: string; attack?: string; reach?: string;
                 target?: string; hit?: string; damage?: string; description?: string }[];
+    reactions?: { name: string; description?: string }[];
+    legendary?: { intro?: string; items: { name: string; description?: string }[] };
+    lair?: { intro?: string; items: { name: string; description?: string }[] };
   };
 }
 ```
 
-> 追踪器「怪物数据库」直接用这份数据（`TB_DATA.monsters`）：有 `detail.actions` 的怪会显示攻击摘要。
+> 追踪器「怪物数据库」直接用这份数据（`TB_DATA.monsters`）：有 `detail.actions` 的怪会显示攻击摘要。图鉴 424 只的 `detail` 由 `scripts/import-5echm-monsters.mjs` 直接从 5echm《怪物图鉴》HTML 解析（特性 / 动作 / 反应 / 传奇动作、豁免、技能、感官、语言、抗性免疫全量），旧版数据仅为其没有详情的 3 只扩展怪物兜底；遭遇构筑的怪物行「详情」按钮用同一份数据渲染完整数据卡弹窗。
 
 > 怪物主要来源于 5echm《怪物图鉴》中文译本解析（424 条），其余由 `combat-tracker/monsters_data*.js` 合并而来（27 条）。
 > 遭遇难度计算不使用本文件，而是消费 `assets/js/encounter-rules.js`；页面通过 `window.TB_DATA.monsters` 与 `TB.data.monsters` 访问。

@@ -398,6 +398,7 @@ const monsters = mmMonsters.map((m, i) => ({
   name: m.name, nameEn: m.nameEn || '', size: m.size || '',
   type: m.type || '其他', typeFull: m.typeFull || m.type || '', alignment: m.alignment || '',
   ac: m.ac, hp: m.hp, cr: m.cr, xp: m.xp, init: m.init || 0, abilities: m.abilities || null,
+  detail: m.detail || null,
   source: '怪物图鉴',
 }));
 

@@ -72,6 +72,187 @@ function normType(raw) {
   return t || '其他';
 }
 
+/* ---------- 详情段落解析（特性 / 动作 / 反应 / 传奇动作、豁免、技能等） ---------- */
+
+// 拼接被 Word 换行拆开的文本：拉丁字母衔接处补空格，中文直接相接
+function smartJoin(parts) {
+  let out = '';
+  for (const p of parts) {
+    if (!p) continue;
+    if (out && /[A-Za-z]$/.test(out) && /^[A-Za-z]/.test(p)) out += ' ';
+    out += p;
+  }
+  return out;
+}
+
+// 按「。」或插入的分条标记切句，句号保留在句尾
+function splitSentences(text) {
+  const out = []; let cur = '';
+  for (const ch of text) {
+    cur += ch;
+    if (ch === '。' || ch === '\u0001') { out.push(cur.replace(/\u0001$/, '')); cur = ''; }
+  }
+  if (cur.trim()) out.push(cur);
+  return out;
+}
+
+// 段落标题行（特质 / 动作 / 反应 / 传奇动作 / 巢穴动作 / 施法，可带英文后缀）
+const SEC_RE = /^(特质|动作|反应|传奇动作|巢穴动作|施法)([A-Za-z_]*)?$/;
+// 键值行：豁免 / 技能 / 感官 / 语言 / 速度 / 抗性免疫
+const KV_RE = /^(豁免|技能|感官|语言|速度|伤害抗性|伤害易伤|伤害免疫|状态免疫|特性免疫)[:：]\s*(.*)$/;
+
+const NAME_TAIL_RE = /([A-Z][A-Za-z'’\-]*(?:\s+[A-Z][A-Za-z'’\-]*)*)$/;
+
+// 判断一个句子是否为条目名（中文开头 + 结尾英文词 + 无冒号逗号 + 不太长）
+function isNameSentence(s) {
+  if (!s || s.length > 60) return false;
+  if (!/^[\u4e00-\u9fa5]/.test(s)) return false;
+  if (/[：:，]/.test(s)) return false;
+  return NAME_TAIL_RE.test(s);
+}
+
+// 在「拉丁字母直接衔接中文」且后续片段像条目名的位置插入分条标记
+//（用于修复法术列表末尾无句号导致下一条目被粘连的问题）
+function insertItemBreaks(text) {
+  let out = '';
+  for (let i = 0; i < text.length - 1; i++) {
+    out += text[i];
+    if (/[A-Za-z]/.test(text[i]) && /[\u4e00-\u9fa5]/.test(text[i + 1])) {
+      const end = text.indexOf('。', i + 1);
+      const seg = (end < 0 ? text.slice(i + 1) : text.slice(i + 1, end + 1)).replace(/。?\s*$/, '').replace(/（[^）]*）$/, '');
+      if (isNameSentence(seg)) out += '\u0001';
+    }
+  }
+  return out + (text[text.length - 1] || '');
+}
+
+// 把一个段落的内容按句切分并归组为条目 { name, nameEn, description }；返回 items + 无名前言
+function parseSectionItems(lines) {
+  const sents = splitSentences(insertItemBreaks(smartJoin(lines)));
+  const items = [];
+  let cur = null;
+  const prelude = [];
+  for (const rawS of sents) {
+    let s = rawS.replace(/[。\u0001]?\s*$/, '');
+    let paren = '';
+    const pm = s.match(/（[^）]*）$/);
+    if (pm) { paren = pm[0]; s = s.slice(0, s.length - pm[0].length); }
+    if (isNameSentence(s)) {
+      if (cur) items.push(cur);
+      const m = s.match(NAME_TAIL_RE);
+      const en = m ? m[1] : '';
+      const cn = en ? s.slice(0, s.length - en.length).trim() : s;
+      cur = { name: en ? `${cn} ${en}` : cn, nameEn: en, description: paren ? paren + '：' : '' };
+    } else if (cur) {
+      cur.description += rawS;
+    } else if (rawS.trim()) {
+      prelude.push(rawS);
+    }
+  }
+  if (cur) items.push(cur);
+  return { items, prelude: prelude.join('') };
+}
+
+// 从动作 / 反应描述里抽武器攻击加值与伤害，供战斗追踪器攻击摘要使用
+function extractAttackBits(description) {
+  const out = {};
+  const atkM = description.match(/(近战武器攻击|远程武器攻击|魔法武器攻击|法术攻击)/);
+  const hitM = description.match(/命中\s*([+-]?\d+)/);
+  if (atkM && hitM) out.attack = `命中${hitM[1]}`;
+  const dmgM = description.match(/命中：\s*([^。，]+(?:（[^）]+）[^。，]*)?)/);
+  if (dmgM) out.damage = dmgM[1].replace(/\s+/g, '').trim();
+  return out;
+}
+
+function parseKV(tokenText) {
+  const obj = {};
+  for (const token of splitTop(tokenText)) {
+    const m = token.match(/^([\u4e00-\u9fa5·]+?)\s*([+-]?\d+)$/);
+    if (m) obj[m[1]] = /^[+-]/.test(m[2]) ? m[2] : '+' + m[2];
+  }
+  return obj;
+}
+
+function extractDetail(lines, acIdx, crIdx) {
+  // 块尾：下一个「护甲等级」行
+  let blockEnd = lines.length;
+  for (let k = crIdx + 1; k < lines.length; k++) if (/^护甲等级/.test(lines[k])) { blockEnd = k; break; }
+  const kv = {};
+  const secs = { traits: [], actions: [], reactions: [], legendary: [], lair: [] };
+  let current = 'traits';
+  let prevLine = '';
+  for (let k = acIdx + 1; k < blockEnd; k++) {
+    const line = lines[k];
+    if (k > crIdx) {
+      // 下一块的「名称行 + 体型行 + 护甲等级」结构：名称行可能占 1–2 行且不以句号结尾
+      const noP = (x) => x != null && !/。$/.test(x);
+      if (noP(line) && SIZE_RE.test(lines[k + 1] || '') && /^护甲等级/.test(lines[k + 2] || '')) break;
+      if (noP(line) && noP(lines[k + 1]) && SIZE_RE.test(lines[k + 2] || '') && /^护甲等级/.test(lines[k + 3] || '')) break;
+      if (/^(附录|第[一二三四五六七八九十]+章)/.test(line)) break;
+      const hm = line.match(SEC_RE);
+      if (hm) {
+        const map = { 动作: 'actions', 反应: 'reactions', 传奇动作: 'legendary', 巢穴动作: 'lair', 施法: 'actions', 特质: 'traits' };
+        current = map[hm[1]] || 'traits';
+        prevLine = line;
+        continue;
+      }
+      // XP 被换行拆出的尾巴行（「挑战等级：1/4（50」的下一行「XP）」）不进入特性段落
+      if (/^[（(]?\s*XP\s*[）)]?\s*$/i.test(line)) { prevLine = line; continue; }
+      // 上一行漏句号、当前行以「中文名英文。」开头时，插入分条标记（如多重攻击后接长剑）
+      const dot = line.indexOf('。');
+      const head = dot > 0 ? line.slice(0, dot) : '';
+      if (dot > 0 && secs[current].length && prevLine && !/。$/.test(prevLine) && isNameSentence(head)) secs[current].push('\u0001');
+      secs[current].push(line);
+      prevLine = line;
+      continue;
+    }
+    const km = k <= crIdx || k > crIdx ? line.match(KV_RE) : null;
+    if (km) {
+      const key = km[1], val = km[2].trim();
+      if (key === '豁免') kv.savingThrows = parseKV(val);
+      else if (key === '技能') kv.skills = parseKV(val);
+      else if (key === '感官') kv.senses = val;
+      else if (key === '语言') kv.languages = val;
+      else if (key === '速度') kv.speed = val;
+      else if (key === '伤害抗性') kv.damageResistances = val;
+      else if (key === '伤害易伤') kv.damageVulnerabilities = val;
+      else if (key === '伤害免疫') kv.damageImmunities = val;
+      else kv.conditionImmunities = val;
+      continue;
+    }
+    if (k > crIdx && line) secs[current].push(line);
+  }
+  // 速度行在「生命值」之后、六维之前，通常已在 acIdx..crIdx 被捕获；若漏，向后补扫
+  if (!kv.speed) for (let k = acIdx + 1; k < Math.min(lines.length, crIdx + 1); k++) { const m = lines[k].match(/^速度[:：]\s*(.*)$/); if (m) { kv.speed = m[1].trim(); break; } }
+
+  const detail = { source: '怪物图鉴' };
+  if (kv.speed) detail.speed = kv.speed;
+  if (kv.savingThrows && Object.keys(kv.savingThrows).length) detail.savingThrows = kv.savingThrows;
+  if (kv.skills && Object.keys(kv.skills).length) detail.skills = kv.skills;
+  if (kv.senses) detail.senses = kv.senses;
+  if (kv.languages) detail.languages = kv.languages;
+  if (kv.damageResistances) detail.damageResistances = kv.damageResistances;
+  if (kv.damageVulnerabilities) detail.damageVulnerabilities = kv.damageVulnerabilities;
+  if (kv.damageImmunities) detail.damageImmunities = kv.damageImmunities;
+  if (kv.conditionImmunities) detail.conditionImmunities = kv.conditionImmunities;
+  for (const [key, arr] of Object.entries(secs)) {
+    if (!arr.length) continue;
+    const { items, prelude } = parseSectionItems(arr);
+    const enriched = items.map((it) => {
+      if (key === 'actions' || key === 'reactions') Object.assign(it, extractAttackBits(it.description));
+      return it;
+    });
+    if (key === 'legendary' || key === 'lair') {
+      if (enriched.length || prelude) detail[key] = { intro: prelude, items: enriched };
+    } else if (enriched.length) {
+      detail[key] = enriched;
+    }
+  }
+  const hasContent = detail.traits?.length || detail.actions?.length || detail.reactions?.length
+    || detail.legendary?.items?.length || detail.lair?.items?.length || kv.savingThrows || kv.skills || kv.speed;
+  return hasContent ? detail : null;
+}
+
 const files = walk(srcDir);
 const seen = new Set();
 const monsters = [];
@@ -89,8 +270,9 @@ for (const file of files) {
 
     // 挑战等级在 AC 之后若干行内（XP 可能被折到下一行）
     let crText = '';
+    let jCr = -1;
     for (let k = i; k < Math.min(lines.length, i + 40); k++) {
-      if (/^挑战等级/.test(lines[k])) { crText = [lines[k], lines[k + 1] || '', lines[k + 2] || ''].join(''); break; }
+      if (/^挑战等级/.test(lines[k])) { crText = [lines[k], lines[k + 1] || '', lines[k + 2] || ''].join(''); jCr = k; break; }
     }
     const crM = crText.match(/挑战等级[:：]?\s*([\d/]+)/);
     if (!crM) { fails.push([path.basename(file), 'cr', nameLine.slice(0, 16)]); continue; }
@@ -141,6 +323,7 @@ for (const file of files) {
       cr, xp,
       init: abilities.dex != null ? Math.floor((abilities.dex - 10) / 2) : 0,
       abilities,
+      detail: extractDetail(lines, i, jCr),
     });
   }
 }

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T09:05:28.412Z",
+  "generatedAt": "2026-12-31T09:46:51.035Z",
   "spells": 367,
   "races": 72,
   "classes": 14,
@@ -11,6 +11,6 @@
   "unarmedSources": 17,
   "naturalArmorSources": 13,
   "monsters": 451,
-  "monsterDetails": 39,
+  "monsterDetails": 448,
   "presetCampaigns": 3
 }
