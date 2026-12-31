@@ -19,19 +19,23 @@
 
   <main class="tb-main">
     <div class="tb-page dice-page">
-      <header class="tb-page-head">
-        <span class="eyebrow">工具 · Dice Roller</span>
-        <h1 class="tb-page-title"><span class="tb-page-icon" data-icon="dice"></span>骰子模拟器</h1>
-        <p class="tb-page-desc">物理 3D 骰盘与虚拟骰塔：D4 / D6 / D8 / D10 / D12 / D20 / D100 由 Three.js + cannon-es 物理引擎真实翻滚落定，结果面朝上可读。支持多骰同投、修正值、快捷预设与投掷记录。</p>
-      </header>
-
-      <div class="dice-modebar">
+      <header class="tb-page-head dice-head" id="diceHead">
+        <div class="dice-head-bar">
+          <h1 class="tb-page-title"><span class="tb-page-icon" data-icon="dice"></span>骰子模拟器</h1>
+          <button class="dice-info-btn" id="diceInfoBtn" type="button" aria-expanded="false" aria-controls="diceHeadMore" title="功能说明">ⓘ</button>
+        </div>
+        <div class="dice-head-more" id="diceHeadMore">
+          <span class="eyebrow">工具 · Dice Roller</span>
+          <p class="tb-page-desc">物理 3D 骰盘与虚拟骰塔：D4 / D6 / D8 / D10 / D12 / D20 / D100 由 Three.js + cannon-es 物理引擎真实翻滚落定，结果面朝上可读。支持多骰同投、修正值、快捷预设与投掷记录。</p>
+        </div>
+        <div class="dice-modebar">
         <div class="dice-mode" role="tablist" aria-label="骰子模式切换">
           <button class="dice-mode-btn is-active" id="btnModeClassic" type="button" role="tab" aria-selected="true">经典骰盘</button>
           <button class="dice-mode-btn" id="btnModeTower" type="button" role="tab" aria-selected="false">虚拟骰塔 <span class="exp">实验</span></button>
         </div>
         <span class="hint">经典骰盘 = 同款物理骰直落托盘（可拖动旋转视角）；骰塔模式点按骰子直接投掷、拖拽到塔顶漏斗投放，支持三个视角切换。</span>
-      </div>
+        </div>
+      </header>
 
       <!-- ==================== 虚拟骰塔视图 ==================== -->
       <section class="tower-view" id="towerView" hidden aria-label="虚拟骰塔（Three.js 物理骰塔）">
@@ -193,6 +197,16 @@
   <script src="roller.js"></script>
   <script src="tower.bundle.js"></script>
   <script>
+  (function () {
+    var btn = document.getElementById('diceInfoBtn'), more = document.getElementById('diceHeadMore');
+    if (btn && more) {
+      btn.addEventListener('click', function () {
+        var open = btn.getAttribute('aria-expanded') !== 'true';
+        btn.setAttribute('aria-expanded', String(open));
+        more.classList.toggle('is-open', open);
+      });
+    }
+  })();
   (function () {
     var classicView = document.querySelector('.dice-layout');
     var towerView = document.getElementById('towerView');

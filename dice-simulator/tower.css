@@ -4,6 +4,30 @@
    明暗主题自动适配。
    ============================================================ */
 
+/* ---------- 页头紧凑条：标题单行，说明悬停/点按展开，给 3D 视口让空间 ---------- */
+.dice-head-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dice-head-bar .tb-page-title { margin: 0; }
+.dice-info-btn {
+  width: 30px; height: 30px; flex: none;
+  display: inline-grid; place-items: center;
+  border-radius: var(--r-full);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text-3);
+  font: 700 13px/1.2 var(--font-sans);
+  font-style: italic;
+  cursor: pointer;
+  transition: color .15s, border-color .15s;
+}
+.dice-info-btn:hover { color: rgb(var(--accent-rgb)); border-color: rgba(var(--accent-rgb), 0.5); }
+.dice-info-btn[aria-expanded="true"] { color: rgb(var(--accent-rgb)); border-color: rgba(var(--accent-rgb), 0.5); }
+.dice-head-more { display: none; }
+.dice-head-more.is-open { display: block; }
+.dice-head-more .tb-page-desc { margin: 6px 0 0; }
+@media (hover: hover) and (pointer: fine) {
+  .dice-head:hover .dice-head-more { display: block; }
+}
+
 /* ---------- 模式切换 ---------- */
 .dice-modebar {
   display: flex;
@@ -55,8 +79,8 @@
 /* ---------- 骰塔视图容器 ---------- */
 .tower-view {
   position: relative;
-  height: clamp(540px, calc(100vh - 200px), 960px);
-  height: clamp(540px, calc(100dvh - 200px), 960px);
+  height: clamp(560px, calc(100vh - 172px), 1120px);
+  height: clamp(560px, calc(100dvh - 172px), 1120px);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   overflow: hidden;
@@ -429,7 +453,7 @@
   .dice-modebar .hint { display: none; }
   .dice-mode-btn { padding: 6px 12px; }
 
-  .tower-view { height: max(470px, calc(100dvh - 244px)); border-radius: var(--r-md); }
+  .tower-view { height: max(470px, calc(100dvh - 178px)); border-radius: var(--r-md); }
 
   /* 工具行：单行不换行，触控目标加大（手机上图标按钮太小容易点不中） */
   .tw-toolbar { top: 8px; left: 8px; right: 8px; flex-wrap: nowrap; padding: 4px 5px; gap: 3px; }

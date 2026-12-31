@@ -228,7 +228,7 @@ function buildTower(root) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.4;
   canvasHost.appendChild(renderer.domElement);
 
   function fitViewport() {
@@ -271,10 +271,10 @@ function buildTower(root) {
   }
 
   /* ---------------- 灯光 / 桌面 ---------------- */
-  scene.add(new THREE.AmbientLight('#94a3b8', 0.65));
-  scene.add(new THREE.HemisphereLight('#38bdf8', '#0f172a', 0.55));
+  scene.add(new THREE.AmbientLight('#94a3b8', 1.0));
+  scene.add(new THREE.HemisphereLight('#38bdf8', '#0f172a', 0.8));
 
-  const keyLight = new THREE.DirectionalLight('#f8fafc', 1.65);
+  const keyLight = new THREE.DirectionalLight('#f8fafc', 2.1);
   keyLight.position.set(8, 18, 12);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(2048, 2048);
