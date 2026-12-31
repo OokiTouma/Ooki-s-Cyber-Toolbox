@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="../assets/css/components.css">
   <link rel="stylesheet" href="../assets/css/shell.css">
   <link rel="stylesheet" href="dice.css">
+  <link rel="stylesheet" href="tower.css">
 </head>
 <body data-page="dice">
   <a class="skip-link" href="#diceTray">跳到骰盘</a>
@@ -23,6 +24,99 @@
         <h1 class="tb-page-title"><span class="tb-page-icon" data-icon="dice"></span>骰子模拟器</h1>
         <p class="tb-page-desc">俯视 3D 骰盘：D4 / D6 / D8 / D10 / D12 / D20 / D100 从上方落下，连续翻滚、多次弹跳后平放落定，结果面朝上可读。支持多骰同投、修正值、快捷预设与投掷记录。</p>
       </header>
+
+      <div class="dice-modebar">
+        <div class="dice-mode" role="tablist" aria-label="骰子模式切换">
+          <button class="dice-mode-btn is-active" id="btnModeClassic" type="button" role="tab" aria-selected="true">经典骰盘</button>
+          <button class="dice-mode-btn" id="btnModeTower" type="button" role="tab" aria-selected="false">虚拟骰塔 <span class="exp">实验</span></button>
+        </div>
+        <span class="hint">骰塔模式下拖拽骰子到塔顶漏斗投入，物理引擎真实翻滚，支持三个视角切换。</span>
+      </div>
+
+      <!-- ==================== 虚拟骰塔视图 ==================== -->
+      <section class="tower-view" id="towerView" hidden aria-label="虚拟骰塔（Three.js 物理骰塔）">
+        <div class="tower-canvas" data-tw="canvas" role="img" aria-label="3D 骰塔视口"></div>
+
+        <!-- 顶部工具行 -->
+        <div class="tw-panel tw-toolbar">
+          <div class="tw-toolbar-group" role="group" aria-label="视角切换">
+            <button class="tw-btn" data-cam="standard" type="button">标准视角</button>
+            <button class="tw-btn" data-cam="top" type="button">塔顶俯视</button>
+            <button class="tw-btn" data-cam="tray" type="button">托盘特写</button>
+          </div>
+          <div class="tw-toolbar-group">
+            <span class="tw-sep"></span>
+            <button class="tw-btn is-warn" data-tw="shake" type="button" title="摇晃骰塔（手动震动防卡死）">🫨 <span class="opt">摇晃骰塔</span></button>
+            <span class="tw-sep"></span>
+            <button class="tw-btn" data-tw="sound" type="button" aria-label="切换音效">
+              <svg data-tw="soundOn" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" hidden><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07"/></svg>
+              <svg data-tw="soundOff" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/></svg>
+              <span class="opt">音效</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 手中骰子条 -->
+        <div class="tw-panel tw-handful">
+          <span class="tw-handful-label">✋ 手中骰子</span>
+          <div class="tw-handful-pills" data-tw="handfulPills"></div>
+          <button class="tw-clear-link" data-tw="clearHandful" type="button">清空</button>
+          <div class="tw-toolbar-group">
+            <div class="tw-grab" data-tw="dragHandful" title="按住拖到塔顶漏斗松手抛下"><span>✊</span><span data-tw="dragLabel">抓起手中骰子（0 颗）</span></div>
+            <button class="tw-drop-quick" data-tw="quickDrop" type="button">⚡ 快速投入</button>
+            <button class="tw-btn" data-tw="clearTray" type="button">🧹 <span class="opt">清空托盘</span></button>
+          </div>
+        </div>
+
+        <!-- 左侧骰子库 -->
+        <aside class="tw-panel tw-dock">
+          <div class="tw-dock-head">
+            <button class="tw-dock-toggle" data-tw="toggleDock" type="button">🎲 骰子库 <span data-tw="dockArrow">▴</span></button>
+            <h2>骰子库 · 拖拽或组合</h2>
+            <p>直接拖单个骰子到塔顶，或用 + 加入手中队列</p>
+          </div>
+          <div class="tw-dock-body" data-tw="dockBody">
+            <div data-tw="dockList"></div>
+          </div>
+        </aside>
+
+        <!-- 底部结果条 -->
+        <div class="tw-panel tw-results">
+          <div class="tw-history" data-tw="historyDrawer" hidden>
+            <div class="tw-history-head">
+              <span>📜 投掷记录</span>
+              <button class="tw-clear-link" data-tw="clearHistory" type="button">清空记录</button>
+            </div>
+            <div data-tw="historyList"></div>
+          </div>
+          <div class="tw-results-main">
+            <div style="flex:1;min-width:0">
+              <div class="tw-status-row">
+                <span class="tw-dot" data-tw="statusDot"></span>
+                <span class="tw-status-text" data-tw="statusText">等待投掷 · 拖拽骰子至塔顶漏斗</span>
+                <span class="tw-count-badge" data-tw="countBadge" hidden>0 颗</span>
+              </div>
+              <div class="tw-result-pills" data-tw="resultPills"></div>
+            </div>
+            <div class="tw-total-box">
+              <span class="lbl">总点数</span>
+              <strong data-tw="resultTotal">0</strong>
+              <button class="tw-btn" data-tw="toggleHistory" type="button" title="展开/收起历史记录">📜 历史</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 投放提示 / 拖拽幽灵 / Toast -->
+        <div class="tw-drop" data-tw="drop" hidden>
+          <div class="tw-drop-ring" data-tw="dropRing">
+            <span class="tw-drop-icon">🎯</span>
+            <span class="tw-drop-label" data-tw="dropLabel">松手投入骰塔</span>
+            <span class="tw-drop-sub">DROP INTO FUNNEL</span>
+          </div>
+        </div>
+        <div class="tw-ghost" data-tw="ghost" hidden><span data-tw="ghostText">D20</span></div>
+        <div class="tw-toast" data-tw="toast" hidden></div>
+      </section>
 
       <div class="dice-layout">
         <!-- 骰盘 + 结果 -->
@@ -98,5 +192,38 @@
   <script src="../assets/js/toolbox.js"></script>
   <script src="dice.js"></script>
   <script src="roller.js"></script>
+  <script src="tower.bundle.js"></script>
+  <script>
+  (function () {
+    var classicView = document.querySelector('.dice-layout');
+    var towerView = document.getElementById('towerView');
+    var btnC = document.getElementById('btnModeClassic');
+    var btnT = document.getElementById('btnModeTower');
+    var inited = false;
+    var mode = 'classic';
+    try { mode = localStorage.getItem('tb.dice.mode') === 'tower' ? 'tower' : 'classic'; } catch (e) {}
+
+    function setMode(m) {
+      mode = m;
+      try { localStorage.setItem('tb.dice.mode', m); } catch (e) {}
+      var tower = m === 'tower';
+      classicView.hidden = tower;
+      towerView.hidden = !tower;
+      btnC.classList.toggle('is-active', !tower);
+      btnT.classList.toggle('is-active', tower);
+      btnC.setAttribute('aria-selected', String(!tower));
+      btnT.setAttribute('aria-selected', String(tower));
+      document.title = (tower ? '虚拟骰塔 · 骰子模拟器' : '骰子模拟器') + ' | 大木的赛博工具箱';
+      if (window.TBTower) {
+        if (tower && !inited) { TBTower.initTower({ root: towerView }); inited = true; }
+        if (inited) TBTower.setTowerActive(tower);
+      }
+    }
+
+    btnC.addEventListener('click', function () { setMode('classic'); });
+    btnT.addEventListener('click', function () { setMode('tower'); });
+    setMode(mode);
+  })();
+  </script>
 </body>
 </html>

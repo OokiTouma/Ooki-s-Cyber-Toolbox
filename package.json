@@ -1,0 +1,7 @@
+{
+  "name": "az-cyber-toolbox",
+  "private": true,
+  "type": "module",
+  "scripts": { "build:tower": "node scripts/build-tower.mjs" },
+  "devDependencies": { "esbuild": "^0.24.0", "three": "0.160.0", "cannon-es": "0.20.0" }
+}

@@ -1,0 +1,1229 @@
+/* ============================================================
+   虚拟骰塔 —— Three.js + cannon-es 物理骰塔
+   来源：Gemini 生成页（ooki_s_cyber_toolbox_2.html），改造接入工具箱：
+   - 3D 视口与全部 UI 作用域限制在传入的 root 容器内
+   - 导出 initTower / setTowerActive，供「经典骰盘 / 虚拟骰塔」模式切换惰性加载
+   - 手中骰子、投掷历史、音效开关、视角偏好持久化到 localStorage
+   - 经 esbuild 打包为 IIFE 经典脚本（tower.bundle.js），file:// 离线可用
+   ============================================================ */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as CANNON from 'cannon-es';
+
+const STORE_KEY = 'tb.tower.v1';
+
+const DICE_TYPES = [
+  { type: 'D4',   sides: 4,   color: '#10b981', accent: '#6ee7b7', label: 'D4',   desc: '四面体' },
+  { type: 'D6',   sides: 6,   color: '#06b6d4', accent: '#67e8f9', label: 'D6',   desc: '六面体' },
+  { type: 'D8',   sides: 8,   color: '#3b82f6', accent: '#93c5fd', label: 'D8',   desc: '八面体' },
+  { type: 'D10',  sides: 10,  color: '#8b5cf6', accent: '#c4b5fd', label: 'D10',  desc: '十面体' },
+  { type: 'D12',  sides: 12,  color: '#ec4899', accent: '#f9a8d4', label: 'D12',  desc: '十二面体' },
+  { type: 'D20',  sides: 20,  color: '#f59e0b', accent: '#fde68a', label: 'D20',  desc: '二十面体' },
+  { type: 'D100', sides: 100, color: '#ef4444', accent: '#fca5a5', label: 'D100', desc: '百分组（D100+D10）' },
+];
+const DICE_MAP = Object.fromEntries(DICE_TYPES.map((d) => [d.type, d]));
+
+/* ---------------- 音效合成（零外部资源） ---------------- */
+class SoundEngine {
+  constructor() {
+    this.enabled = true;
+    this.ctx = null;
+    this.lastHitTime = 0;
+  }
+  ensureContext() {
+    if (!this.enabled) return null;
+    try {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        this.ctx = new AudioCtx();
+      }
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      return this.ctx;
+    } catch { return null; }
+  }
+  playImpact(velocity, surfaceType = 'tower') {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (now - this.lastHitTime < 0.025) return;
+    this.lastHitTime = now;
+    const intensity = Math.min(1, Math.max(0.08, (velocity - 0.8) / 14));
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    if (surfaceType === 'tray') {
+      osc.type = 'triangle';
+      const baseFreq = 130 + Math.random() * 50;
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(55, now + 0.07);
+      filter.type = 'lowpass';
+      filter.frequency.value = 420;
+      gain.gain.setValueAtTime(intensity * 0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    } else if (surfaceType === 'die') {
+      osc.type = 'sine';
+      const baseFreq = 950 + Math.random() * 450;
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.55, now + 0.045);
+      filter.type = 'bandpass';
+      filter.frequency.value = 1400;
+      gain.gain.setValueAtTime(intensity * 0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    } else {
+      osc.type = 'triangle';
+      const baseFreq = 360 + Math.random() * 240;
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.06);
+      filter.type = 'bandpass';
+      filter.frequency.value = 850;
+      gain.gain.setValueAtTime(intensity * 0.24, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+    }
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.09);
+  }
+  playChime() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+      gain.gain.setValueAtTime(0.001, now + idx * 0.06);
+      gain.gain.linearRampToValueAtTime(0.11, now + idx * 0.06 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.06);
+      osc.stop(now + idx * 0.06 + 0.38);
+    });
+  }
+}
+
+let inited = false;
+let towerCtx = null;
+
+export function initTower({ root }) {
+  if (inited || !root) return;
+  inited = true;
+  towerCtx = buildTower(root);
+}
+
+export function setTowerActive(v) {
+  if (!inited || !towerCtx) return;
+  towerCtx.setActive(!!v);
+}
+
+function buildTower(root) {
+  /* ---------------- 持久化 ---------------- */
+  const store = (() => {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch { return {}; }
+  })();
+  const persist = () => {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        handful, history: rollHistory.slice(0, 25), sound: sound.enabled, cam: currentCam,
+      }));
+    } catch { /* 隐私模式等场景忽略 */ }
+  };
+
+  /* ---------------- DOM 引用（全部限定在 root 内） ---------------- */
+  const $ = (sel) => root.querySelector(sel);
+  const canvasHost = $('[data-tw="canvas"]');
+  const elDockList = $('[data-tw="dockList"]');
+  const elHandfulPills = $('[data-tw="handfulPills"]');
+  const elDragHandfulLabel = $('[data-tw="dragLabel"]');
+  const elResultPills = $('[data-tw="resultPills"]');
+  const elResultTotal = $('[data-tw="resultTotal"]');
+  const elStatusDot = $('[data-tw="statusDot"]');
+  const elStatusText = $('[data-tw="statusText"]');
+  const elDiceCountBadge = $('[data-tw="countBadge"]');
+  const elHistoryList = $('[data-tw="historyList"]');
+  const elHistoryDrawer = $('[data-tw="historyDrawer"]');
+  const elToast = $('[data-tw="toast"]');
+  const elDropOverlay = $('[data-tw="drop"]');
+  const elDropRing = $('[data-tw="dropRing"]');
+  const elDropLabel = $('[data-tw="dropLabel"]');
+  const elDragGhost = $('[data-tw="ghost"]');
+  const elDragGhostText = $('[data-tw="ghostText"]');
+  const elSoundOn = $('[data-tw="soundOn"]');
+  const elSoundOff = $('[data-tw="soundOff"]');
+
+  /* ---------------- 状态 ---------------- */
+  const sound = new SoundEngine();
+  sound.enabled = store.sound !== false;
+  elSoundOn.hidden = !sound.enabled;
+  elSoundOff.hidden = sound.enabled;
+
+  const activeDice = [];
+  const MAX_ACTIVE_DICE = 36;
+  const AUTO_CLEAR_THRESHOLD = 6;
+  let rollCounter = 0;
+  let currentRollId = 0;
+  let pendingDropCount = 0;
+  let rollRecorded = false;
+  let lastRecordedRoll = null;
+  let autoClearTimer = null;
+  const dropTimers = [];
+  const rollHistory = Array.isArray(store.history) ? store.history.slice(0, 25) : [];
+
+  const handful = Object.fromEntries(DICE_TYPES.map((d) => [d.type, 0]));
+  if (store.handful) {
+    for (const d of DICE_TYPES) handful[d.type] = Math.max(0, Math.min(12, Number(store.handful[d.type]) || 0));
+  } else {
+    handful.D20 = 1;
+    handful.D6 = 1;
+  }
+
+  let dragState = null; // 提前声明：fitViewport 在初始化期间就会引用
+  let active = false;   // 骰塔视图是否处于激活状态（控制渲染循环）
+
+  let toastTimer = null;
+  function showToast(msg) {
+    elToast.textContent = msg;
+    elToast.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { elToast.hidden = true; }, 2400);
+  }
+
+  function getHandfulArray() {
+    const arr = [];
+    for (const d of DICE_TYPES) {
+      const count = handful[d.type] || 0;
+      for (let i = 0; i < count; i++) arr.push(d.type === 'D100' ? 'D100' : d.type, ...(d.type === 'D100' ? ['D10'] : []));
+    }
+    return arr;
+  }
+
+  /* ---------------- 场景 / 相机 / 渲染器 ---------------- */
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#070b14');
+  scene.fog = new THREE.FogExp2('#070b14', 0.022);
+
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 120);
+  const CAMERA_PRESETS = {
+    standard: { pos: new THREE.Vector3(0.4, 12.2, 16.5), target: new THREE.Vector3(0, 3.8, -0.4) },
+    top:      { pos: new THREE.Vector3(0.0, 21.0, 5.2),  target: new THREE.Vector3(0, 7.2, -3.2) },
+    tray:     { pos: new THREE.Vector3(0.0, 8.8, 9.6),   target: new THREE.Vector3(0, 0.5, 2.5) },
+  };
+  let currentCam = CAMERA_PRESETS[store.cam] ? store.cam : 'standard';
+  camera.position.copy(CAMERA_PRESETS[currentCam].pos);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  canvasHost.appendChild(renderer.domElement);
+
+  function fitViewport() {
+    const w = Math.max(1, canvasHost.clientWidth);
+    const h = Math.max(1, canvasHost.clientHeight);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+    if (dragState) updateDropZonePosition();
+  }
+  const ro = new ResizeObserver(fitViewport);
+  ro.observe(canvasHost);
+  fitViewport();
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.07;
+  controls.maxPolarAngle = Math.PI / 2 - 0.05;
+  controls.minDistance = 6;
+  controls.maxDistance = 30;
+  controls.target.copy(CAMERA_PRESETS[currentCam].target);
+  controls.update();
+
+  let camAnim = null;
+  let cameraShakeTime = 0;
+
+  function moveCameraTo(presetKey) {
+    const preset = CAMERA_PRESETS[presetKey];
+    if (!preset) return;
+    currentCam = presetKey;
+    persist();
+    camAnim = {
+      startPos: camera.position.clone(),
+      endPos: preset.pos.clone(),
+      startTarget: controls.target.clone(),
+      endTarget: preset.target.clone(),
+      t: 0,
+    };
+    root.querySelectorAll('[data-cam]').forEach((btn) => btn.classList.toggle('is-active', btn.dataset.cam === presetKey));
+  }
+
+  /* ---------------- 灯光 / 桌面 ---------------- */
+  scene.add(new THREE.AmbientLight('#94a3b8', 0.65));
+  scene.add(new THREE.HemisphereLight('#38bdf8', '#0f172a', 0.55));
+
+  const keyLight = new THREE.DirectionalLight('#f8fafc', 1.65);
+  keyLight.position.set(8, 18, 12);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(2048, 2048);
+  keyLight.shadow.camera.near = 2;
+  keyLight.shadow.camera.far = 45;
+  const sBound = 13;
+  keyLight.shadow.camera.left = -sBound;
+  keyLight.shadow.camera.right = sBound;
+  keyLight.shadow.camera.top = sBound;
+  keyLight.shadow.camera.bottom = -sBound;
+  keyLight.shadow.bias = -0.0005;
+  scene.add(keyLight);
+
+  const cyanRimLight = new THREE.PointLight('#06b6d4', 18, 22, 1.5);
+  cyanRimLight.position.set(-5.5, 9, -2.5);
+  scene.add(cyanRimLight);
+
+  const amberTrayLight = new THREE.PointLight('#f59e0b', 12, 18, 1.5);
+  amberTrayLight.position.set(4.5, 5.5, 5.5);
+  scene.add(amberTrayLight);
+
+  const gridHelper = new THREE.GridHelper(60, 60, '#0e7490', '#1e293b');
+  gridHelper.position.y = -0.02;
+  gridHelper.material.opacity = 0.25;
+  gridHelper.material.transparent = true;
+  scene.add(gridHelper);
+
+  const tablePlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(80, 80),
+    new THREE.MeshStandardMaterial({ color: '#060a12', roughness: 0.9, metalness: 0.1 })
+  );
+  tablePlane.rotation.x = -Math.PI / 2;
+  tablePlane.position.y = -0.04;
+  tablePlane.receiveShadow = true;
+  scene.add(tablePlane);
+
+  /* ---------------- 物理世界 ---------------- */
+  const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -28, 0) });
+  world.broadphase = new CANNON.SAPBroadphase(world);
+  world.allowSleep = true;
+  world.solver.iterations = 14;
+
+  const dicePhysMat = new CANNON.Material('dice');
+  const towerPhysMat = new CANNON.Material('tower');
+  const trayPhysMat = new CANNON.Material('tray');
+  world.addContactMaterial(new CANNON.ContactMaterial(dicePhysMat, towerPhysMat, { friction: 0.02, restitution: 0.38 }));
+  world.addContactMaterial(new CANNON.ContactMaterial(dicePhysMat, trayPhysMat, { friction: 0.55, restitution: 0.22 }));
+  world.addContactMaterial(new CANNON.ContactMaterial(dicePhysMat, dicePhysMat, { friction: 0.18, restitution: 0.38 }));
+
+  /* ---------------- 骰塔几何（防卡死架构） ---------------- */
+  const towerGroup = new THREE.Group();
+  scene.add(towerGroup);
+
+  const shaftW = 4.6;
+  const shaftD = 4.0;
+  const shaftH = 11.4;
+  const shaftZ = -3.4;
+  const wallT = 0.22;
+
+  const frameMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.42, metalness: 0.65 });
+  const baffleMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.28, metalness: 0.5 });
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: '#0ea5e9', transparent: true, opacity: 0.14, roughness: 0.1, metalness: 0.1, transmission: 0.2, depthWrite: false,
+  });
+  const neonCyanMat = new THREE.MeshStandardMaterial({ color: '#06b6d4', emissive: '#06b6d4', emissiveIntensity: 1.8, roughness: 0.2 });
+  const velvetMat = new THREE.MeshStandardMaterial({ color: '#111c33', roughness: 0.92, metalness: 0.05 });
+
+  function addStaticBox({ w, h, d, x, y, z, rx = 0, ry = 0, rz = 0, material = frameMat, physMat = towerPhysMat, surfaceTag = 'tower', visible = true }) {
+    if (visible) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      mesh.position.set(x, y, z);
+      mesh.rotation.set(rx, ry, rz);
+      mesh.castShadow = material !== glassMat;
+      mesh.receiveShadow = true;
+      towerGroup.add(mesh);
+    }
+    const body = new CANNON.Body({
+      mass: 0,
+      material: physMat,
+      shape: new CANNON.Box(new CANNON.Vec3(w / 2, h / 2, d / 2)),
+    });
+    body.position.set(x, y, z);
+    body.quaternion.setFromEuler(rx, ry, rz);
+    body.userData = { surfaceTag };
+    world.addBody(body);
+    return body;
+  }
+
+  // 塔身三面墙 + 正面烟熏玻璃
+  addStaticBox({ w: shaftW + wallT * 2, h: shaftH, d: wallT, x: 0, y: shaftH / 2, z: shaftZ - shaftD / 2 - wallT / 2 });
+  addStaticBox({ w: wallT, h: shaftH, d: shaftD, x: -shaftW / 2 - wallT / 2, y: shaftH / 2, z: shaftZ });
+  addStaticBox({ w: wallT, h: shaftH, d: shaftD, x: shaftW / 2 + wallT / 2, y: shaftH / 2, z: shaftZ });
+  const frontGlassH = shaftH - 2.5;
+  addStaticBox({ w: shaftW, h: frontGlassH, d: 0.14, x: 0, y: 2.5 + frontGlassH / 2, z: shaftZ + shaftD / 2 + 0.07, material: glassMat });
+
+  // 赛博霓虹角条
+  const stripGeo = new THREE.BoxGeometry(0.08, shaftH, 0.08);
+  [
+    [-shaftW / 2 - 0.06, shaftH / 2, shaftZ + shaftD / 2 + 0.08],
+    [shaftW / 2 + 0.06, shaftH / 2, shaftZ + shaftD / 2 + 0.08],
+    [-shaftW / 2 - 0.06, shaftH / 2, shaftZ - shaftD / 2 - 0.08],
+    [shaftW / 2 + 0.06, shaftH / 2, shaftZ - shaftD / 2 - 0.08],
+  ].forEach(([sx, sy, sz]) => {
+    const strip = new THREE.Mesh(stripGeo, neonCyanMat);
+    strip.position.set(sx, sy, sz);
+    towerGroup.add(strip);
+  });
+
+  // 顶部漏斗唇口
+  const funnelY = shaftH + 0.45;
+  addStaticBox({ w: shaftW + 1.2, h: 0.16, d: 1.0, x: 0, y: funnelY, z: shaftZ - shaftD / 2 - 0.45, rx: 0.48 });
+  addStaticBox({ w: shaftW + 1.2, h: 0.16, d: 1.0, x: 0, y: funnelY, z: shaftZ + shaftD / 2 + 0.45, rx: -0.48 });
+  addStaticBox({ w: 1.0, h: 0.16, d: shaftD + 1.2, x: -shaftW / 2 - 0.45, y: funnelY, z: shaftZ, rz: -0.48 });
+  addStaticBox({ w: 1.0, h: 0.16, d: shaftD + 1.2, x: shaftW / 2 + 0.45, y: funnelY, z: shaftZ, rz: 0.48 });
+
+  // 三层斜挡板（~36.7°）
+  addStaticBox({ w: 2.85, h: 0.16, d: shaftD - 0.24, x: -1.10, y: 9.0, z: shaftZ, rz: -0.64, material: baffleMat });
+  addStaticBox({ w: 2.85, h: 0.16, d: shaftD - 0.24, x: 1.10, y: 6.3, z: shaftZ, rz: 0.64, material: baffleMat });
+  addStaticBox({ w: 2.75, h: 0.16, d: shaftD - 0.24, x: -1.10, y: 3.8, z: shaftZ, rz: -0.64, material: baffleMat });
+
+  // 底部出口斜坡（~32°）
+  addStaticBox({ w: shaftW - 0.10, h: 0.18, d: 4.5, x: 0, y: 1.05, z: shaftZ + 0.2, rx: 0.56, material: baffleMat });
+
+  // 天鹅绒接骰托盘
+  const trayW = 9.2;
+  const trayD = 7.4;
+  const trayZ = 2.05;
+  const trayWallH = 1.65;
+  const trayWallT = 0.35;
+
+  addStaticBox({ w: trayW, h: 0.28, d: trayD, x: 0, y: 0.14, z: trayZ, material: velvetMat, physMat: trayPhysMat, surfaceTag: 'tray' });
+  const trayLineMat = new THREE.MeshBasicMaterial({ color: '#06b6d4', transparent: true, opacity: 0.28 });
+  const trayBorder = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(trayW - 0.5, 0.02, trayD - 0.5)),
+    trayLineMat
+  );
+  trayBorder.position.set(0, 0.29, trayZ);
+  towerGroup.add(trayBorder);
+
+  addStaticBox({ w: trayW + trayWallT * 2, h: trayWallH, d: trayWallT, x: 0, y: trayWallH / 2, z: trayZ + trayD / 2 + trayWallT / 2, physMat: trayPhysMat, surfaceTag: 'tray' });
+  addStaticBox({ w: trayWallT, h: trayWallH, d: trayD + 1.2, x: -trayW / 2 - trayWallT / 2, y: trayWallH / 2, z: trayZ - 0.4, physMat: trayPhysMat, surfaceTag: 'tray' });
+  addStaticBox({ w: trayWallT, h: trayWallH, d: trayD + 1.2, x: trayW / 2 + trayWallT / 2, y: trayWallH / 2, z: trayZ - 0.4, physMat: trayPhysMat, surfaceTag: 'tray' });
+  const wingW = (trayW - shaftW) / 2;
+  addStaticBox({ w: wingW, h: trayWallH, d: trayWallT, x: -shaftW / 2 - wingW / 2, y: trayWallH / 2, z: shaftZ + shaftD / 2 + 0.1, physMat: trayPhysMat, surfaceTag: 'tray' });
+  addStaticBox({ w: wingW, h: trayWallH, d: trayWallT, x: shaftW / 2 + wingW / 2, y: trayWallH / 2, z: shaftZ + shaftD / 2 + 0.1, physMat: trayPhysMat, surfaceTag: 'tray' });
+
+  // 全局安全地板
+  const safetyFloor = new CANNON.Body({ mass: 0, material: trayPhysMat, shape: new CANNON.Plane() });
+  safetyFloor.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
+  safetyFloor.userData = { surfaceTag: 'tray' };
+  world.addBody(safetyFloor);
+
+  const funnelWorldCenter = new THREE.Vector3(0, shaftH + 1.2, shaftZ);
+
+  /* ---------------- 多面体骰子工厂（贴图 / 几何 / 读值） ---------------- */
+  const textureCache = new Map();
+
+  function createFaceTexture(text, bgColor, accentColor, shapeType = 'square') {
+    const key = `${text}|${bgColor}|${shapeType}`;
+    if (textureCache.has(key)) return textureCache.get(key);
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    const grad = ctx.createRadialGradient(size * 0.45, size * 0.4, 15, size * 0.5, size * 0.5, size * 0.65);
+    grad.addColorStop(0, bgColor);
+    grad.addColorStop(1, '#090d16');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+
+    ctx.strokeStyle = accentColor;
+    ctx.globalAlpha = 0.35;
+    ctx.lineWidth = 8;
+    ctx.strokeRect(10, 10, size - 20, size - 20);
+    ctx.globalAlpha = 1.0;
+
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.65)';
+    ctx.shadowBlur = 8;
+
+    if (shapeType === 'd4') {
+      const [v0, v1, v2] = text;
+      ctx.font = 'bold 54px "JetBrains Mono", sans-serif';
+      ctx.fillText(String(v0), size * 0.50, size * 0.28);
+      ctx.save();
+      ctx.translate(size * 0.27, size * 0.72);
+      ctx.rotate((2 * Math.PI) / 3);
+      ctx.fillText(String(v1), 0, 0);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(size * 0.73, size * 0.72);
+      ctx.rotate((-2 * Math.PI) / 3);
+      ctx.fillText(String(v2), 0, 0);
+      ctx.restore();
+    } else {
+      const str = String(text);
+      const fontSize = str.length >= 2 ? (shapeType === 'tri' ? 76 : 96) : (shapeType === 'tri' ? 92 : 118);
+      ctx.font = `bold ${fontSize}px "JetBrains Mono", sans-serif`;
+      const yOffset = shapeType === 'tri' ? size * 0.58 : size * 0.52;
+      ctx.fillText(str, size * 0.5, yOffset);
+      if (str === '6' || str === '9') {
+        ctx.fillRect(size * 0.36, yOffset + fontSize * 0.44, size * 0.28, 8);
+      }
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    textureCache.set(key, tex);
+    return tex;
+  }
+
+  function buildConvexPolyhedron(verts, faces) {
+    const cannonVerts = verts.map((v) => new CANNON.Vec3(v[0], v[1], v[2]));
+    const fixedFaces = faces.map((face) => {
+      const a = cannonVerts[face[0]];
+      const b = cannonVerts[face[1]];
+      const c = cannonVerts[face[2]];
+      const ab = b.vsub(a);
+      const ac = c.vsub(a);
+      const normal = ab.cross(ac);
+      const centroid = a.vadd(b).vadd(c).scale(1 / 3);
+      if (normal.dot(centroid) < 0) return [...face].reverse();
+      return [...face];
+    });
+    return new CANNON.ConvexPolyhedron({ vertices: cannonVerts, faces: fixedFaces });
+  }
+
+  function buildPolyhedronVisual(verts, faces, labels, color, accent, uvMode = 'polygon') {
+    const positions = [];
+    const uvs = [];
+    const groups = [];
+    const materials = [];
+    const faceDescriptors = [];
+    let vertexCursor = 0;
+
+    faces.forEach((face) => {
+      const v0 = new THREE.Vector3(...verts[face[0]]);
+      const v1 = new THREE.Vector3(...verts[face[1]]);
+      const v2 = new THREE.Vector3(...verts[face[2]]);
+      const e1 = new THREE.Vector3().subVectors(v1, v0);
+      const e2 = new THREE.Vector3().subVectors(v2, v0);
+      const normal = new THREE.Vector3().crossVectors(e1, e2).normalize();
+      const center = new THREE.Vector3();
+      face.forEach((idx) => center.add(new THREE.Vector3(...verts[idx])));
+      center.divideScalar(face.length);
+
+      let orderedFace = [...face];
+      if (normal.dot(center) < 0) {
+        orderedFace.reverse();
+        normal.negate();
+      }
+
+      const ref0 = new THREE.Vector3(...verts[orderedFace[0]]);
+      const uAxis = new THREE.Vector3().subVectors(ref0, center).normalize();
+      const vAxis = new THREE.Vector3().crossVectors(normal, uAxis).normalize();
+
+      let faceUVs = [];
+      if (uvMode === 'd4' && orderedFace.length === 3) {
+        faceUVs = [[0.50, 0.92], [0.08, 0.14], [0.92, 0.14]];
+      } else if (uvMode === 'tri' && orderedFace.length === 3) {
+        faceUVs = [[0.50, 0.92], [0.08, 0.12], [0.92, 0.12]];
+      } else if (uvMode === 'kite' && orderedFace.length === 4) {
+        faceUVs = [[0.50, 0.95], [0.10, 0.45], [0.50, 0.05], [0.90, 0.45]];
+      } else {
+        const proj = orderedFace.map((idx) => {
+          const p = new THREE.Vector3(...verts[idx]).sub(center);
+          return [p.dot(uAxis), p.dot(vAxis)];
+        });
+        let maxR = 0.001;
+        proj.forEach(([px, py]) => { maxR = Math.max(maxR, Math.hypot(px, py)); });
+        faceUVs = proj.map(([px, py]) => [0.5 + (px / maxR) * 0.42, 0.5 + (py / maxR) * 0.42]);
+      }
+
+      const startVertex = vertexCursor;
+      for (let i = 1; i < orderedFace.length - 1; i++) {
+        [0, i, i + 1].forEach((k) => {
+          const p = verts[orderedFace[k]];
+          positions.push(p[0], p[1], p[2]);
+          uvs.push(faceUVs[k][0], faceUVs[k][1]);
+          vertexCursor++;
+        });
+      }
+      const count = vertexCursor - startVertex;
+      groups.push({ start: startVertex, count, materialIndex: groups.length });
+
+      const labelVal = labels[groups.length - 1] ?? labels[faces.indexOf(face)];
+      const tex = createFaceTexture(
+        uvMode === 'd4' ? orderedFace.map((vIdx) => vIdx + 1) : labelVal,
+        color,
+        accent,
+        uvMode === 'd4' ? 'd4' : (uvMode === 'tri' ? 'tri' : 'square')
+      );
+      materials.push(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.25, metalness: 0.15 }));
+      faceDescriptors.push({ normal: normal.clone(), value: labelVal });
+    });
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geometry.computeVertexNormals();
+    groups.forEach((g) => geometry.addGroup(g.start, g.count, g.materialIndex));
+
+    return { geometry, materials, faceDescriptors };
+  }
+
+  const DICE_PROTOTYPES = {};
+  (function initDicePrototypes() {
+    // D4 正四面体
+    {
+      const s = 0.38;
+      const verts = [[s, s, s], [s, -s, -s], [-s, s, -s], [-s, -s, s]];
+      const faces = [[0, 1, 2], [0, 2, 3], [0, 3, 1], [1, 3, 2]];
+      const meta = DICE_MAP.D4;
+      const vis = buildPolyhedronVisual(verts, faces, [4, 2, 3, 1], meta.color, meta.accent, 'd4');
+      DICE_PROTOTYPES.D4 = {
+        ...vis,
+        shape: buildConvexPolyhedron(verts, faces),
+        vertices: verts.map((v) => new THREE.Vector3(...v)),
+        isD4: true,
+      };
+    }
+    // D6 立方体
+    {
+      const s = 0.44;
+      const geo = new THREE.BoxGeometry(s * 2, s * 2, s * 2);
+      const meta = DICE_MAP.D6;
+      const values = [3, 4, 1, 6, 2, 5];
+      const normals = [
+        new THREE.Vector3(1, 0, 0), new THREE.Vector3(-1, 0, 0),
+        new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, -1, 0),
+        new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, -1),
+      ];
+      const materials = values.map((v) => new THREE.MeshStandardMaterial({
+        map: createFaceTexture(v, meta.color, meta.accent, 'square'), roughness: 0.25, metalness: 0.15,
+      }));
+      DICE_PROTOTYPES.D6 = { geometry: geo, materials, faceDescriptors: normals.map((n, i) => ({ normal: n, value: values[i] })), shape: new CANNON.Box(new CANNON.Vec3(s, s, s)) };
+    }
+    // D8 正八面体
+    {
+      const r = 0.58;
+      const verts = [[0, r, 0], [r, 0, 0], [0, 0, r], [-r, 0, 0], [0, 0, -r], [0, -r, 0]];
+      const faces = [[0, 2, 1], [0, 3, 2], [0, 4, 3], [0, 1, 4], [5, 1, 2], [5, 2, 3], [5, 3, 4], [5, 4, 1]];
+      const labels = [1, 2, 3, 4, 8, 7, 6, 5];
+      const meta = DICE_MAP.D8;
+      const vis = buildPolyhedronVisual(verts, faces, labels, meta.color, meta.accent, 'tri');
+      DICE_PROTOTYPES.D8 = { ...vis, shape: buildConvexPolyhedron(verts, faces) };
+    }
+    // D10 / D100 五方梯形二十面体（筝形）
+    {
+      const r = 0.56;
+      const h = 0.58;
+      const beltY = 0.078;
+      const verts = [[0, h, 0], [0, -h, 0]];
+      for (let i = 0; i < 10; i++) {
+        const angle = (i * Math.PI) / 5;
+        const y = i % 2 === 0 ? beltY : -beltY;
+        verts.push([Math.cos(angle) * r, y, Math.sin(angle) * r]);
+      }
+      const faces = [];
+      for (let i = 0; i < 5; i++) {
+        const a = 2 + (i * 2) % 10;
+        const b = 2 + (i * 2 + 1) % 10;
+        const c = 2 + (i * 2 + 2) % 10;
+        faces.push([0, c, b, a]);
+      }
+      for (let i = 0; i < 5; i++) {
+        const a = 2 + (i * 2 + 1) % 10;
+        const b = 2 + (i * 2 + 2) % 10;
+        const c = 2 + (i * 2 + 3) % 10;
+        faces.push([1, a, b, c]);
+      }
+      const shape10 = buildConvexPolyhedron(verts, faces);
+      const labels10 = [1, 3, 5, 7, 9, 10, 8, 6, 4, 2];
+      const vis10 = buildPolyhedronVisual(verts, faces, labels10, DICE_MAP.D10.color, DICE_MAP.D10.accent, 'kite');
+      DICE_PROTOTYPES.D10 = { ...vis10, shape: shape10 };
+      const labels100 = ['00', '20', '40', '60', '80', '90', '70', '50', '30', '10'];
+      const vis100 = buildPolyhedronVisual(verts, faces, labels100, DICE_MAP.D100.color, DICE_MAP.D100.accent, 'kite');
+      DICE_PROTOTYPES.D100 = { ...vis100, shape: shape10 };
+    }
+    // D12 正十二面体
+    {
+      const phi = (1 + Math.sqrt(5)) / 2;
+      const inv = 1 / phi;
+      const scale = 0.35;
+      const rawVerts = [
+        [-1, -1, -1], [-1, -1, 1], [-1, 1, -1], [-1, 1, 1],
+        [1, -1, -1], [1, -1, 1], [1, 1, -1], [1, 1, 1],
+        [0, -inv, -phi], [0, -inv, phi], [0, inv, -phi], [0, inv, phi],
+        [-inv, -phi, 0], [-inv, phi, 0], [inv, -phi, 0], [inv, phi, 0],
+        [-phi, 0, -inv], [phi, 0, -inv], [-phi, 0, inv], [phi, 0, inv],
+      ];
+      const verts = rawVerts.map((v) => [v[0] * scale, v[1] * scale, v[2] * scale]);
+      const faces = [
+        [3, 11, 7, 15, 13], [7, 19, 17, 6, 15], [17, 4, 8, 10, 6], [8, 0, 16, 2, 10],
+        [0, 12, 1, 18, 16], [6, 10, 2, 13, 15], [2, 16, 18, 3, 13], [18, 1, 9, 11, 3],
+        [4, 14, 12, 0, 8], [11, 9, 5, 19, 7], [19, 5, 14, 4, 17], [1, 12, 14, 5, 9],
+      ];
+      const labels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+      const meta = DICE_MAP.D12;
+      const vis = buildPolyhedronVisual(verts, faces, labels, meta.color, meta.accent, 'polygon');
+      DICE_PROTOTYPES.D12 = { ...vis, shape: buildConvexPolyhedron(verts, faces) };
+    }
+    // D20 正二十面体
+    {
+      const t = (1 + Math.sqrt(5)) / 2;
+      const scale = 0.32;
+      const rawVerts = [
+        [-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0],
+        [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t],
+        [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1],
+      ];
+      const verts = rawVerts.map((v) => [v[0] * scale, v[1] * scale, v[2] * scale]);
+      const faces = [
+        [0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11],
+        [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
+        [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
+        [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1],
+      ];
+      const labels = [20, 2, 12, 8, 14, 18, 4, 16, 6, 10, 1, 19, 9, 13, 7, 3, 17, 5, 15, 11];
+      const meta = DICE_MAP.D20;
+      const vis = buildPolyhedronVisual(verts, faces, labels, meta.color, meta.accent, 'tri');
+      DICE_PROTOTYPES.D20 = { ...vis, shape: buildConvexPolyhedron(verts, faces) };
+    }
+  })();
+
+  /* ---------------- 骰子生命周期 / 读值 ---------------- */
+  function readDieValue(die) {
+    const proto = DICE_PROTOTYPES[die.type];
+    const quat = die.mesh.quaternion;
+    if (proto.isD4) {
+      let bestY = -Infinity;
+      let bestIdx = 0;
+      proto.vertices.forEach((v, idx) => {
+        const worldV = v.clone().applyQuaternion(quat);
+        if (worldV.y > bestY) { bestY = worldV.y; bestIdx = idx; }
+      });
+      const val = bestIdx + 1;
+      return { display: String(val), numeric: val };
+    }
+    let bestDot = -Infinity;
+    let bestVal = proto.faceDescriptors[0].value;
+    const up = new THREE.Vector3(0, 1, 0);
+    for (const fd of proto.faceDescriptors) {
+      const worldNormal = fd.normal.clone().applyQuaternion(quat);
+      const dot = worldNormal.dot(up);
+      if (dot > bestDot) { bestDot = dot; bestVal = fd.value; }
+    }
+    const display = String(bestVal);
+    const numeric = display === '00' ? 0 : Number(bestVal);
+    return { display, numeric };
+  }
+
+  function spawnDie(type, laneIndex = 0, rollId = currentRollId) {
+    const proto = DICE_PROTOTYPES[type];
+    if (!proto) return null;
+    if (activeDice.length >= MAX_ACTIVE_DICE) {
+      const oldest = activeDice.shift();
+      if (oldest) { scene.remove(oldest.mesh); world.removeBody(oldest.body); }
+    }
+    const mesh = new THREE.Mesh(proto.geometry, proto.materials);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+
+    const body = new CANNON.Body({
+      mass: 3.0,
+      material: dicePhysMat,
+      shape: proto.shape,
+      linearDamping: 0.04,
+      angularDamping: 0.05,
+      sleepSpeedLimit: 0.12,
+      sleepTimeLimit: 0.65,
+    });
+    const lanes = [-1.05, 0, 1.05];
+    const laneX = lanes[laneIndex % lanes.length] + (Math.random() - 0.5) * 0.45;
+    const startY = shaftH + 1.35 + Math.random() * 0.65;
+    const startZ = shaftZ + (Math.random() - 0.5) * 1.1;
+    body.position.set(laneX, startY, startZ);
+    body.quaternion.setFromEuler(Math.random() * Math.PI * 2, Math.random() * Math.PI * 2, Math.random() * Math.PI * 2);
+    body.velocity.set((Math.random() - 0.5) * 1.6, -2.2 - Math.random() * 1.2, (Math.random() - 0.5) * 1.4);
+    body.angularVelocity.set((Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16);
+    body.userData = { surfaceTag: 'die' };
+    body.addEventListener('collide', (e) => {
+      const impactVel = Math.abs(e.contact.getImpactVelocityAlongNormal());
+      if (impactVel > 1.2) {
+        const otherTag = (e.body && e.body.userData && e.body.userData.surfaceTag) || 'tower';
+        sound.playImpact(impactVel, otherTag);
+      }
+    });
+    world.addBody(body);
+
+    const dieObj = { type, mesh, body, rollId, settled: false, settleTimer: 0, stuckTimer: 0, towerTime: 0, value: null, numericValue: 0 };
+    activeDice.push(dieObj);
+    return dieObj;
+  }
+
+  function clearTray(keepLastRecord = false) {
+    if (autoClearTimer) { clearTimeout(autoClearTimer); autoClearTimer = null; }
+    while (dropTimers.length > 0) clearTimeout(dropTimers.pop());
+    pendingDropCount = 0;
+    for (const d of activeDice) { scene.remove(d.mesh); world.removeBody(d.body); }
+    activeDice.length = 0;
+    rollRecorded = false;
+    if (!keepLastRecord) lastRecordedRoll = null;
+    updateResultsUI();
+  }
+
+  function shakeTower() {
+    sound.ensureContext();
+    cameraShakeTime = 0.42;
+    if (activeDice.length === 0) { showToast('骰塔与托盘内目前没有骰子'); return; }
+    const inTowerDice = activeDice.filter((d) => d.body.position.z < (shaftZ + shaftD / 2 + 0.45));
+    const targets = inTowerDice.length > 0 ? inTowerDice : activeDice;
+    for (const d of targets) {
+      const m = d.body.mass;
+      d.body.wakeUp();
+      d.settled = false;
+      d.settleTimer = 0;
+      d.stuckTimer = 0;
+      d.body.applyImpulse(new CANNON.Vec3((Math.random() - 0.5) * 6.5 * m, (1.8 + Math.random() * 2.2) * m, (3.2 + Math.random() * 2.5) * m));
+      d.body.angularVelocity.set((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14);
+    }
+    sound.playImpact(10, 'tower');
+    updateResultsUI();
+  }
+
+  function dropDiceBatch(typesArray) {
+    if (!typesArray || typesArray.length === 0) return;
+    sound.ensureContext();
+    if (autoClearTimer) { clearTimeout(autoClearTimer); autoClearTimer = null; }
+    if (rollRecorded && activeDice.length > AUTO_CLEAR_THRESHOLD && pendingDropCount === 0) clearTray(true);
+
+    currentRollId = ++rollCounter;
+    rollRecorded = false;
+    const thisRollId = currentRollId;
+    pendingDropCount += typesArray.length;
+    updateResultsUI();
+
+    typesArray.forEach((type, idx) => {
+      const delay = idx === 0 ? 0 : idx * 165 + Math.floor(Math.random() * 30);
+      dropTimers.push(setTimeout(() => {
+        pendingDropCount = Math.max(0, pendingDropCount - 1);
+        spawnDie(type, idx, thisRollId);
+        updateResultsUI();
+      }, delay));
+    });
+  }
+
+  /* ---------------- UI 渲染（工具箱设计语言） ---------------- */
+  function pill(type, value, opts = {}) {
+    const meta = DICE_MAP[type];
+    const nat20 = type === 'D20' && value === '20';
+    const nat1 = type === 'D20' && value === '1';
+    const cls = nat20 ? ' is-nat20' : nat1 ? ' is-nat1' : '';
+    const suffix = nat20 ? ' ✨' : nat1 ? ' 💀' : '';
+    const style = (nat20 || nat1) ? '' : ` style="background:${meta.color}22;border-color:${meta.color}66;color:${meta.accent}"`;
+    const dim = opts.dim ? ' is-pending' : '';
+    return `<span class="tw-pill${cls}${dim}"${style}>${type}: ${value}${suffix}</span>`;
+  }
+
+  function renderDock() {
+    elDockList.innerHTML = DICE_TYPES.map((d) => {
+      const cnt = handful[d.type] || 0;
+      return `
+        <div class="tw-drow">
+          <div class="tw-drag" data-drag-die="${d.type}" title="按住直接拖到塔顶漏斗投掷">
+            <span class="tw-die-badge" style="background:${d.color}26;border-color:${d.color}70;color:${d.accent}">${d.label}</span>
+            <span class="tw-die-meta"><b>${d.label}</b><i>${d.desc}</i></span>
+          </div>
+          <div class="tw-stepper">
+            <button type="button" data-sub="${d.type}" aria-label="移除一颗 ${d.label}">−</button>
+            <span class="${cnt > 0 ? 'on' : ''}">${cnt}</span>
+            <button type="button" data-add="${d.type}" aria-label="添加一颗 ${d.label}">+</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    const totalDiceCount = getHandfulArray().length;
+    elDragHandfulLabel.textContent = `抓起手中骰子（${totalDiceCount} 颗）`;
+
+    const activeGroups = DICE_TYPES.filter((d) => (handful[d.type] || 0) > 0);
+    elHandfulPills.innerHTML = activeGroups.length === 0
+      ? '<span class="tw-empty">点击左侧 + 号添加</span>'
+      : activeGroups.map((d) => {
+        const cnt = handful[d.type];
+        const label = d.type === 'D100' ? `${cnt}×（D100+D10）` : `${cnt}×${d.label}`;
+        return `<span class="tw-pill" style="background:${d.color}22;border-color:${d.color}66;color:${d.accent}">${label}</span>`;
+      }).join('');
+  }
+
+  function renderHistory() {
+    if (rollHistory.length === 0) {
+      elHistoryList.innerHTML = '<div class="tw-empty">暂无历史记录</div>';
+      return;
+    }
+    elHistoryList.innerHTML = rollHistory.map((h) => `
+      <div class="tw-hrow">
+        <span class="tw-htime">${h.time}</span>
+        <span class="tw-hitems">${h.items.join(' · ')}</span>
+        <b class="tw-htotal">= ${h.total}</b>
+      </div>`).join('');
+  }
+
+  function updateResultsUI() {
+    if (activeDice.length === 0 && pendingDropCount === 0) {
+      if (lastRecordedRoll) {
+        setStatus('ok', `上次投掷已记录（${lastRecordedRoll.time}）· 托盘已自动清空`, `${lastRecordedRoll.dice.length} 颗`);
+        elResultPills.innerHTML = lastRecordedRoll.dice.map((item) => pill(item.type, item.value)).join('');
+        elResultTotal.textContent = String(lastRecordedRoll.total);
+        return;
+      }
+      setStatus('idle', '等待投掷 · 拖拽骰子至塔顶漏斗', null);
+      elResultPills.innerHTML = '<span class="tw-empty">托盘内暂无骰子结果</span>';
+      elResultTotal.textContent = '0';
+      return;
+    }
+
+    const totalExpected = activeDice.length + pendingDropCount;
+    const settledDice = activeDice.filter((d) => d.settled);
+    const allSettled = pendingDropCount === 0 && activeDice.length > 0 && settledDice.length === activeDice.length;
+
+    if (allSettled) {
+      setStatus('ok', activeDice.length > AUTO_CLEAR_THRESHOLD
+        ? `投掷完成 · 托盘超过 ${AUTO_CLEAR_THRESHOLD} 颗，即将自动清空…`
+        : `投掷完成 · 已记入历史（托盘 ${activeDice.length}/${AUTO_CLEAR_THRESHOLD} 颗）`, `${totalExpected} 颗`);
+    } else {
+      setStatus('rolling', `骰子翻滚中（${settledDice.length}/${totalExpected}）…`, `${totalExpected} 颗`);
+    }
+
+    let totalSum = 0;
+    let hasNat20 = false;
+    const activePillsHtml = activeDice.map((d) => {
+      if (!d.settled) return pill(d.type, '…', { dim: true });
+      totalSum += d.numericValue;
+      if (d.type === 'D20' && d.numericValue === 20) hasNat20 = true;
+      return pill(d.type, d.value);
+    }).join('');
+    const pendingHintHtml = pendingDropCount > 0
+      ? `<span class="tw-pill is-pending">+${pendingDropCount} 颗下落中…</span>`
+      : '';
+
+    elResultPills.innerHTML = activePillsHtml + pendingHintHtml;
+    elResultTotal.textContent = String(totalSum);
+
+    if (allSettled && !rollRecorded && activeDice.length > 0) {
+      rollRecorded = true;
+      if (hasNat20) sound.playChime();
+      const now = new Date();
+      const timeStr = now.toTimeString().slice(0, 8);
+      const snapshot = activeDice.map((d) => ({ type: d.type, value: d.value, numericValue: d.numericValue }));
+      lastRecordedRoll = { time: timeStr, total: totalSum, dice: snapshot };
+      rollHistory.unshift({ time: timeStr, total: totalSum, items: snapshot.map((d) => `${d.type}:${d.value}`) });
+      if (rollHistory.length > 25) rollHistory.pop();
+      renderHistory();
+      persist();
+      if (activeDice.length > AUTO_CLEAR_THRESHOLD) {
+        if (autoClearTimer) clearTimeout(autoClearTimer);
+        autoClearTimer = setTimeout(() => {
+          autoClearTimer = null;
+          if (pendingDropCount === 0 && rollRecorded && activeDice.length > AUTO_CLEAR_THRESHOLD) clearTray(true);
+        }, 1800);
+      }
+    }
+  }
+
+  function setStatus(kind, text, badge) {
+    elStatusDot.className = `tw-dot is-${kind}`;
+    elStatusText.textContent = text;
+    if (badge) {
+      elDiceCountBadge.textContent = badge;
+      elDiceCountBadge.hidden = false;
+    } else {
+      elDiceCountBadge.hidden = true;
+    }
+  }
+
+  elDockList.addEventListener('click', (e) => {
+    const addBtn = e.target.closest('[data-add]');
+    const subBtn = e.target.closest('[data-sub]');
+    if (addBtn) {
+      const t = addBtn.dataset.add;
+      const step = t === 'D100' ? 2 : 1;
+      if (getHandfulArray().length + step <= 24) {
+        handful[t] = (handful[t] || 0) + 1;
+        renderDock();
+        persist();
+      } else {
+        showToast('单次手中最多可抓起 24 颗骰子');
+      }
+    } else if (subBtn) {
+      const t = subBtn.dataset.sub;
+      if (handful[t] > 0) {
+        handful[t]--;
+        renderDock();
+        persist();
+      }
+    }
+  });
+
+  /* ---------------- 拖拽交互（指针事件，鼠标 + 触屏） ---------------- */
+
+  function getFunnelScreenPos() {
+    const projected = funnelWorldCenter.clone().project(camera);
+    const w = canvasHost.clientWidth;
+    const h = canvasHost.clientHeight;
+    return {
+      x: (projected.x * 0.5 + 0.5) * w,
+      y: (-projected.y * 0.5 + 0.5) * h,
+    };
+  }
+
+  function updateDropZonePosition() {
+    const pos = getFunnelScreenPos();
+    const clampedX = Math.max(80, Math.min(canvasHost.clientWidth - 80, pos.x));
+    const clampedY = Math.max(120, Math.min(canvasHost.clientHeight - 160, pos.y));
+    elDropOverlay.style.left = `${clampedX}px`;
+    elDropOverlay.style.top = `${clampedY}px`;
+    return { x: clampedX, y: clampedY };
+  }
+
+  function startDrag(typesArray, labelText, clientX, clientY) {
+    if (!typesArray || typesArray.length === 0) {
+      showToast('请先点击左侧 + 号添加骰子到手中');
+      return;
+    }
+    sound.ensureContext();
+    dragState = { types: typesArray, label: labelText, inZone: false };
+    controls.enabled = false;
+    elDragGhostText.textContent = labelText;
+    elDragGhost.style.left = `${clientX}px`;
+    elDragGhost.style.top = `${clientY}px`;
+    elDragGhost.hidden = false;
+    updateDropZonePosition();
+    elDropOverlay.hidden = false;
+  }
+
+  elDockList.addEventListener('pointerdown', (e) => {
+    const target = e.target.closest('[data-drag-die]');
+    if (!target) return;
+    e.preventDefault();
+    const type = target.dataset.dragDie;
+    if (type === 'D100') startDrag(['D100', 'D10'], '1×（D100+D10）', e.clientX, e.clientY);
+    else startDrag([type], `1× ${type}`, e.clientX, e.clientY);
+  });
+
+  $('[data-tw="dragHandful"]').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const arr = getHandfulArray();
+    startDrag(arr, `手中 ${arr.length} 颗骰子`, e.clientX, e.clientY);
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!dragState || !active) return;
+    elDragGhost.style.left = `${e.clientX}px`;
+    elDragGhost.style.top = `${e.clientY}px`;
+    const targetPos = updateDropZonePosition();
+    const dist = Math.hypot(e.clientX - canvasHost.getBoundingClientRect().left - targetPos.x, e.clientY - canvasHost.getBoundingClientRect().top - targetPos.y);
+    const hitRadius = canvasHost.clientWidth < 640 ? 140 : 175;
+    dragState.inZone = dist <= hitRadius;
+    if (dragState.inZone) {
+      elDropRing.classList.add('is-hot');
+      elDropLabel.textContent = `松手抛下 ${dragState.types.length} 颗！`;
+    } else {
+      elDropRing.classList.remove('is-hot');
+      elDropLabel.textContent = '拖至此处投入骰塔';
+    }
+  });
+
+  function finishDrag() {
+    if (!dragState) return;
+    const shouldDrop = dragState.inZone;
+    const types = dragState.types;
+    dragState = null;
+    controls.enabled = true;
+    elDragGhost.hidden = true;
+    elDropOverlay.hidden = true;
+    if (shouldDrop) dropDiceBatch(types);
+  }
+  window.addEventListener('pointerup', finishDrag);
+  window.addEventListener('pointercancel', finishDrag);
+
+  /* ---------------- 按钮 ---------------- */
+  root.querySelectorAll('[data-cam]').forEach((btn) => {
+    btn.addEventListener('click', () => moveCameraTo(btn.dataset.cam));
+  });
+  root.querySelector('[data-cam="' + currentCam + '"]').classList.add('is-active');
+
+  $('[data-tw="shake"]').addEventListener('click', shakeTower);
+
+  $('[data-tw="sound"]').addEventListener('click', () => {
+    sound.enabled = !sound.enabled;
+    elSoundOn.hidden = !sound.enabled;
+    elSoundOff.hidden = sound.enabled;
+    persist();
+    showToast(sound.enabled ? '物理碰撞音效已开启' : '物理碰撞音效已静音');
+  });
+
+  $('[data-tw="clearHandful"]').addEventListener('click', () => {
+    DICE_TYPES.forEach((d) => { handful[d.type] = 0; });
+    renderDock();
+    persist();
+  });
+
+  $('[data-tw="quickDrop"]').addEventListener('click', () => {
+    const arr = getHandfulArray();
+    if (arr.length === 0) { showToast('手中还没有骰子，先点左侧 + 号添加或直接拖骰子'); return; }
+    dropDiceBatch(arr);
+  });
+
+  $('[data-tw="clearTray"]').addEventListener('click', () => { clearTray(false); persist(); });
+
+  $('[data-tw="toggleHistory"]').addEventListener('click', () => {
+    const hidden = elHistoryDrawer.hidden;
+    elHistoryDrawer.hidden = !hidden;
+  });
+  $('[data-tw="clearHistory"]').addEventListener('click', () => {
+    rollHistory.length = 0;
+    renderHistory();
+    persist();
+  });
+
+  const dockBody = $('[data-tw="dockBody"]');
+  const dockArrow = $('[data-tw="dockArrow"]');
+  $('[data-tw="toggleDock"]').addEventListener('click', () => {
+    const collapsed = dockBody.classList.toggle('is-collapsed');
+    dockArrow.textContent = collapsed ? '▾' : '▴';
+  });
+
+  /* ---------------- 主循环（两段式防卡死） ---------------- */
+  let lastTime = performance.now();
+  let rafId = 0;
+
+  function animate(now) {
+    if (!active) { rafId = 0; return; }
+    rafId = requestAnimationFrame(animate);
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+
+    // 出口斜坡助推：骰子自然滚入托盘中央
+    for (const d of activeDice) {
+      const pos = d.body.position;
+      const onBottomChute = pos.z >= (shaftZ - shaftD / 2 - 0.15) && pos.z <= (shaftZ + shaftD / 2 + 0.55) && pos.y >= 0.25 && pos.y <= 2.65;
+      if (onBottomChute) {
+        d.body.wakeUp();
+        const m = d.body.mass;
+        if (d.body.velocity.z < 8.5) {
+          const centerGuideX = -pos.x * 1.4 * m;
+          d.body.applyForce(new CANNON.Vec3(centerGuideX, -2.5 * m, 26.0 * m));
+        }
+        if (d.body.angularVelocity.length() < 3.5) d.body.torque.x += 4.5 * m;
+      }
+    }
+
+    world.step(1 / 60, dt, 4);
+
+    let stateChanged = false;
+    for (const d of activeDice) {
+      d.mesh.position.copy(d.body.position);
+      d.mesh.quaternion.copy(d.body.quaternion);
+
+      const pos = d.body.position;
+      const speed = d.body.velocity.length();
+      const angSpeed = d.body.angularVelocity.length();
+      const inTower = pos.z < (shaftZ + shaftD / 2 + 0.35) && pos.y > 0.95;
+
+      if (inTower) {
+        d.towerTime += dt;
+        if (speed < 0.45) d.stuckTimer += dt;
+        else d.stuckTimer = Math.max(0, d.stuckTimer - dt * 2);
+
+        // 一级防卡：塔内停滞 2.2s 轻推
+        if (d.stuckTimer > 2.2) {
+          const m = d.body.mass;
+          d.body.wakeUp();
+          d.body.applyImpulse(new CANNON.Vec3((Math.random() - 0.5) * 3.5 * m, -2.5 * m, 3.8 * m));
+          d.body.angularVelocity.set((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+          d.stuckTimer = 0;
+        }
+        // 二级防卡：塔内 6.5s 强制传送出口
+        if (d.towerTime > 6.5) {
+          d.body.wakeUp();
+          d.body.position.set((Math.random() - 0.5) * 2.2, 1.35, shaftZ + shaftD / 2 + 0.75);
+          d.body.velocity.set((Math.random() - 0.5) * 1.5, -1.2, 6.2 + Math.random() * 1.8);
+          d.body.angularVelocity.set((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+          d.towerTime = 0;
+          d.stuckTimer = 0;
+        }
+      } else {
+        d.stuckTimer = 0;
+        if (pos.y < -2 || Math.abs(pos.x) > 12 || Math.abs(pos.z) > 14) {
+          d.body.position.set((Math.random() - 0.5) * 3, 2.2, trayZ);
+          d.body.velocity.set(0, -1, 0);
+        }
+        if (!d.settled) {
+          if (speed < 0.14 && angSpeed < 0.18) {
+            d.settleTimer += dt;
+            if (d.settleTimer >= 0.42) {
+              d.settled = true;
+              const res = readDieValue(d);
+              d.value = res.display;
+              d.numericValue = res.numeric;
+              stateChanged = true;
+            }
+          } else {
+            d.settleTimer = 0;
+          }
+        } else if (speed > 0.45 || angSpeed > 0.55) {
+          d.settled = false;
+          d.settleTimer = 0;
+          stateChanged = true;
+        }
+      }
+    }
+
+    if (stateChanged) updateResultsUI();
+
+    if (camAnim) {
+      camAnim.t = Math.min(1, camAnim.t + dt * 2.8);
+      const ease = 1 - Math.pow(1 - camAnim.t, 3);
+      camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+      controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+      if (camAnim.t >= 1) camAnim = null;
+    }
+
+    controls.update();
+
+    if (cameraShakeTime > 0) {
+      cameraShakeTime = Math.max(0, cameraShakeTime - dt);
+      const mag = cameraShakeTime * 0.45;
+      camera.position.x += (Math.random() - 0.5) * mag;
+      camera.position.y += (Math.random() - 0.5) * mag;
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  function setActive(v) {
+    if (v && !active) {
+      active = true;
+      lastTime = performance.now();
+      if (!rafId) rafId = requestAnimationFrame(animate);
+    } else if (!v && active) {
+      active = false;
+    }
+  }
+
+  // 初始渲染一帧，避免首切到骰塔时空白闪烁
+  renderer.render(scene, camera);
+
+  renderDock();
+  renderHistory();
+  updateResultsUI();
+
+  return { setActive };
+}
