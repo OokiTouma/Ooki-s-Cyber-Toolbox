@@ -4,8 +4,8 @@
 
 .dice-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 372px;
-  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) 312px;
+  gap: 14px;
   align-items: start;
 }
 
@@ -14,7 +14,7 @@
 
 .dice-tray {
   position: relative;
-  height: clamp(300px, 46vh, 470px);
+  height: clamp(420px, calc(100dvh - 350px), 920px);
   border-radius: var(--r-xl);
   border: 1px solid var(--line);
   background:
@@ -145,20 +145,20 @@
 .val-chip.is-d100 b { color: var(--accent-3); }
 
 /* ---------- 侧栏 ---------- */
-.dice-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.dice-panel, .dice-history { padding: 16px; }
+.dice-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.dice-panel, .dice-history { padding: 14px; }
 .dice-panel-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 .dice-panel-head h2 { font-size: var(--fs-md); font-weight: 700; letter-spacing: -0.01em; }
 .dice-panel-head .dim { font-size: var(--fs-xs); }
 
 /* 骰型选择 */
-.dice-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.dice-picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .die-pick {
   position: relative;
   display: flex;
@@ -166,7 +166,7 @@
   align-items: center;
   justify-content: center;
   gap: 1px;
-  height: 58px;
+  height: 52px;
   padding: 0 4px;
   background: var(--surface-2);
   border: 1px solid var(--line);
@@ -202,9 +202,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  min-height: 34px;
-  margin: 12px 0 14px;
-  padding: 8px;
+  min-height: 30px;
+  margin: 10px 0 12px;
+  padding: 7px;
   background: var(--surface-2);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
@@ -261,7 +261,7 @@
 .dice-presets .chip[data-clear-pool] { font-family: var(--font-sans); color: var(--text-3); }
 
 /* 投掷记录 */
-.dice-history-list { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; padding-right: 2px; }
+.dice-history-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; padding-right: 2px; }
 .hist-item {
   padding: 8px 10px;
   background: var(--surface-2);
@@ -282,18 +282,18 @@
 .hist-item time { font-size: 10.5px; color: var(--text-3); font-family: var(--font-mono); align-self: flex-end; }
 .hist-empty { padding: 18px 8px; text-align: center; font-size: var(--fs-xs); color: var(--text-3); }
 
-.dice-footnote { margin-top: 12px; font-size: var(--fs-xs); color: var(--text-3); line-height: 1.7; }
+.dice-footnote { margin-top: 10px; font-size: var(--fs-xs); color: var(--text-3); line-height: 1.6; }
 .dice-footnote kbd { font-family: var(--font-mono); font-size: 10px; padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); }
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 1180px) {
   .dice-layout { grid-template-columns: 1fr; }
   .dice-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  .dice-history-list { max-height: 260px; }
+  .dice-history-list { max-height: 200px; }
 }
 @media (max-width: 760px) {
   .dice-side { grid-template-columns: 1fr; }
-  .dice-tray { height: clamp(280px, 42vh, 360px); border-radius: var(--r-lg); }
+  .dice-tray { height: clamp(320px, calc(100dvh - 330px), 560px); border-radius: var(--r-lg); }
   .dice-result { gap: 12px; padding: 12px 14px; }
   .dice-total-box { min-width: 76px; padding-right: 12px; }
   .dice-total-box strong { font-size: 30px; }
