@@ -336,7 +336,7 @@ function buildTower(root) {
   const shaftD = 4.0;
   const shaftH = 11.4;
   const shaftZ = -3.4;
-  const wallT = 0.3;
+  const wallT = 0.6;
 
   const frameMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.42, metalness: 0.65 });
   const baffleMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.28, metalness: 0.5 });
@@ -404,12 +404,12 @@ function buildTower(root) {
   // 底部出口斜坡（~32°）
   addStaticBox({ w: shaftW - 0.10, h: 0.18, d: 4.5, x: 0, y: 1.05, z: shaftZ + 0.2, rx: 0.56, material: baffleMat });
 
-  // 天鹅绒接骰托盘（主墙加高防骰子弹跳越墙；塔前翼墙更高，封死出口两侧）
+  // 天鹅绒接骰托盘（堆叠挤压场景：四周墙大幅加高防「满溢」，墙厚防挤压穿透）
   const trayW = 9.2;
   const trayD = 7.4;
   const trayZ = 2.05;
-  const trayWallH = 2.2;
-  const wingH = 2.7;
+  const trayWallH = 3.2;
+  const wingH = 3.2;
   const trayWallT = 0.6;
 
   addStaticBox({ w: trayW, h: 0.28, d: trayD, x: 0, y: 0.14, z: trayZ, material: velvetMat, physMat: trayPhysMat, surfaceTag: 'tray' });
@@ -788,7 +788,7 @@ function buildTower(root) {
     });
     world.addBody(body);
 
-    const dieObj = { type, mesh, body, rollId, settled: false, settleTimer: 0, stuckTimer: 0, towerTime: 0, value: null, numericValue: 0 };
+    const dieObj = { type, mesh, body, rollId, settled: false, settleTimer: 0, stuckTimer: 0, towerTime: 0, value: null, numericValue: 0, scattered: false };
     activeDice.push(dieObj);
     return dieObj;
   }
@@ -1269,15 +1269,21 @@ function buildTower(root) {
 
     world.step(1 / 60, dt, 4);
 
-      // 速度钳制：spawn 重叠等极端情况下防求解器爆炸性弹飞（穿透薄墙的元凶）
-      for (const d of activeDice) {
-        const v = d.body.velocity;
-        const sp = v.length();
-        if (sp > 12) v.scale(12 / sp, v);
-        const w = d.body.angularVelocity;
-        const wsp = w.length();
-        if (wsp > 26) w.scale(26 / wsp, w);
+    // 速度钳制：spawn 重叠等极端情况下防求解器爆炸性弹飞（穿透薄墙的元凶）
+    for (const d of activeDice) {
+      const v = d.body.velocity;
+      const sp = v.length();
+      if (sp > 12) v.scale(12 / sp, v);
+      const w = d.body.angularVelocity;
+      const wsp = w.length();
+      if (wsp > 26) w.scale(26 / wsp, w);
+      // 出塔入托盘首次触地：随机横向冲量散布落点，防止骰子集中堆叠到溢出墙顶
+      if (!d.scattered && d.body.position.z > 0.4 && d.body.position.y < 1.6) {
+        d.scattered = true;
+        const m = d.body.mass;
+        d.body.applyImpulse(new CANNON.Vec3((Math.random() - 0.5) * 5.5 * m, 1.1 * m, (Math.random() - 0.5) * 2.2 * m));
       }
+    }
 
     let stateChanged = false;
     for (const d of activeDice) {
@@ -1313,9 +1319,15 @@ function buildTower(root) {
         }
       } else {
         d.stuckTimer = 0;
-        if (pos.y < -2 || Math.abs(pos.x) > 12 || Math.abs(pos.z) > 14) {
-          d.body.position.set((Math.random() - 0.5) * 3, 2.2, trayZ);
-          d.body.velocity.set(0, -1, 0);
+        // 出界回收兜底：挤压/穿透漏出的骰子传送回托盘上空重新落下，一颗不丢。
+        // 塔区（z<-1.65）贴地且超出塔身宽度也视为漏出（对应「塔左侧地上出现骰子」）
+        const towerZoneLeak = pos.z < -1.65 && pos.y < 1.0 && Math.abs(pos.x) > 3.2;
+        if (pos.y < -2 || Math.abs(pos.x) > 5.6 || pos.z < -6.4 || pos.z > 6.8 || towerZoneLeak) {
+          d.body.position.set((Math.random() - 0.5) * 3, 3.5, trayZ);
+          d.body.velocity.set((Math.random() - 0.5) * 1.5, -1, (Math.random() - 0.5) * 1.5);
+          d.body.angularVelocity.set((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+          d.settled = false;
+          d.settleTimer = 0;
         }
         if (!d.settled) {
           if (speed < 0.14 && angSpeed < 0.18) {
