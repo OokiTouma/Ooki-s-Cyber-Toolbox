@@ -39,7 +39,7 @@
     if (!opts || !opts.silent) setHash(name);
     document.body.dataset.page = NAV[name];
     if (window.TB && window.TB.shell && typeof window.TB.shell.setActive === 'function') window.TB.shell.setActive(NAV[name]);
-    document.title = `${TITLES[name]} | 阿正的赛博工具箱`;
+    document.title = `${TITLES[name]} | 大木的赛博工具箱`;
     if (name === 'dm') syncDmTheme();
     if (name === 'track' || name === 'build') {
       const v = $('#' + TABS[name][1]);

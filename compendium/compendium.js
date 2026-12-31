@@ -581,7 +581,7 @@
   function renderPage() {
     const t = TYPES[state.type];
     TB.shell.setActive(state.type);
-    document.title = `${t.title} · 资料库 | 阿正的赛博工具箱`;
+    document.title = `${t.title} · 资料库 | 大木的赛博工具箱`;
     const f = state.filters[state.type];
     view().innerHTML = `
       ${renderHeader()}

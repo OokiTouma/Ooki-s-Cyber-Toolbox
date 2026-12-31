@@ -809,7 +809,7 @@
           ${f.choice && f.choice.spec.kind === 'option' ? f.choice.spec.options.filter((op) => f.choice.picked.includes(op.id)).map((op) => `<div class="fx-opt"><b>${esc(op.name)}</b>：${esc(op.desc || '')}</div>`).join('') : ''}
         </div>`).join('')}
       </section>`).join('')}
-      <div class="sheet-foot"><span>阿正的赛博工具箱 · 特性说明</span><span>${esc(ch.name || '')} · 等级 ${totalLevel()}</span></div>`;
+      <div class="sheet-foot"><span>大木的赛博工具箱 · 特性说明</span><span>${esc(ch.name || '')} · 等级 ${totalLevel()}</span></div>`;
   }
 
   function derivedFeatures() {
@@ -1006,7 +1006,7 @@
       </div>
 
       <div class="sheet-foot">
-        <span>阿正的赛博工具箱 · 角色卡</span>
+        <span>大木的赛博工具箱 · 角色卡</span>
         <span>等级 ${totalLevel()} · 更新于 ${new Date().toLocaleDateString('zh-CN')}</span>
       </div>`;
 
@@ -2519,7 +2519,7 @@
   }
 
   function onExport() {
-    const payload = { app: 'AZ-Cyber-Toolbox', type: 'character', version: 3, exportedAt: new Date().toISOString(), character: ch };
+    const payload = { app: 'Ooki-Cyber-Toolbox', type: 'character', version: 3, exportedAt: new Date().toISOString(), character: ch };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);

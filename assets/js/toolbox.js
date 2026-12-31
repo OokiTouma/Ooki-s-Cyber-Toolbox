@@ -1,5 +1,5 @@
 /* ============================================================
-   阿正的赛博工具箱 · 运行时核心
+   大木的赛博工具箱 · 运行时核心
    - TB.icon      图标
    - TB.store     本地存储
    - TB.ui        轻提示 / 弹窗 / 确认
@@ -278,7 +278,7 @@
         <button class="icon-btn tb-hamburger" type="button" aria-label="打开导航" data-drawer-open>${TB.icon('menu')}</button>
         <a class="tb-brand" href="${TB.url('')}" aria-label="返回首页">
           <span class="tb-brand-mark">${TB.icon('bolt')}</span>
-          <span class="tb-brand-text">阿正的赛博工具箱</span>
+          <span class="tb-brand-text">大木的赛博工具箱</span>
           <span class="tb-brand-sub">D&amp;D 5E</span>
         </a>
         <button class="tb-search-trigger" type="button" data-palette-open aria-label="搜索">
@@ -289,7 +289,7 @@
         <div class="tb-topbar-spacer"></div>
         <div class="tb-topbar-actions">
           <button class="icon-btn" type="button" title="切换明暗主题" aria-label="切换明暗主题" data-theme-toggle><span data-theme-icon style="display:grid"></span></button>
-          <a class="icon-btn" href="https://github.com/ookitouma/AZ-s-Cyber-Toolbox" target="_blank" rel="noopener" title="GitHub 仓库" aria-label="GitHub 仓库">${TB.icon('github')}</a>
+          <a class="icon-btn" href="https://github.com/ookitouma/Ooki-s-Cyber-Toolbox" target="_blank" rel="noopener" title="GitHub 仓库" aria-label="GitHub 仓库">${TB.icon('github')}</a>
         </div>`;
 
       /* 侧边栏 */

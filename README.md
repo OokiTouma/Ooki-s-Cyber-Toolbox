@@ -1,8 +1,8 @@
-# 阿正的赛博工具箱
+# 大木的赛博工具箱
 
 为地下城主与冒险者打造的本地优先 D&D 5E 跑团工作台：查资料、建角色、投骰子、追战斗、带团跑团，全部在浏览器本地完成，离线可用。
 
-- 线上地址：<https://ookitouma.github.io/AZ-s-Cyber-Toolbox/>
+- 线上地址：<https://ookitouma.github.io/Ooki-s-Cyber-Toolbox/>
 - 纯静态站点：无需构建、无需后端，克隆后直接用浏览器打开 `index.html` 即可（`file://` 下所有站内链接均已补全为显式 `index.html`，不会跳到目录索引）。
 
 > 本仓库为 v3 重构版本：重做了信息架构、导航壳、设计系统与资料库，新增统一数据层，并按 `dnd.center/card` 的字段结构重写了角色卡生成器。旧版单页工具（骰子 / 战斗 / 城主）保留原有功能，统一收进新的导航壳中。
@@ -177,7 +177,7 @@
 导出 JSON 格式：
 
 ```json
-{ "app": "AZ-Cyber-Toolbox", "type": "character", "version": 3, "exportedAt": "…", "character": { … } }
+{ "app": "Ooki-Cyber-Toolbox", "type": "character", "version": 3, "exportedAt": "…", "character": { … } }
 ```
 
 ### 7. 骰子模拟器（3D 骰盘）
