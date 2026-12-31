@@ -176,7 +176,7 @@
   function monsterSummary(m) {
     const acts = (m.detail && Array.isArray(m.detail.actions)) ? m.detail.actions : [];
     return acts
-      .filter((a) => a && (a.attack || a.damage || a.hit || a.save || a.heal))
+      .filter((a) => a && (a.attack || a.damage || a.hit || a.save || a.heal || a.effect))
       .slice(0, 3)
       .map((a) => {
         const parts = [a.name];
@@ -185,6 +185,7 @@
         else if (a.hit) parts.push(a.hit);
         if (a.save) parts.push(a.save);
         if (a.heal) parts.push(a.heal);
+        if (a.effect) parts.push(a.effect);
         return parts.filter(Boolean).join(' · ');
       })
       .join(' / ');

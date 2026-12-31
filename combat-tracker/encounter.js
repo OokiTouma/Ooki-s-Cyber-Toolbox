@@ -401,9 +401,9 @@
         const meta = [m.size, m.type].filter(Boolean).join('') + (m.alignment ? '，' + m.alignment : '');
         const acts = (m.detail && Array.isArray(m.detail.actions)) ? m.detail.actions : [];
         const attackSummary = acts
-          .filter((a) => a && (a.attack || a.damage || a.hit || a.save || a.heal))
+          .filter((a) => a && (a.attack || a.damage || a.hit || a.save || a.heal || a.effect))
           .slice(0, 3)
-          .map((a) => [a.name, a.attack, a.damage || a.hit, a.save, a.heal].filter(Boolean).join(' · '))
+          .map((a) => [a.name, a.attack, a.damage || a.hit, a.save, a.heal, a.effect].filter(Boolean).join(' · '))
           .join(' / ');
         combatants.push({
           name: e.count > 1 ? `${m.name} ${i + 1}` : m.name,
@@ -493,7 +493,7 @@
     const kvObj = (label, obj) => obj && Object.keys(obj).length
       ? `<div class="enc-dkv"><span>${label}</span><b>${Object.entries(obj).map(([k, v]) => `${esc(k)} ${esc(v)}`).join('，')}</b></div>` : '';
     const traitList = (items) => `<div class="trait-list">${items.map((x) => {
-      const tags = [x.attack, x.damage, x.save, x.heal].filter(Boolean).map((t) => `<span class="enc-dtag">${esc(t)}</span>`).join('');
+      const tags = [x.attack, x.damage, x.save, x.heal, x.effect].filter(Boolean).map((t) => `<span class="enc-dtag">${esc(t)}</span>`).join('');
       return `<div class="trait"><div class="trait-name">${esc(x.name)}${tags ? `<span class="enc-dtags">${tags}</span>` : ''}</div>${x.description ? `<div class="trait-desc">${esc(x.description)}</div>` : ''}</div>`;
     }).join('')}</div>`;
     const sec = (title, items) => items && items.length ? `<div class="cmp-block"><h3>${title}</h3>${traitList(items)}</div>` : '';

@@ -172,6 +172,21 @@ function extractAttackBits(description) {
   if (saveM) {
     out.save = `DC${saveM[1]} ${saveM[2]}豁免`;
     if (/豁免成功[^。]*减半|伤害减半/.test(description)) out.save += ' · 成功减半';
+    // 纯控制（无伤害无治疗）：抽一句「豁免失败」后果作为效果摘要
+    if (!out.damage && !out.heal) {
+      let eff = '';
+      const failM = description.match(/豁免失败[^。；]{0,70}/);
+      if (failM) eff = failM[0];
+      else { const elseM = description.match(/否则\s*将?[^。；]{0,40}/); if (elseM) eff = elseM[0]; }
+      eff = (eff || '')
+        .replace(/^豁免失败(者|的生物|的目标)?/, '')
+        .replace(/^否则\s*将?/, '')
+        .replace(/^[，,]/, '')
+        .replace(/^[则即]/, '')
+        .split(/[，,]并且|；|，或直到|，或/)[0]
+        .trim();
+      if (eff) out.effect = eff.slice(0, 42);
+    }
   }
   return out;
 }
