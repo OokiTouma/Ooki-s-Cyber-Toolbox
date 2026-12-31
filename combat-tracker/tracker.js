@@ -467,7 +467,7 @@
         <span class="nm"><b>${esc(m.name)}</b>${m.nameEn ? `<i>${esc(m.nameEn)}</i>` : ''}</span>
         <span class="st">AC ${m.ac != null ? m.ac : '—'} · HP ${m.hp != null ? m.hp : '—'}</span>
         <span class="cr">CR ${esc(m.cr)}</span>
-        <span class="add">${icon('plus')}加入</span>
+        <span class="add" aria-hidden="true">${icon('plus')}</span>
       </button>`).join('') + (list.length > shown.length ? `<div class="cb-lib-empty">仅显示前 ${shown.length} 条，输入关键词缩小范围。</div>` : '');
     };
 

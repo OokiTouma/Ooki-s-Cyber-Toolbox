@@ -408,7 +408,8 @@
 .cb-librow .nm i { font-style: normal; font-size: var(--fs-xs); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cb-librow .st { font-size: var(--fs-xs); color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cb-librow .cr { font-size: var(--fs-xs); font-weight: 700; color: var(--accent-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.cb-librow .add { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: var(--r-full); font-size: var(--fs-xs); font-weight: 650; color: var(--accent); background: rgba(var(--accent-rgb), 0.12); border: 1px solid rgba(var(--accent-rgb), 0.3); }
+.cb-librow .add { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 26px; height: 26px; border-radius: var(--r-full); color: var(--accent); background: rgba(var(--accent-rgb), 0.12); border: 1px solid rgba(var(--accent-rgb), 0.3); }
+.cb-librow .add svg { width: 14px; height: 14px; }
 .cb-librow:hover .add { color: var(--accent-ink); background: var(--accent); border-color: transparent; }
 .cb-lib-empty { padding: 26px 10px; text-align: center; font-size: var(--fs-sm); color: var(--text-3); }
 .cb-lib-hint { margin: 0; font-size: var(--fs-xs); color: var(--text-3); }
