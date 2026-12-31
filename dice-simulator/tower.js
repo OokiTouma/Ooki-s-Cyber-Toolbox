@@ -953,7 +953,7 @@ function buildTower(root) {
     }).join('');
 
     const totalDiceCount = getHandfulArray().length;
-    elDragHandfulLabel.textContent = `抓起手中骰子（${totalDiceCount} 颗）`;
+    elDragHandfulLabel.textContent = `抓起骰子（${totalDiceCount} 颗）`;
 
     const activeGroups = DICE_TYPES.filter((d) => (handful[d.type] || 0) > 0);
     elHandfulPills.innerHTML = activeGroups.length === 0
@@ -1117,13 +1117,13 @@ function buildTower(root) {
     elDropOverlay.hidden = false;
   }
 
+  // 骰子库行：短按 = 直接投掷 1 颗（手机主要交互）；拖动 = 拖到漏斗投放
+  let dockPress = null;
   elDockList.addEventListener('pointerdown', (e) => {
     const target = e.target.closest('[data-drag-die]');
-    if (!target) return;
+    if (!target || e.target.closest('[data-add]') || e.target.closest('[data-sub]')) return;
     e.preventDefault();
-    const type = target.dataset.dragDie;
-    if (type === 'D100') startDrag(['D100', 'D10'], '1×（D100+D10）', e.clientX, e.clientY);
-    else startDrag([type], `1× ${type}`, e.clientX, e.clientY);
+    dockPress = { type: target.dataset.dragDie, x: e.clientX, y: e.clientY, moved: false };
   });
 
   $('[data-tw="dragHandful"]').addEventListener('pointerdown', (e) => {
@@ -1133,6 +1133,15 @@ function buildTower(root) {
   });
 
   window.addEventListener('pointermove', (e) => {
+    if (dockPress && !dockPress.moved) {
+      if (Math.hypot(e.clientX - dockPress.x, e.clientY - dockPress.y) > 10) {
+        dockPress.moved = true;
+        const t = dockPress.type;
+        if (t === 'D100') startDrag(['D100', 'D10'], '1×（D100+D10）', e.clientX, e.clientY);
+        else startDrag([t], `1× ${t}`, e.clientX, e.clientY);
+      }
+      return;
+    }
     if (!dragState || !active) return;
     elDragGhost.style.left = `${e.clientX}px`;
     elDragGhost.style.top = `${e.clientY}px`;
@@ -1150,6 +1159,17 @@ function buildTower(root) {
   });
 
   function finishDrag() {
+    if (dockPress) {
+      const p = dockPress;
+      dockPress = null;
+      if (!p.moved && active) {
+        // 点按直接投掷一颗：手机上不需要拖拽也能玩
+        const t = p.type;
+        sound.ensureContext();
+        dropDiceBatch(t === 'D100' ? ['D100', 'D10'] : [t]);
+        showToast(`已投掷 1× ${t === 'D100' ? 'D100+D10' : t}`);
+      }
+    }
     if (!dragState) return;
     const shouldDrop = dragState.inZone;
     const types = dragState.types;
@@ -1186,7 +1206,7 @@ function buildTower(root) {
 
   $('[data-tw="quickDrop"]').addEventListener('click', () => {
     const arr = getHandfulArray();
-    if (arr.length === 0) { showToast('手中还没有骰子，先点左侧 + 号添加或直接拖骰子'); return; }
+    if (arr.length === 0) { showToast('手中还没有骰子：点 + 加入手中，或直接点按骰子行投掷'); return; }
     dropDiceBatch(arr);
   });
 
@@ -1204,6 +1224,11 @@ function buildTower(root) {
 
   const dockBody = $('[data-tw="dockBody"]');
   const dockArrow = $('[data-tw="dockArrow"]');
+  // 手机（窄屏）默认收起骰子库抽屉：画布不被遮挡，点按骰子行即可直接投掷
+  if (window.matchMedia('(max-width: 760px)').matches) {
+    dockBody.classList.add('is-collapsed');
+    dockArrow.textContent = '▾';
+  }
   $('[data-tw="toggleDock"]').addEventListener('click', () => {
     const collapsed = dockBody.classList.toggle('is-collapsed');
     dockArrow.textContent = collapsed ? '▾' : '▴';
