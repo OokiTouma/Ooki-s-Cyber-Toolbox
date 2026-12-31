@@ -153,7 +153,7 @@ function parseSectionItems(lines) {
   return { items, prelude: prelude.join('') };
 }
 
-// 从动作 / 反应描述里抽武器攻击加值与伤害，供战斗追踪器攻击摘要使用
+// 从动作 / 反应描述里抽武器攻击加值、伤害、治疗与豁免，供战斗追踪器攻击摘要使用
 function extractAttackBits(description) {
   const out = {};
   const atkM = description.match(/(近战武器攻击|远程武器攻击|魔法武器攻击|法术攻击)/);
@@ -161,6 +161,18 @@ function extractAttackBits(description) {
   if (atkM && hitM) out.attack = `命中${hitM[1]}`;
   const dmgM = description.match(/命中：\s*([^。，]+(?:（[^）]+）[^。，]*)?)/);
   if (dmgM) out.damage = dmgM[1].replace(/\s+/g, '').trim();
+  // 兜底：吐息 / 凝视 / 喷射等非「命中：」句式，伤害写在豁免失败句里
+  if (!out.damage) {
+    const m = description.match(/(\d+（\s*\d+d\d+(?:\s*[+−-]\s*\d+)?\s*）\s*点[^，。；]*?伤害)/);
+    if (m) out.damage = m[1].replace(/\s+/g, '');
+  }
+  const healM = description.match(/(?:恢复|回复)\s*(\d+（\s*\d+d\d+(?:\s*[+−-]\s*\d+)?\s*）\s*点[^，。；]*?生命值?)/);
+  if (healM) out.heal = healM[1].replace(/\s+/g, '');
+  const saveM = description.match(/DC\s*(\d+)\s*的?\s*([\u4e00-\u9fa5]{1,4})豁免/);
+  if (saveM) {
+    out.save = `DC${saveM[1]} ${saveM[2]}豁免`;
+    if (/豁免成功[^。]*减半|伤害减半/.test(description)) out.save += ' · 成功减半';
+  }
   return out;
 }
 
@@ -239,7 +251,7 @@ function extractDetail(lines, acIdx, crIdx) {
     if (!arr.length) continue;
     const { items, prelude } = parseSectionItems(arr);
     const enriched = items.map((it) => {
-      if (key === 'actions' || key === 'reactions') Object.assign(it, extractAttackBits(it.description));
+      if (key === 'actions' || key === 'reactions' || key === 'legendary' || key === 'lair') Object.assign(it, extractAttackBits(it.description));
       return it;
     });
     if (key === 'legendary' || key === 'lair') {
