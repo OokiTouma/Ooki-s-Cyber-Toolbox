@@ -92,15 +92,29 @@
       TYPES.map((t) => `<option value="${esc(t)}">${esc(t)}</option>`).join('');
   }
 
+  // 常见社区译名别名：数据用官方译名（地精/大地精），玩家常搜「哥布林」「高精」
+  const SEARCH_ALIASES = [
+    { q: '哥布林', target: '地精' },
+    { q: '高精', target: '大地精' },
+    { q: '熊地精', target: '地精' },
+  ];
+
+  function queryVariants(q) {
+    const out = [q];
+    for (const a of SEARCH_ALIASES) if (q.includes(a.q)) out.push(a.target);
+    return out;
+  }
+
   function filteredMonsters() {
     const q = view.q.trim().toLowerCase();
     let lo = -Infinity, hi = Infinity;
     if (view.cr) { const [a, b] = view.cr.split('-').map(Number); lo = a; hi = b; }
+    const variants = q ? queryVariants(q) : [];
     return MONSTERS.filter((m) => {
       if (view.type && m.type !== view.type) return false;
       const cr = R.crNum(m.cr);
       if (cr < lo || cr > hi) return false;
-      if (q && !(`${m.name} ${m.nameEn}`.toLowerCase().includes(q))) return false;
+      if (q && !variants.some((w) => `${m.name} ${m.nameEn}`.toLowerCase().includes(w))) return false;
       return true;
     });
   }

@@ -972,7 +972,12 @@ class DMAssistantApp {
             encounter: this.buildEncounterTransfer(scene.combat, options)
         };
 
-        localStorage.setItem('dmToCombatTransfer', JSON.stringify(transferData));
+        try {
+            localStorage.setItem('dmToCombatTransfer', JSON.stringify(transferData));
+        } catch (err) {
+            this.notifications.show('本地存储不可用，无法推送遭遇（浏览器可能禁用了存储）。', 'error', 2400);
+            return;
+        }
         this.closeTransferModal();
 
         if (options.openInNewTab) {
@@ -2341,14 +2346,16 @@ class DMAssistantApp {
     recordToolUsage() {
         const toolId = 'dm-assistant';
         const toolName = '城主辅助工具';
-        const usageMap = JSON.parse(localStorage.getItem('toolUsageStats') || '{}');
-        usageMap[toolId] = (usageMap[toolId] || 0) + 1;
-        localStorage.setItem('toolUsageStats', JSON.stringify(usageMap));
+        try {
+            const usageMap = JSON.parse(localStorage.getItem('toolUsageStats') || '{}');
+            usageMap[toolId] = (usageMap[toolId] || 0) + 1;
+            localStorage.setItem('toolUsageStats', JSON.stringify(usageMap));
 
-        const recentTools = JSON.parse(localStorage.getItem('recentTools') || '[]')
-            .filter(item => item.id !== toolId);
-        recentTools.unshift({ id: toolId, name: toolName, href: 'dm-assistant/index.html', timestamp: Date.now() });
-        localStorage.setItem('recentTools', JSON.stringify(recentTools.slice(0, 5)));
+            const recentTools = JSON.parse(localStorage.getItem('recentTools') || '[]')
+                .filter(item => item.id !== toolId);
+            recentTools.unshift({ id: toolId, name: toolName, href: 'dm-assistant/index.html', timestamp: Date.now() });
+            localStorage.setItem('recentTools', JSON.stringify(recentTools.slice(0, 5)));
+        } catch (err) { /* 隐私模式等场景忽略统计 */ }
     }
 
     escapeHtml(value) {
