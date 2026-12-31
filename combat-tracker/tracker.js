@@ -179,7 +179,8 @@
       .filter((a) => a && (a.attack || a.damage || a.hit || a.save || a.heal || a.effect))
       .slice(0, 3)
       .map((a) => {
-        const parts = [a.name];
+        const times = a.atkCount && a.atkCount !== 1 ? ` ×${a.atkCount}` : '';
+        const parts = [a.name + times];
         if (a.attack) parts.push(a.attack);
         if (a.damage) parts.push(a.damage);
         else if (a.hit) parts.push(a.hit);

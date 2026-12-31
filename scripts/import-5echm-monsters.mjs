@@ -153,9 +153,46 @@ function parseSectionItems(lines) {
   return { items, prelude: prelude.join('') };
 }
 
+// 多重攻击次数：解析「发动/进行两次攻击：一次啃咬和两次爪击」句式。
+// 多重攻击条目记总次数（骰子次数保留表达式，如 1d4），并反查清单把次数标注到同名武器动作。
+const CN_NUM = { 一: 1, 两: 2, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+const cnCount = (raw) => (/^\d+d\d+$/.test(raw) ? raw : /^\d+$/.test(raw) ? Number(raw) : CN_NUM[raw] || null);
+
+function applyMultiattackCounts(detail) {
+  const lists = [];
+  if (Array.isArray(detail.actions)) lists.push(detail.actions);
+  if (Array.isArray(detail.reactions)) lists.push(detail.reactions);
+  if (detail.legendary && Array.isArray(detail.legendary.items)) lists.push(detail.legendary.items);
+  for (const list of lists) {
+    // 页面可能同时含 2014/2024 两版数据（如骨魔），多重攻击条目不止一条——逐条处理
+    const multis = list.filter((a) => /^多重攻击/.test(a.name || ''));
+    for (const multi of multis) {
+      const desc = multi.description || '';
+      const totalM = desc.match(/(?:发动|进行|总共|使用)\s*(\d+d\d+|[一两二三四五六七八九十]|\d+)次/);
+      if (totalM) multi.atkCount = cnCount(totalM[1]);
+      // 清单反查：以次数词（一次/两次/…/N次/1d4次）为段首锚点切分，
+      // 段名到「攻击/轰击/打击」后缀、标点、下一个次数词或串尾为止——
+      // 兼容「一次啃咬和两次爪击」「一次啃咬一次爪击」「两次爪击，一次钉刺攻击」等句式
+      const CNT = '一次|两次|三次|四次|五次|六次|七次|八次|九次|十次|\\d+d\\d+次|\\d+次';
+      const SEG = new RegExp('(' + CNT + ')\\s*([^，。；：]+?)(?=(?:攻击|轰击|打击)|[，。；：:]|(?:' + CNT + ')|$)', 'g');
+      let seg;
+      const first = { count: null };
+      while ((seg = SEG.exec(desc))) {
+        const count = cnCount(seg[1].replace(/次$/, ''));
+        if (count && !first.count) first.count = count;
+        const segName = seg[2].replace(/^(?:该|其)/, '').replace(/(?:攻击|轰击|打击)$/, '').trim();
+        if (!count || !segName || ['近战', '远程', '魔法', '武器', '法术', '攻击', '轰击', '打击'].includes(segName) || segName.length > 10) continue;
+        const hit = list.find((a) => a !== multi && (a.name === segName || a.name.includes(segName) || segName.includes(a.name)));
+        if (hit) hit.atkCount = count;
+      }
+      // 兜底：「发两次拳击攻击」这类非「发动」句式，取清单第一段次数
+      if (!multi.atkCount && first.count) multi.atkCount = first.count;
+    }
+  }
+}
+
 // 从动作 / 反应描述里抽武器攻击加值、伤害、治疗与豁免，供战斗追踪器攻击摘要使用
-function extractAttackBits(description) {
-  const out = {};
+function extractAttackBits(description) {  const out = {};
   const atkM = description.match(/(近战武器攻击|远程武器攻击|魔法武器攻击|法术攻击)/);
   const hitM = description.match(/命中\s*([+-]?\d+)/);
   if (atkM && hitM) out.attack = `命中${hitM[1]}`;
@@ -275,6 +312,7 @@ function extractDetail(lines, acIdx, crIdx) {
       detail[key] = enriched;
     }
   }
+  applyMultiattackCounts(detail);
   const hasContent = detail.traits?.length || detail.actions?.length || detail.reactions?.length
     || detail.legendary?.items?.length || detail.lair?.items?.length || kv.savingThrows || kv.skills || kv.speed;
   return hasContent ? detail : null;

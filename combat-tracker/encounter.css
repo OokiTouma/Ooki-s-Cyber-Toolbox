@@ -156,6 +156,12 @@
 .enc-dkv { display: flex; gap: 8px; font-size: var(--fs-xs); line-height: 1.6; min-width: 0; }
 .enc-dkv span { color: var(--text-3); flex: 0 0 auto; }
 .enc-dkv b { color: var(--text-2); font-weight: 500; min-width: 0; }
+.enc-dtag.is-count {
+  font-weight: 800;
+  color: var(--accent-3);
+  border-color: rgba(var(--accent3-rgb), 0.5);
+  background: rgba(var(--accent3-rgb), 0.14);
+}
 .enc-dintro { font-size: var(--fs-xs); color: var(--text-3); line-height: 1.7; margin-bottom: 8px; }
 .enc-dtags { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-left: 8px; }
 .enc-dtag { padding: 1px 7px; border-radius: var(--r-full); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--accent); background: rgba(var(--accent-rgb), 0.12); border: 1px solid rgba(var(--accent-rgb), 0.3); white-space: nowrap; }

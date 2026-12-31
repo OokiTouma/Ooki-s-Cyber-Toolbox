@@ -2629,21 +2629,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "啵灵蛙发动两次近战攻击：一次矛攻击和一次啃咬攻击。"
+     "description": "啵灵蛙发动两次近战攻击：一次矛攻击和一次啃咬攻击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+3，触及5尺，单一目标。命中：3（1d4+1）点钝击伤害。",
      "attack": "命中+3",
-     "damage": "3（1d4+1）点钝击伤害"
+     "damage": "3（1d4+1）点钝击伤害",
+     "atkCount": 1
     },
     {
      "name": "矛 Spear",
      "nameEn": "Spear",
      "description": "近战或远程武器攻击：命中+3，触及5尺或射程20/60尺，单一目标。命中：4（1d6+1）点穿刺伤害，或使用双手发动近战攻击时5（1d8+1）点穿刺伤害。",
      "attack": "命中+3",
-     "damage": "4（1d6+1）点穿刺伤害"
+     "damage": "4（1d6+1）点穿刺伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -2931,21 +2934,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "二元冢发动两次拳击攻击或两次标枪攻击。"
+     "description": "二元冢发动两次拳击攻击或两次标枪攻击。",
+     "atkCount": 2
     },
     {
      "name": "拳击 Fist",
      "nameEn": "Fist",
      "description": "近战武器攻击：命中+2，触及5尺，单一目标。命中：2（1d4）点钝击伤害。",
      "attack": "命中+2",
-     "damage": "2（1d4）点钝击伤害"
+     "damage": "2（1d4）点钝击伤害",
+     "atkCount": 2
     },
     {
      "name": "标枪 Jacelin",
      "nameEn": "Jacelin",
      "description": "近战或远程武器攻击：命中+3，触及5尺或射程30/120尺，单一目标。命中：4（1d6+1）点穿刺伤害。",
      "attack": "命中+3",
-     "damage": "4（1d6+1）点穿刺伤害"
+     "damage": "4（1d6+1）点穿刺伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -3110,21 +3116,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "獾发动两次攻击：一次啃咬一次爪击。"
+     "description": "獾发动两次攻击：一次啃咬一次爪击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+3，触及5尺，单一目标。命中：4（1d6+1）点穿刺伤害。",
      "attack": "命中+3",
-     "damage": "4（1d6+1）点穿刺伤害"
+     "damage": "4（1d6+1）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "爪击 Claws",
      "nameEn": "Claws",
      "description": "近战武器攻击：命中+3，触及5尺，单一目标。命中：6（2d4+1）点穿刺伤害。",
      "attack": "命中+3",
-     "damage": "6（2d4+1）点穿刺伤害"
+     "damage": "6（2d4+1）点穿刺伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -3898,7 +3907,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "怯魔发动两次攻击：一次啃咬和一次爪击。"
+     "description": "怯魔发动两次攻击：一次啃咬和一次爪击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
@@ -3912,7 +3922,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+2，触及5尺，单一目标。命中：5（2d4）点挥砍伤害。",
      "attack": "命中+2",
-     "damage": "5（2d4）点挥砍伤害"
+     "damage": "5（2d4）点挥砍伤害",
+     "atkCount": 1
     },
     {
      "name": "污臭之云 Fetid Cloud",
@@ -4434,7 +4445,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "穴蜥人发动三次攻击：一次啃咬和两次爪击。"
+     "description": "穴蜥人发动三次攻击：一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -4448,7 +4460,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+4，触及5尺，单一目标。命中：4（1d4+2）点挥砍伤害。",
      "attack": "命中+4",
-     "damage": "4（1d4+2）点挥砍伤害"
+     "damage": "4（1d4+2）点挥砍伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -4770,14 +4783,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "紫腐菌发动1d4次腐烂触击攻击。"
+     "description": "紫腐菌发动1d4次腐烂触击攻击。",
+     "atkCount": "1d4"
     },
     {
      "name": "腐烂触击 Rotting Touch",
      "nameEn": "Rotting Touch",
      "description": "近战武器攻击：命中+2，触及10尺，单一生物。命中：4（1d8）点暗蚀伤害。",
      "attack": "命中+2",
-     "damage": "4（1d8）点暗蚀伤害"
+     "damage": "4（1d8）点暗蚀伤害",
+     "atkCount": "1d4"
     }
    ]
   }
@@ -4939,7 +4954,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "暴徒发动两次近战攻击。"
+     "description": "暴徒发动两次近战攻击。",
+     "atkCount": 2
     },
     {
      "name": "硬头锤 Mace",
@@ -5124,7 +5140,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "斥候发动两次近战攻击，或两次远程攻击。"
+     "description": "斥候发动两次近战攻击，或两次远程攻击。",
+     "atkCount": 2
     },
     {
      "name": "短剑 Shortsword",
@@ -5344,7 +5361,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "熊发动两次攻击，一次是啃咬，一次是爪击。"
+     "description": "熊发动两次攻击，一次是啃咬，一次是爪击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
@@ -5430,7 +5448,7 @@
      "nameEn": "Sleep Gaze",
      "description": "化形胡狼凝视去周边30尺内一个它能看见的生物。该目标必须进行一次DC10的感知豁免。豁免失败时，该目标将屈服于魔法睡眠中，陷入10分钟的昏迷状态，或直到某生物花费一个动作将其唤醒。豁免成功的生物将在随后24小时里免疫该化形胡狼的凝视。亡灵以及免疫魅惑的生物不受该效应影响。",
      "save": "DC10 感知豁免",
-     "effect": "时，该目标将屈服于魔法睡眠中，陷入10分钟的昏迷状态，或直到某生物花费一个动作将其唤"
+     "effect": "时，该目标将屈服于魔法睡眠中，陷入10分钟的昏迷状态"
     }
    ]
   }
@@ -6080,14 +6098,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "鲨华鱼人发动两次近战攻击：一次啃咬，以及一次爪击或矛攻击。"
+     "description": "鲨华鱼人发动两次近战攻击：一次啃咬，以及一次爪击或矛攻击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+3，触及5尺，单一目标。命中：3（1d4+1）点穿刺伤害。",
      "attack": "命中+3",
-     "damage": "3（1d4+1）点穿刺伤害"
+     "damage": "3（1d4+1）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "爪击 Claws",
@@ -6288,7 +6308,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "蜥蜴人发动两次近战攻击，每次攻击必须使用不同的武器。"
+     "description": "蜥蜴人发动两次近战攻击，每次攻击必须使用不同的武器。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
@@ -6525,14 +6546,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "猿发动两次拳击"
+     "description": "猿发动两次拳击",
+     "atkCount": 2
     },
     {
      "name": "拳击 Fist",
      "nameEn": "Fist",
      "description": "近战武器攻击：命中+5，触及5尺，单一目标。命中：6（1d6+3）点钝击伤害。",
      "attack": "命中+5",
-     "damage": "6（1d6+3）点钝击伤害"
+     "damage": "6（1d6+3）点钝击伤害",
+     "atkCount": 2
     },
     {
      "name": "掷石 Rock",
@@ -6819,7 +6842,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "蛇人发动两次近战攻击。"
+     "description": "蛇人发动两次近战攻击。",
+     "atkCount": 2
     },
     {
      "name": "弯刀 Scimitar",
@@ -6878,7 +6902,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "稻草人发动两次爪击。"
+     "description": "稻草人发动两次爪击。",
+     "atkCount": 2
     },
     {
      "name": "爪击 Claw",
@@ -6886,7 +6911,8 @@
      "description": "近战武器攻击：命中+3，触及5尺，单一目标。命中：6（2d4+1）点挥砍伤害。如果目标是一生物，则目标必须进行一次DC11的感知豁免，豁免失败则陷入恐慌直到稻草人的下一回合结束。",
      "attack": "命中+3",
      "damage": "6（2d4+1）点挥砍伤害",
-     "save": "DC11 感知豁免"
+     "save": "DC11 感知豁免",
+     "atkCount": 2
     },
     {
      "name": "恐惧怒视 Terrifying Glare",
@@ -6937,14 +6963,16 @@
     {
      "name": "多重攻击 Multattack",
      "nameEn": "Multattack",
-     "description": "地精发动两次弯刀攻击。第二次攻击具有劣势。"
+     "description": "地精发动两次弯刀攻击。第二次攻击具有劣势。",
+     "atkCount": 2
     },
     {
      "name": "弯刀 Scimitar",
      "nameEn": "Scimitar",
      "description": "近战武器攻击：命中+4，触及5尺，单一目标。命中：5（1d6+2）点挥砍伤害。",
      "attack": "命中+4",
-     "damage": "5（1d6+2）点挥砍伤害"
+     "damage": "5（1d6+2）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "标枪 Javelin",
@@ -7083,7 +7111,7 @@
      "nameEn": "Sleep Breath",
      "description": "黄铜龙呼出催眠气体并覆盖15尺长锥状区域。该区域内的每个生物都必须进行一次DC11的体质豁免，豁免失败则陷入持续1分钟的昏迷状态。该生物受到伤害，或者其他生物用一个动作将它唤醒时，其身上的该效应终止。",
      "save": "DC11 体质豁免",
-     "effect": "则陷入持续1分钟的昏迷状态"
+     "effect": "陷入持续1分钟的昏迷状态"
     }
    ]
   }
@@ -7197,7 +7225,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "活化盔甲发动两次近战攻击。"
+     "description": "活化盔甲发动两次近战攻击。",
+     "atkCount": 2
     },
     {
      "name": "猛击 Slam",
@@ -7248,21 +7277,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "火蛇发动两次攻击：一次啃咬攻击和一次尾击。"
+     "description": "火蛇发动两次攻击：一次啃咬攻击和一次尾击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+3，触及5尺，单一目标。命中：3（1d4+1）点穿刺伤害，外加3（1d6）点火焰伤害。",
      "attack": "命中+3",
-     "damage": "3（1d4+1）点穿刺伤害"
+     "damage": "3（1d4+1）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "尾击 Tail",
      "nameEn": "Tail",
      "description": "近战武器攻击：命中+3，触及5尺，单一目标。命中：3（1d4+1）点钝击伤害，外加3（1d6）点火焰伤害。",
      "attack": "命中+3",
-     "damage": "3（1d4+1）点钝击伤害"
+     "damage": "3（1d4+1）点钝击伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -7317,7 +7349,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "间谍发动两次近战攻击。"
+     "description": "间谍发动两次近战攻击。",
+     "atkCount": 2
     },
     {
      "name": "短剑 Shortsword",
@@ -7480,7 +7513,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "秃鹫发动两次攻击：一次喙啄和一次爪击。"
+     "description": "秃鹫发动两次攻击：一次喙啄和一次爪击。",
+     "atkCount": 2
     },
     {
      "name": "喙啄 Beak",
@@ -7538,7 +7572,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "鹰发动两次攻击，一次是喙啄，一次是爪击。"
+     "description": "鹰发动两次攻击，一次是喙啄，一次是爪击。",
+     "atkCount": 2
     },
     {
      "name": "喙啄 Beak",
@@ -7722,21 +7757,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "骏鹰发动两次攻击：一次喙啄，和一次爪击。"
+     "description": "骏鹰发动两次攻击：一次喙啄，和一次爪击。",
+     "atkCount": 2
     },
     {
      "name": "喙啄 Beak",
      "nameEn": "Beak",
      "description": "近战武器攻击：命中+5，触及5尺，单一目标。命中：8（1d10+3）点穿刺伤害。",
      "attack": "命中+5",
-     "damage": "8（1d10+3）点穿刺伤害"
+     "damage": "8（1d10+3）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "爪击 Claws",
      "nameEn": "Claws",
      "description": "近战武器攻击：命中+5，触及5尺，单一目标。命中：10（2d6+3）点挥砍伤害。",
      "attack": "命中+5",
-     "damage": "10（2d6+3）点挥砍伤害"
+     "damage": "10（2d6+3）点挥砍伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -7854,26 +7892,30 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "寇涛发动两次近战攻击：一次啃咬和一次钳杖攻击。"
+     "description": "寇涛发动两次近战攻击：一次啃咬和一次钳杖攻击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+4，触及5尺，单一目标。命中：4（1d4+2）点穿刺伤害。",
      "attack": "命中+4",
-     "damage": "4（1d4+2）点穿刺伤害"
+     "damage": "4（1d4+2）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "钳杖 Pincer Staff",
      "nameEn": "Pincer Staff",
      "description": "近战武器攻击：命中+4，触及10尺，单一目标。命中：5（1d6+2）点穿刺伤害。如果目标为中型或更小体型生物，则目标生物被擒抱（逃脱DC 14）。在擒抱终止前，寇涛无法对另一目标使用钳杖。变体：寇涛监督Variant: Kuo-toa Monitor寇涛监督拥有挑战等级3（700 XP）。除了将感知调整值加到其护甲等值（AC 13）外，它跟寇涛鞭策者的各项资料相同，并去掉施法特质，再用以下动作项代替鞭策者的动作项。",
      "attack": "命中+4",
-     "damage": "5（1d6+2）点穿刺伤害"
+     "damage": "5（1d6+2）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "寇涛发动一次啃咬攻击和两次徒手打击。"
+     "description": "寇涛发动一次啃咬攻击和两次徒手打击。",
+     "atkCount": 1
     },
     {
      "name": "啃咬 Bite",
@@ -7887,7 +7929,8 @@
      "nameEn": "Unarmed Strike",
      "description": "近战武器攻击：命中+6，触及5尺，单一目标。命中：5（1d6+2）点钝击伤害，外加3（1d6）点闪电伤害，直至寇涛的下一回合开始前，目标将无法执行反应。",
      "attack": "命中+6",
-     "damage": "5（1d6+2）点钝击伤害"
+     "damage": "5（1d6+2）点钝击伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -7980,21 +8023,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "鸟妖发动两次攻击：一次爪击攻击和一次短棒攻击。"
+     "description": "鸟妖发动两次攻击：一次爪击攻击和一次短棒攻击。",
+     "atkCount": 2
     },
     {
      "name": "爪击 Claw",
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+3，触及5尺，单一目标。命中：6（2d4+1）点挥砍伤害。",
      "attack": "命中+3",
-     "damage": "6（2d4+1）点挥砍伤害"
+     "damage": "6（2d4+1）点挥砍伤害",
+     "atkCount": 1
     },
     {
      "name": "短棒 Club",
      "nameEn": "Club",
      "description": "近战武器攻击：命中+3，触及5尺，单一目标。命中：3（1d4+1）点钝击伤害。",
      "attack": "命中+3",
-     "damage": "3（1d4+1）点钝击伤害"
+     "damage": "3（1d4+1）点钝击伤害",
+     "atkCount": 1
     },
     {
      "name": "诱惑之歌 Luring Song",
@@ -8288,21 +8334,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "四元冢发两次拳击攻击或四次短弓攻击。"
+     "description": "四元冢发两次拳击攻击或四次短弓攻击。",
+     "atkCount": 2
     },
     {
      "name": "拳击 Fist",
      "nameEn": "Fist",
      "description": "近战武器攻击：命中+3，触及5尺，单一目标。命中：3（1d4+1）点钝击伤害。",
      "attack": "命中+3",
-     "damage": "3（1d4+1）点钝击伤害"
+     "damage": "3（1d4+1）点钝击伤害",
+     "atkCount": 2
     },
     {
      "name": "短弓 Shortbow",
      "nameEn": "Shortbow",
      "description": "远程武器攻击：命中+4，射程80/320尺，单一目标。命中：5（1d6+2）点穿刺伤害。",
      "attack": "命中+4",
-     "damage": "5（1d6+2）点穿刺伤害"
+     "damage": "5（1d6+2）点穿刺伤害",
+     "atkCount": 4
     }
    ]
   }
@@ -8353,7 +8402,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "螳螂人发动两次攻击。一次啃咬，一次爪击。"
+     "description": "螳螂人发动两次攻击。一次啃咬，一次爪击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
@@ -8361,33 +8411,38 @@
      "description": "近战武器攻击：命中+3，触及3尺，单一生物。命中：4（1d6+1）点穿刺伤害。目标必须成功通过一次DC11的体质豁免，否则将中毒1分钟。若豁免失败且差值为5或更高，则目标在中毒的同时陷入麻痹。该中毒目标可以在每个其自己的回合结束时重复该豁免，豁免成功则效应终止。",
      "attack": "命中+3",
      "damage": "4（1d6+1）点穿刺伤害",
-     "save": "DC11 体质豁免"
+     "save": "DC11 体质豁免",
+     "atkCount": 1
     },
     {
      "name": "爪击 Claws",
      "nameEn": "Claws",
      "description": "近战武器攻击：命中+3，触及5尺，单一目标。命中：6（2d4+1）点挥砍伤害。变体：螳螂人武器与灵能Variant: Thri-kreen Weapons and Psionics某些螳螂人会使用特别的军用武器martial weapons。螳螂戟gythka是一种类似两头都有斧刃的长柄武器。三棱梭chatkcha是由三个三角形刀刃组成的扁平武器（轻型投掷武器）。装备了螳螂戟和三棱梭的螳螂人获得以下动作项：",
      "attack": "命中+3",
-     "damage": "6（2d4+1）点挥砍伤害"
+     "damage": "6（2d4+1）点挥砍伤害",
+     "atkCount": 1
     },
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "螳螂人发动两次螳螂戟攻击或两次三棱梭攻击。"
+     "description": "螳螂人发动两次螳螂戟攻击或两次三棱梭攻击。",
+     "atkCount": 2
     },
     {
      "name": "螳螂戟 Gythka",
      "nameEn": "Gythka",
      "description": "近战武器攻击：命中+3，触及5尺，单一目标。命中：5（1d8+1）点挥砍伤害。",
      "attack": "命中+3",
-     "damage": "5（1d8+1）点挥砍伤害"
+     "damage": "5（1d8+1）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "三棱梭 Chatkcha",
      "nameEn": "Chatkcha",
      "description": "远程武器攻击：命中+4，射程30/120尺，单一目标。命中：5（1d6+2）点挥砍伤害。少数螳螂人会表现出灵能天赋。它们用灵能来辅助狩猎并以此更方便的与外界交流。一个拥有灵能的螳螂人拥有60尺心灵感应Telepathy感官。同时获得以下额外特质：天生施法Innate Spellcasting（灵能Psionics）。螳螂人天生施法属性为智力。螳螂人天生可以施展以下法术而无需任何相应的法术成分。随意：法师之手mage hand每项2/日：朦胧术blur，魔化武器magic weapon每项1/日：隐形术invisibility（仅自身）",
      "attack": "命中+4",
-     "damage": "5（1d6+2）点挥砍伤害"
+     "damage": "5（1d6+2）点挥砍伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -8432,7 +8487,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "恶犬发动两次啃咬攻击。"
+     "description": "恶犬发动两次啃咬攻击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
@@ -8440,7 +8496,8 @@
      "description": "近战武器攻击：命中+4，触及5尺，单一目标。命中：5（1d6+2）点穿刺伤害，如果目标是生物，则该生物必须进行一次DC12的体质豁免，豁免失败者将感染疾病，并持续中毒直至感染的疾病得到治愈。感染该疾病的生物在24小时结束后将再次进行该豁免，再次豁免失败时，其生命值上限减损5（1d10）。该减损效应持续至所感染疾病得到治愈。疾病效应将目标的生命值上限降至0时，目标死亡。",
      "attack": "命中+4",
      "damage": "5（1d6+2）点穿刺伤害",
-     "save": "DC12 体质豁免"
+     "save": "DC12 体质豁免",
+     "atkCount": 2
     }
    ]
   }
@@ -8502,7 +8559,7 @@
      "nameEn": "Scare",
      "description": "（1/日）：小恶魔指定其身边20尺范围内的一个生物，该生物必须进行一次DC10的感知豁免，豁免失败则陷入恐慌，恐慌效应持续1分钟。该生物可以在每个其自己回合结束时再次进行该豁免（在小恶魔视线范围内时豁免具有劣势），并在豁免成功时结束恐慌效应。",
      "save": "DC10 感知豁免",
-     "effect": "则陷入恐慌，恐慌效应持续1分钟"
+     "effect": "陷入恐慌，恐慌效应持续1分钟"
     },
     {
      "name": "隐形 Invisibility",
@@ -8680,13 +8737,15 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "孢子奴仆发动两次爪击攻击。"
+     "description": "孢子奴仆发动两次爪击攻击。",
+     "atkCount": 2
     },
     {
      "name": "爪击 Claw",
      "nameEn": "Claw",
      "description": "近身武器攻击：命中+5，触及5尺，单一目标。命中：6（1d6+3）的挥砍伤害。",
-     "damage": "6（1d6+3）的挥砍伤害"
+     "damage": "6（1d6+3）的挥砍伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -8730,7 +8789,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "熊发动两次攻击，一次是啃咬，一次是爪击。"
+     "description": "熊发动两次攻击，一次是啃咬，一次是爪击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
@@ -8842,7 +8902,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "白熊发动两次攻击：一次啃咬和一次爪击。"
+     "description": "白熊发动两次攻击：一次啃咬和一次爪击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
@@ -8856,7 +8917,8 @@
      "nameEn": "Claws",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：12（2d6+5）点挥砍伤害。变体：穴居熊Variant: Cave Bear自然界的熊也会有在地底世界生活的种类。它们以地衣和盲鱼为食，长着乌黑的毛发，而且脾气暴躁。除了具有跟白熊一样的生物资料外，穴熊还拥有60尺黑暗视觉感官。",
      "attack": "命中+7",
-     "damage": "12（2d6+5）点挥砍伤害"
+     "damage": "12（2d6+5）点挥砍伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -8992,21 +9054,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "首领发动三次近战攻击：两次弯刀攻击和一次匕首攻击。首领也可以选择进行两次远程匕首攻击。"
+     "description": "首领发动三次近战攻击：两次弯刀攻击和一次匕首攻击。首领也可以选择进行两次远程匕首攻击。",
+     "atkCount": 3
     },
     {
      "name": "弯刀 Scimitar",
      "nameEn": "Scimitar",
      "description": "近战武器攻击：命中+5，触及5尺，单一目标。命中：6（1d6+3）点挥砍伤害。",
      "attack": "命中+5",
-     "damage": "6（1d6+3）点挥砍伤害"
+     "damage": "6（1d6+3）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "匕首 Dagger",
      "nameEn": "Dagger",
      "description": "近战或远程武器攻击：命中+5，触及5尺或射程20/60尺，单一目标。命中：5（1d4+3）点穿刺伤害。",
      "attack": "命中+5",
-     "damage": "5（1d4+3）点穿刺伤害"
+     "damage": "5（1d4+3）点穿刺伤害",
+     "atkCount": 1
     }
    ],
    "reactions": [
@@ -9134,7 +9199,7 @@
      "nameEn": "Death Glare",
      "description": "鬼婆指定其30尺内一个它能看到的受恐慌生物。如果该目标可以看到鬼婆，则它必须进行一次DC11的感知豁免以抵抗该魔法，豁免失败则生命值降为0。",
      "save": "DC11 感知豁免",
-     "effect": "则生命值降为0"
+     "effect": "生命值降为0"
     },
     {
      "name": "幻形 Illusory Appearance",
@@ -9309,14 +9374,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "吉斯泽莱人发动两次徒手打击。"
+     "description": "吉斯泽莱人发动两次徒手打击。",
+     "atkCount": 2
     },
     {
      "name": "徒手打击 Unarmed Strike",
      "nameEn": "Unarmed Strike",
      "description": "近战武器攻击：命中+4，触及5尺，单一目标。命中：6（1d8+2）点钝击伤害外加9（2d8）点心灵伤害。该攻击视为魔法武器攻击。",
      "attack": "命中+4",
-     "damage": "6（1d8+2）点钝击伤害外加9（2d8）点心灵伤害"
+     "damage": "6（1d8+2）点钝击伤害外加9（2d8）点心灵伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -9375,21 +9442,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "棘魔发动两次攻击：一次啃咬，一次叉击。或者两次次都使用尾刺攻击。"
+     "description": "棘魔发动两次攻击：一次啃咬，一次叉击。或者两次次都使用尾刺攻击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+2，触及5尺，单一目标。命中：5（2d4）点挥砍伤害。",
      "attack": "命中+2",
-     "damage": "5（2d4）点挥砍伤害"
+     "damage": "5（2d4）点挥砍伤害",
+     "atkCount": 1
     },
     {
      "name": "叉击 Fork",
      "nameEn": "Fork",
      "description": "近战武器攻击：命中+2，触及5尺，单一目标。命中：3（1d6）点穿刺伤害。",
      "attack": "命中+2",
-     "damage": "3（1d6）点穿刺伤害"
+     "damage": "3（1d6）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "尾棘 Tail Spine",
@@ -9773,7 +9843,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "鬣狗人发动两次长柄刀攻击，或发动两次长弓攻击，如果条件允许则还可以再使用它的煽动横行"
+     "description": "鬣狗人发动两次长柄刀攻击，或发动两次长弓攻击，如果条件允许则还可以再使用它的煽动横行",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
@@ -9787,14 +9858,16 @@
      "nameEn": "Glaive",
      "description": "近战武器攻击：命中+5，触及10尺，单一目标。命中：8（1d10+3）点挥砍伤害。",
      "attack": "命中+5",
-     "damage": "8（1d10+3）点挥砍伤害"
+     "damage": "8（1d10+3）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "长弓 Longbow",
      "nameEn": "Longbow",
      "description": "远程武器攻击：命中+4，射程150/600尺，单一目标。命中：6（1d8+2）点穿刺伤害。",
      "attack": "命中+4",
-     "damage": "6（1d8+2）点穿刺伤害"
+     "damage": "6（1d8+2）点穿刺伤害",
+     "atkCount": 2
     },
     {
      "name": "煽动横行 Incite Rampage",
@@ -9854,21 +9927,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "鹿鹰发动一次顶撞攻击和一次禽爪攻击。"
+     "description": "鹿鹰发动一次顶撞攻击和一次禽爪攻击。",
+     "atkCount": 1
     },
     {
      "name": "顶撞 Gore",
      "nameEn": "Gore",
      "description": "近战武器攻击：命中+5，触及5尺，单一目标。命中：7（1d8+3）点穿刺伤害。",
      "attack": "命中+5",
-     "damage": "7（1d8+3）点穿刺伤害"
+     "damage": "7（1d8+3）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "禽爪 Talon",
      "nameEn": "Talon",
      "description": "近战武器攻击：命中+5，触及5尺，单一目标。命中：8（2d4+3）点穿刺伤害。",
      "attack": "命中+5",
-     "damage": "8（2d4+3）点穿刺伤害"
+     "damage": "8（2d4+3）点穿刺伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -9971,14 +10047,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "梅洛发动两次攻击：一次啃咬，以及一次爪击或鱼叉攻击。"
+     "description": "梅洛发动两次攻击：一次啃咬，以及一次爪击或鱼叉攻击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+6，触及5尺，单一目标。命中：8（1d8+4）点穿刺伤害。",
      "attack": "命中+6",
-     "damage": "8（1d8+4）点穿刺伤害"
+     "damage": "8（1d8+4）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "爪击 Claws",
@@ -10092,14 +10170,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "魔兽人发动两次巨斧攻击。"
+     "description": "魔兽人发动两次巨斧攻击。",
+     "atkCount": 2
     },
     {
      "name": "巨斧 Greataxe",
      "nameEn": "Greataxe",
      "description": "近战武器攻击：命中+6，触及5尺，单一目标。命中：10（1d12+4）点挥砍伤害。",
      "attack": "命中+6",
-     "damage": "10（1d12+4）点挥砍伤害"
+     "damage": "10（1d12+4）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "标枪 Javelin",
@@ -10331,14 +10411,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "诺斯怪发动两次爪击。"
+     "description": "诺斯怪发动两次爪击。",
+     "atkCount": 2
     },
     {
      "name": "爪击 Claw",
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+4，触及5尺，单一目标。命中：6（1d6+3）点挥砍伤害。",
      "attack": "命中+4",
-     "damage": "6（1d6+3）点挥砍伤害"
+     "damage": "6（1d6+3）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "腐朽凝视 Rotting Gaze",
@@ -10457,7 +10539,7 @@
      "nameEn": "Repulsion Breath",
      "description": "青铜龙呼出斥力能量并覆盖30尺的锥状区域。该区域内的每个生物都必须进行一次DC12的力量豁免检定。豁免失败则被向龙所在的方向推后30尺。",
      "save": "DC12 力量豁免",
-     "effect": "则被向龙所在的方向推后30尺"
+     "effect": "被向龙所在的方向推后30尺"
     }
    ]
   }
@@ -10503,7 +10585,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "人马发动两次攻击：一次用矛攻击和一次用蹄击，或者两次都用长弓攻击。"
+     "description": "人马发动两次攻击：一次用矛攻击和一次用蹄击，或者两次都用长弓攻击。",
+     "atkCount": 2
     },
     {
      "name": "长矛 Pike",
@@ -10584,7 +10667,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "鲨华鱼人发动两次攻击：一次啃咬和一次爪击。"
+     "description": "鲨华鱼人发动两次攻击：一次啃咬和一次爪击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
@@ -10598,7 +10682,8 @@
      "nameEn": "Claws",
      "description": "近战武器攻击：命中+3，触及5尺，单一目标。命中：3（1d4+1）点挥砍伤害。",
      "attack": "命中+3",
-     "damage": "3（1d4+1）点挥砍伤害"
+     "damage": "3（1d4+1）点挥砍伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -10689,7 +10774,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "狮鹫发动两次攻击：一次喙啄和一次爪击。"
+     "description": "狮鹫发动两次攻击：一次喙啄和一次爪击。",
+     "atkCount": 2
     },
     {
      "name": "喙啄 Beak",
@@ -10703,7 +10789,8 @@
      "nameEn": "Claws",
      "description": "近战武器攻击：命中+6，触及5尺，单一目标。命中：11（2d6+4）点挥砍伤害。",
      "attack": "命中+6",
-     "damage": "11（2d6+4）点挥砍伤害"
+     "damage": "11（2d6+4）点挥砍伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -10747,21 +10834,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "石像鬼发动两次攻击：一次啃咬攻击和一次爪击攻击。"
+     "description": "石像鬼发动两次攻击：一次啃咬攻击和一次爪击攻击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+4，触及5尺，单一目标。命中：5（1d6+2）点穿刺伤害。",
      "attack": "命中+4",
-     "damage": "5（1d6+2）点穿刺伤害"
+     "damage": "5（1d6+2）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "爪击 Claws",
      "nameEn": "Claws",
      "description": "近战武器攻击：命中+4，触及5尺，单一目标。命中：5（1d6+2）点挥砍伤害。",
      "attack": "命中+4",
-     "damage": "5（1d6+2）点挥砍伤害"
+     "damage": "5（1d6+2）点挥砍伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -10810,7 +10900,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "食腐虫发动两次攻击：一次触须攻击和一次啃咬。"
+     "description": "食腐虫发动两次攻击：一次触须攻击和一次啃咬。",
+     "atkCount": 2
     },
     {
      "name": "触须 Tentacles",
@@ -10818,14 +10909,16 @@
      "description": "近战武器攻击：命中+8，触及10尺，单一生物。命中：4（1d4+2）点毒素伤害，目标必须进行一次DC13的体质豁免，豁免失败则中毒1分钟，并在中毒期间陷入麻痹。目标可以在每个其自己回合结束时再进行一次该豁免，豁免成功则该中毒效应终止。",
      "attack": "命中+8",
      "damage": "4（1d4+2）点毒素伤害",
-     "save": "DC13 体质豁免"
+     "save": "DC13 体质豁免",
+     "atkCount": 1
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+4，触及5尺，单一目标。命中：7（2d4+2）点穿刺伤害。",
      "attack": "命中+4",
-     "damage": "7（2d4+2）点穿刺伤害"
+     "damage": "7（2d4+2）点穿刺伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -10963,7 +11056,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "噬脑怪用其爪击发动一次攻击然后使用吞食智力。"
+     "description": "噬脑怪用其爪击发动一次攻击然后使用吞食智力。",
+     "atkCount": 1
     },
     {
      "name": "爪击 Claws",
@@ -11081,7 +11175,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "（仅类人与半人形态）：鼠人发动两次攻击，其中啃咬Bite攻击只能使用一次。"
+     "description": "（仅类人与半人形态）：鼠人发动两次攻击，其中啃咬Bite攻击只能使用一次。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
@@ -11241,21 +11336,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "（仅蜥蜴人形态）：蜥蜴人发动两次攻击：一次啃咬攻击和一次爪击攻击。"
+     "description": "（仅蜥蜴人形态）：蜥蜴人发动两次攻击：一次啃咬攻击和一次爪击攻击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+4，触及5尺，单一目标。命中：5（1d6+2）点穿刺伤害，或鳄鱼形态时7（1d10+2）点穿刺伤害。如果蜥蜴人处于鳄鱼形态且目标是一大型或更小体型生物，则该目标被擒抱（逃脱DC12）。直至该擒抱效应终止前，该目标受束缚，且该蜥蜴人无法再啃咬其他目标。如果该蜥蜴人恢复其真实形态，则该擒抱效应终止。",
      "attack": "命中+4",
-     "damage": "5（1d6+2）点穿刺伤害"
+     "damage": "5（1d6+2）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "爪击 Claws",
      "nameEn": "Claws",
      "description": "（仅蜥蜴人形态）：近战武器攻击：命中+4，触及5尺，单一目标。命中：4（1d4+2）点挥砍伤害。",
      "attack": "命中+4",
-     "damage": "4（1d4+2）点挥砍伤害"
+     "damage": "4（1d4+2）点挥砍伤害",
+     "atkCount": 1
     },
     {
      "name": "变形 Change Shape",
@@ -11311,7 +11409,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "狂信者发动两次近战攻击。"
+     "description": "狂信者发动两次近战攻击。",
+     "atkCount": 2
     },
     {
      "name": "匕首 Dagger",
@@ -11360,7 +11459,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "穴居攫怪使用它的触须发动一次攻击，如果该攻击命中，则它可以对同一目标再发动一次喙啄攻击。"
+     "description": "穴居攫怪使用它的触须发动一次攻击，如果该攻击命中，则它可以对同一目标再发动一次喙啄攻击。",
+     "atkCount": 1
     },
     {
      "name": "触须 Tentacles",
@@ -11374,7 +11474,8 @@
      "nameEn": "Beak",
      "description": "近战武器攻击：命中+4，触及5尺，单一目标。命中：5（1d6+2）点穿刺伤害。",
      "attack": "命中+4",
-     "damage": "5（1d6+2）点穿刺伤害"
+     "damage": "5（1d6+2）点穿刺伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -11657,7 +11758,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "伊特怪发动两次攻击：一次啃咬，一次爪击。"
+     "description": "伊特怪发动两次攻击：一次啃咬，一次爪击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
@@ -11665,14 +11767,16 @@
      "description": "近战武器攻击：命中+4，触及5尺，单一生物。命中：6（1d8+2）点穿刺伤害外加4（1d8）点毒素伤害。目标必须进行一次DC11的体质豁免，豁免失败则中毒1分钟。目标可以在其自身每回合结束时再进行一次该豁免，豁免成功则结束该中毒效应。",
      "attack": "命中+4",
      "damage": "6（1d8+2）点穿刺伤害外加4（1d8）点毒素伤害",
-     "save": "DC11 体质豁免"
+     "save": "DC11 体质豁免",
+     "atkCount": 1
     },
     {
      "name": "爪击 Claws",
      "nameEn": "Claws",
      "description": "近战武器攻击：命中+4，触及5尺，单一目标。命中：7（2d4+2）点挥砍伤害。",
      "attack": "命中+4",
-     "damage": "7（2d4+2）点挥砍伤害"
+     "damage": "7（2d4+2）点挥砍伤害",
+     "atkCount": 1
     },
     {
      "name": "蛛网 Web",
@@ -11786,7 +11890,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "呓语之口发动一次啃咬攻击，如果条件允许则再使用一次致盲唾沫。"
+     "description": "呓语之口发动一次啃咬攻击，如果条件允许则再使用一次致盲唾沫。",
+     "atkCount": 1
     },
     {
      "name": "啃咬 Bites",
@@ -11794,14 +11899,16 @@
      "description": "近战武器攻击：命中+2，触及5尺，单一生物。命中：17（5d6）点穿刺伤害。如果该目标为中型或更小体型，则它必须进行一次DC10的力量豁免，豁免失败则应击倒地。如果该生物被这次伤害杀死，则它将被呓语之口吸收同化。",
      "attack": "命中+2",
      "damage": "17（5d6）点穿刺伤害",
-     "save": "DC10 力量豁免"
+     "save": "DC10 力量豁免",
+     "atkCount": 1
     },
     {
      "name": "致盲唾沫 Blinding Spittle",
      "nameEn": "Blinding Spittle",
      "description": "（充能5~6）：呓语之口向身边15尺内它能看见的一点吐出一团化学液。命中时的冲击力使液团爆发出一片炫目的闪光。闪光处周边5尺内的每个生物必须进行一次DC13的敏捷豁免，豁免失败者将陷入目盲，直至该呓语之口下一回合结束时终止。",
      "save": "DC13 敏捷豁免",
-     "effect": "将陷入目盲，直至该呓语之口下一回合结束时终止"
+     "effect": "将陷入目盲，直至该呓语之口下一回合结束时终止",
+     "atkCount": 1
     }
    ]
   }
@@ -11908,14 +12015,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "幽邃熊怪发动两次爪击攻击。"
+     "description": "幽邃熊怪发动两次爪击攻击。",
+     "atkCount": 2
     },
     {
      "name": "爪击 Claw",
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+5，触及5尺，单一目标。命中：6（1d6+3）点挥砍伤害。变体：幽邃熊怪索诺祭司Variant:Quaggoth Thonot幽邃熊怪索诺祭司既是一名普通的幽邃熊怪，同时还拥有挑战等级3（700XP）和以下额外特质。",
      "attack": "命中+5",
-     "damage": "6（1d6+3）点挥砍伤害"
+     "damage": "6（1d6+3）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "天生施法 Innate Spellcasting",
@@ -12034,7 +12143,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "变形怪发动两次近战攻击。"
+     "description": "变形怪发动两次近战攻击。",
+     "atkCount": 2
     },
     {
      "name": "猛击 Slam",
@@ -12086,7 +12196,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "触须怪发动两次攻击：一次触须攻击和一次喙啄。"
+     "description": "触须怪发动两次攻击：一次触须攻击和一次喙啄。",
+     "atkCount": 2
     },
     {
      "name": "触须 Tentacles",
@@ -12094,14 +12205,16 @@
      "description": "近战武器攻击：命中+4，触及10尺，单一目标。命中：7（1d10+2）点穿刺伤害。目标必须进行一次DC11的体质豁免，豁免失败者将陷入1分钟的中毒状态。该中毒目标同时陷入麻痹状态，并且可以在每个其自己回合结束时再进行一次该豁免，豁免成功则终止该效应。目标同时还陷入受擒状态（逃脱DC15）。若目标为中型或更小体型，则目标同时陷入束缚状态直至擒抱终止。触须怪擒抱目标时，它对目标发动的所有攻击检定都具有优势，且不能再对其他目标进行触须攻击。触须怪移动时，受其擒抱的所有中型或更小体型的目标都将随它一同移动。",
      "attack": "命中+4",
      "damage": "7（1d10+2）点穿刺伤害",
-     "save": "DC11 体质豁免"
+     "save": "DC11 体质豁免",
+     "atkCount": 1
     },
     {
      "name": "喙啄 Beak",
      "nameEn": "Beak",
      "description": "近战武器攻击：命中+4，触及5尺，单一目标。命中：7（2d4+2）点穿刺伤害。",
      "attack": "命中+4",
-     "damage": "7（2d4+2）点穿刺伤害"
+     "damage": "7（2d4+2）点穿刺伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -12142,7 +12255,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "刺尾狮发动三次攻击：一次啃咬以及两次爪击，或是三次尾刺攻击。"
+     "description": "刺尾狮发动三次攻击：一次啃咬以及两次爪击，或是三次尾刺攻击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -12156,7 +12270,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+5，触及5尺，单一目标。命中：6（1d6+3）点挥砍伤害。",
      "attack": "命中+5",
-     "damage": "6（1d6+3）点挥砍伤害"
+     "damage": "6（1d6+3）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾钉 Tail Spike",
@@ -12204,14 +12319,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "大地精发动两次巨剑攻击"
+     "description": "大地精发动两次巨剑攻击",
+     "atkCount": 2
     },
     {
      "name": "巨剑 Greatsword",
      "nameEn": "Greatsword",
      "description": "近战武器攻击：命中+4，触及5尺，单一目标。命中：9（2d6+2）点挥砍伤害。",
      "attack": "命中+4",
-     "damage": "9（2d6+2）点挥砍伤害"
+     "damage": "9（2d6+2）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "标枪 Javelin",
@@ -12598,14 +12715,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "吉斯洋基人发动两次巨剑攻击。"
+     "description": "吉斯洋基人发动两次巨剑攻击。",
+     "atkCount": 2
     },
     {
      "name": "巨剑 Greatsword",
      "nameEn": "Greatsword",
      "description": "近战武器攻击：命中+4，触及5尺，单一目标。命中：9（2d6+2）点挥砍伤害，外加7（2d6）点心灵伤害。",
      "attack": "命中+4",
-     "damage": "9（2d6+2）点挥砍伤害"
+     "damage": "9（2d6+2）点挥砍伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -12738,7 +12857,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "蝎子发动三次攻击：两次爪击和一次钉刺。"
+     "description": "蝎子发动三次攻击：两次爪击和一次钉刺。",
+     "atkCount": 3
     },
     {
      "name": "爪击 Claw",
@@ -12753,7 +12873,8 @@
      "description": "近战武器攻击：命中+4，触及5尺，单一生物。命中：7（1d10+2）点穿刺伤害，且目标必须成功通过一次DC12的体质豁免，否则将受到22（4d10）点毒素伤害，豁免成功则伤害减半。",
      "attack": "命中+4",
      "damage": "7（1d10+2）点穿刺伤害",
-     "save": "DC12 体质豁免 · 成功减半"
+     "save": "DC12 体质豁免 · 成功减半",
+     "atkCount": 1
     }
    ]
   }
@@ -12802,14 +12923,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "恐爪怪发动两次钩爪攻击。"
+     "description": "恐爪怪发动两次钩爪攻击。",
+     "atkCount": 2
     },
     {
      "name": "钩爪 Hook",
      "nameEn": "Hook",
      "description": "近战武器攻击：命中+6，触及10尺，单一目标，命中：11（2d6+4）点穿刺伤害。",
      "attack": "命中+6",
-     "damage": "11（2d6+4）点穿刺伤害"
+     "damage": "11（2d6+4）点穿刺伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -12908,7 +13031,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "（仅类人与半人形态）：狼人发动两次攻击：两次矛攻击（类人形态），或一次啃咬攻击与一次爪击攻击（半人形态）。"
+     "description": "（仅类人与半人形态）：狼人发动两次攻击：两次矛攻击（类人形态），或一次啃咬攻击与一次爪击攻击（半人形态）。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
@@ -12916,21 +13040,24 @@
      "description": "（仅狼与半人形态）：近战武器攻击：命中+4，触及5尺，单一目标。命中：6（1d8+2）点穿刺伤害。如果目标是类人生物，则目标必须成功通过一次DC12的体质豁免，否则将遭受狼人兽化诅咒。",
      "attack": "命中+4",
      "damage": "6（1d8+2）点穿刺伤害",
-     "save": "DC12 体质豁免"
+     "save": "DC12 体质豁免",
+     "atkCount": 1
     },
     {
      "name": "爪击 Claw",
      "nameEn": "Claw",
      "description": "（仅半人形态）：近战武器攻击：命中+4，触及5尺，单一目标。命中：7（2d4+2）点挥砍伤害。",
      "attack": "命中+4",
-     "damage": "7（2d4+2）点挥砍伤害"
+     "damage": "7（2d4+2）点挥砍伤害",
+     "atkCount": 1
     },
     {
      "name": "矛 Spear",
      "nameEn": "Spear",
      "description": "（仅类人形态）：近战或远程武器攻击：命中+4，触及5尺或射程20/60尺，单一目标。命中：5（1d6+2）点穿刺伤害，或使用双手做近战攻击时6（1d8+2）点穿刺伤害。",
      "attack": "命中+4",
-     "damage": "5（1d6+2）点穿刺伤害"
+     "damage": "5（1d6+2）点穿刺伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -12968,21 +13095,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "老兵发动两次长剑攻击。如果其短剑已出鞘，则可再发动一次短剑攻击。"
+     "description": "老兵发动两次长剑攻击。如果其短剑已出鞘，则可再发动一次短剑攻击。",
+     "atkCount": 2
     },
     {
      "name": "长剑 Longsword",
      "nameEn": "Longsword",
      "description": "近战武器攻击：命中+5，触及5尺单一目标。命中：7（1d8+3）点挥砍伤害，或使用双手攻击时8（1d10+3）点挥砍伤害。",
      "attack": "命中+5",
-     "damage": "7（1d8+3）点挥砍伤害"
+     "damage": "7（1d8+3）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "短剑 Shortsword",
      "nameEn": "Shortsword",
      "description": "近战武器攻击：命中+5，触及5尺，单一目标。命中：6（1d6+3）点穿刺伤害。",
      "attack": "命中+5",
-     "damage": "6（1d6+3）点穿刺伤害"
+     "damage": "6（1d6+3）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "重弩 Heavy Crossbow",
@@ -13168,7 +13298,7 @@
      "nameEn": "Dreadful Glare",
      "description": "木乃伊指定自身60尺范围内一个它能看见的生物。如果目标生物可以看到木乃伊，则该生物必须成功通过一次DC11的感知豁免以抵抗该魔法，豁免失败则目标生物受恐慌，其效应持续至该木乃伊的下一个回合结束。若目标生物豁免失败且差值为5或更高，则目标生物同时陷入麻痹。豁免成功的生物在接下来的24小时免疫所有木乃伊（除了木乃伊领主）的恐怖凝视。",
      "save": "DC11 感知豁免",
-     "effect": "则目标生物受恐慌，其效应持续至该木乃伊的下一个回合结束"
+     "effect": "目标生物受恐慌，其效应持续至该木乃伊的下一个回合结束"
     }
    ]
   }
@@ -13276,7 +13406,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "骑士发动两次近战攻击。"
+     "description": "骑士发动两次近战攻击。",
+     "atkCount": 2
     },
     {
      "name": "巨剑 Greatsword",
@@ -13350,7 +13481,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "尸妖发动两次长剑攻击，或发动两次长弓攻击。它可以用其吸取生命代替其中一次长剑攻击。"
+     "description": "尸妖发动两次长剑攻击，或发动两次长弓攻击。它可以用其吸取生命代替其中一次长剑攻击。",
+     "atkCount": 2
     },
     {
      "name": "吸取生命 Life Drain",
@@ -13365,14 +13497,16 @@
      "nameEn": "Longsword",
      "description": "近战武器攻击：命中+4，触及5尺，单一目标。命中：6（1d8+2）点挥砍伤害，或用双手时7（1d10+2）点挥砍伤害。",
      "attack": "命中+4",
-     "damage": "6（1d8+2）点挥砍伤害"
+     "damage": "6（1d8+2）点挥砍伤害",
+     "atkCount": 1
     },
     {
      "name": "长弓 Longbow",
      "nameEn": "Longbow",
      "description": "远程武器攻击：命中+4，射程150/600尺，单一目标。命中：6（1d8+2）点穿刺伤害。",
      "attack": "命中+4",
-     "damage": "6（1d8+2）点穿刺伤害"
+     "damage": "6（1d8+2）点穿刺伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -13567,7 +13701,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "枭发动两次攻击：一次喙啄和一次爪击。"
+     "description": "枭发动两次攻击：一次喙啄和一次爪击。",
+     "atkCount": 2
     },
     {
      "name": "喙啄 Beak",
@@ -13581,7 +13716,8 @@
      "nameEn": "Claws",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。伤害14（2d8+5）点挥砍伤害。",
      "attack": "命中+7",
-     "damage": "14（2d8+5）点挥砍伤害"
+     "damage": "14（2d8+5）点挥砍伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -13637,7 +13773,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "熊地精发动两次近战攻击。"
+     "description": "熊地精发动两次近战攻击。",
+     "atkCount": 2
     },
     {
      "name": "钉头锤 Morningstar",
@@ -13710,7 +13847,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "须魔发动两次攻击：一次须刺，一次长柄刀。"
+     "description": "须魔发动两次攻击：一次须刺，一次长柄刀。",
+     "atkCount": 2
     },
     {
      "name": "须刺 Beard",
@@ -13718,7 +13856,8 @@
      "description": "近战武器攻击：命中+5，触及5尺，单一生物。命中：6（1d8+2）点穿刺伤害。目标必须进行一次DC12的体质豁免，豁免失败则中毒1分钟。以该方式中毒的目标不能恢复生命值。目标可以在每个其自己回合结束时再进一次该豁免，豁免成功则终止该效应。",
      "attack": "命中+5",
      "damage": "6（1d8+2）点穿刺伤害",
-     "save": "DC12 体质豁免"
+     "save": "DC12 体质豁免",
+     "atkCount": 1
     },
     {
      "name": "长柄刀 Glaive",
@@ -13726,7 +13865,8 @@
      "description": "近战武器攻击：命中+5，触及10尺，单一目标。命中：8（1d10+3）点挥砍伤害。如果目标是一个生物（亡灵或构装生物除外），则其必须进行一次DC12的体质豁免。豁免失败者将因该魔性伤口在每个其自己回合开始时失去5（1d10）点生命值。该魔鬼每次以本攻击命中带着该伤口的生物时，伤口造成的伤害就提高5（1d10）点。任何生物都可以用一个动作进行一次DC12的感知（医药）检定以为伤口止血。目标接受魔法治疗时也可以使该伤口愈合。",
      "attack": "命中+5",
      "damage": "8（1d10+3）点挥砍伤害",
-     "save": "DC12 体质豁免"
+     "save": "DC12 体质豁免",
+     "atkCount": 1
     }
    ]
   }
@@ -13782,14 +13922,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "雪怪可以先使用它的寒颤凝视，再发动两次爪击。"
+     "description": "雪怪可以先使用它的寒颤凝视，再发动两次爪击。",
+     "atkCount": 2
     },
     {
      "name": "爪击 Claw",
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+6，触及5尺，单一目标。命中：7（1d6+4）点挥砍伤害，外加3（1d6）点寒冷伤害。",
      "attack": "命中+6",
-     "damage": "7（1d6+4）点挥砍伤害"
+     "damage": "7（1d6+4）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "寒颤凝视 Chilling Gaze",
@@ -13842,14 +13984,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "移位兽发动两次触须攻击。"
+     "description": "移位兽发动两次触须攻击。",
+     "atkCount": 2
     },
     {
      "name": "触须 Tentacle",
      "nameEn": "Tentacle",
      "description": "近战武器攻击：命中+6，触及10尺，单一目标。命中：7（1d6+4）点钝击伤害，外加3（1d6）点穿刺伤害。",
      "attack": "命中+6",
-     "damage": "7（1d6+4）点钝击伤害"
+     "damage": "7（1d6+4）点钝击伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -13911,7 +14055,7 @@
      "nameEn": "Horrifying Visage",
      "description": "报丧女妖周边60内能看见她的所有非亡灵必须进行一次DC13的感知豁免，豁免失败则陷入1分钟的恐慌状态。该受恐慌目标可以在每个其自己回合结束时再次进行该豁免以结束该效应，此时如果报丧女妖在其视线范围内则其进行该豁免时具有劣势。如果目标豁免成功或效应结束，则其在24小时内免疫该报丧女妖的恐惧面容。",
      "save": "DC13 感知豁免",
-     "effect": "则陷入1分钟的恐慌状态"
+     "effect": "陷入1分钟的恐慌状态"
     },
     {
      "name": "哀嚎 Wail",
@@ -14135,7 +14279,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "（仅类人与半人形态）：类人形态下，虎人发动两次弯刀攻击或两次长弓攻击。在半人形态下，它可以像类人形态一样进行攻击，或发动两次爪抓攻击。"
+     "description": "（仅类人与半人形态）：类人形态下，虎人发动两次弯刀攻击或两次长弓攻击。在半人形态下，它可以像类人形态一样进行攻击，或发动两次爪抓攻击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
@@ -14157,14 +14302,16 @@
      "nameEn": "Scimitar",
      "description": "（仅类人与半人形态）：近战武器攻击：命中+5，触及5尺，单一目标。命中：6（1d6+3）点挥砍伤害。",
      "attack": "命中+5",
-     "damage": "6（1d6+3）点挥砍伤害"
+     "damage": "6（1d6+3）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "长弓 Longbow",
      "nameEn": "Longbow",
      "description": "（仅类人与半人形态）：远程武器攻击：命中+4，射程150/600尺，单一目标。命中：6（1d8+2）穿刺伤害。",
      "attack": "命中+4",
-     "damage": "6（1d8+2）穿刺伤害"
+     "damage": "6（1d8+2）穿刺伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -14210,21 +14357,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "甲伏怪发动两次钳击攻击。如果它正擒抱生物，则还可以使用一次触须攻击。"
+     "description": "甲伏怪发动两次钳击攻击。如果它正擒抱生物，则还可以使用一次触须攻击。",
+     "atkCount": 2
     },
     {
      "name": "钳击 Pincer",
      "nameEn": "Pincer",
      "description": "近战武器攻击：命中+6，触及10尺，单一目标。 命中：11（2d6+4）点钝击伤害。如果目标是大型或更小体型的生物则被擒抱（逃脱DC 14），甲伏怪无法同时擒抱两个以上的生物。",
      "attack": "命中+6",
-     "damage": "11（2d6+4）点钝击伤害"
+     "damage": "11（2d6+4）点钝击伤害",
+     "atkCount": 2
     },
     {
      "name": "触须 Tentacles",
      "nameEn": "Tentacles",
      "description": "被 甲伏怪擒抱的生物必须进行一次DC13的体质豁免，豁免失败则中毒1分钟。该中毒期间目标生物陷入麻痹。该目标可以在每个其自己回合结束时再进一次该豁免，豁免成功则终止该效应。",
      "save": "DC13 体质豁免",
-     "effect": "则中毒1分钟"
+     "effect": "中毒1分钟",
+     "atkCount": 1
     }
    ]
   }
@@ -14278,7 +14428,8 @@
      "nameEn": "Multiattack",
      "description": "恐怖铠甲发动两次长剑攻击。长剑longsword。近战武器攻击：命中+6，触及5尺，单一目标。命中：8（1d8+4）点挥砍伤害，或使用双手时9（1d10+4）点挥砍伤害。",
      "attack": "命中+6",
-     "damage": "8（1d8+4）点挥砍伤害"
+     "damage": "8（1d8+4）点挥砍伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -14324,21 +14475,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "拉迷亚发动两次攻击：一次爪击，以及一次匕首攻击或醉人触击。"
+     "description": "拉迷亚发动两次攻击：一次爪击，以及一次匕首攻击或醉人触击。",
+     "atkCount": 2
     },
     {
      "name": "爪击 Claws",
      "nameEn": "Claws",
      "description": "近战武器攻击：命中+5，触及5尺，单一目标。命中：14（2d10+3）点挥砍伤害。",
      "attack": "命中+5",
-     "damage": "14（2d10+3）点挥砍伤害"
+     "damage": "14（2d10+3）点挥砍伤害",
+     "atkCount": 1
     },
     {
      "name": "匕首 Dagger",
      "nameEn": "Dagger",
      "description": "近战武器攻击：命中+5，触及5尺，单一目标。命中：5（1d4+3）点穿刺伤害。",
      "attack": "命中+5",
-     "damage": "5（1d4+3）点穿刺伤害"
+     "damage": "5（1d4+3）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "醉人触击 Intoxicating Touch",
@@ -14391,7 +14545,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "鬣狗人发动三次攻击：一次啃咬和两次爪击。"
+     "description": "鬣狗人发动三次攻击：一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -14406,7 +14561,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+5，触及5尺，单一目标。命中：7（1d8+3）点挥砍伤害。",
      "attack": "命中+5",
-     "damage": "7（1d8+3）点挥砍伤害"
+     "damage": "7（1d8+3）点挥砍伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -14605,14 +14761,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "兽人发动两次巨斧攻击，或发动两次矛攻击。"
+     "description": "兽人发动两次巨斧攻击，或发动两次矛攻击。",
+     "atkCount": 2
     },
     {
      "name": "巨斧 Greataxe",
      "nameEn": "Greataxe",
      "description": "近战武器攻击：命中+6，触及5尺，单一目标。命中：15（1d12+4外加1d8）点挥砍伤害。矛spear。近战或远程武器攻击：命中+6，触及5尺或射程20/60尺，单一目标。命中：12（1d6+4外加1d8）点穿刺伤害，或用双手发动近战攻击时13（2d8+4）点穿刺伤害。",
      "attack": "命中+6",
-     "damage": "15（1d12+4外加1d8）点挥砍伤害"
+     "damage": "15（1d12+4外加1d8）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "战吼 Battle Cry",
@@ -14666,21 +14824,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "双头巨人发动两次攻击：一次战斧攻击和一次钉头锤攻击。"
+     "description": "双头巨人发动两次攻击：一次战斧攻击和一次钉头锤攻击。",
+     "atkCount": 2
     },
     {
      "name": "战斧 Battleaxe",
      "nameEn": "Battleaxe",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：14（2d8+5）点挥砍伤害。",
      "attack": "命中+7",
-     "damage": "14（2d8+5）点挥砍伤害"
+     "damage": "14（2d8+5）点挥砍伤害",
+     "atkCount": 1
     },
     {
      "name": "钉头锤 Morningstar",
      "nameEn": "Morningstar",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：14（2d8+5）点穿刺伤害。",
      "attack": "命中+7",
-     "damage": "14（2d8+5）点穿刺伤害"
+     "damage": "14（2d8+5）点穿刺伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -14785,7 +14946,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "（仅类人与半人形态）：野猪人发动两次攻击，其中牙撕Tusks攻击只能使用一次。"
+     "description": "（仅类人与半人形态）：野猪人发动两次攻击，其中牙撕Tusks攻击只能使用一次。",
+     "atkCount": 2
     },
     {
      "name": "巨锤 Maul",
@@ -14870,7 +15032,7 @@
      "nameEn": "Possession",
      "description": "（充能6）：幽魂身边5尺内它可以看见的一名类人生物必须进行一次DC13的魅力豁免，豁免失败则被幽魂附身。附身完成后幽魂消失，目标陷入失能且身体失去控制。该幽魂接管目标身体的控制权，但不剥夺目标的意识。该幽魂此时只能被驱散亡灵类效应指定为目标，其他任何攻击、法术或别的效应都无法将其指定为目标。此时的幽魂保留自己的阵营以及智力、感知、魅力属性，并且免疫魅惑和恐慌，其他资料则与被附身生物相同，但不能获得该目标的知识、职业特性和熟练项。该身体的生命值降至0时，幽魂受驱散或被如驱逐善恶dispel evil and good的法术效应迫出来时，附身终止。幽魂自身也可以主动以一个附赠动作终止附身。附身终止时，幽魂重新出现在该身体周边5尺内一处未占据空间位置。目标在豁免成功或附身终止后的24小时里对该幽魂的附身免疫。",
      "save": "DC13 魅力豁免",
-     "effect": "则被幽魂附身"
+     "effect": "被幽魂附身"
     }
    ]
   }
@@ -15046,21 +15208,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "老兵发动两次长剑攻击。如果它拔出了一柄短剑，那么它还可以发动一次短剑攻击。"
+     "description": "老兵发动两次长剑攻击。如果它拔出了一柄短剑，那么它还可以发动一次短剑攻击。",
+     "atkCount": 2
     },
     {
      "name": "长剑 Longsword",
      "nameEn": "Longsword",
      "description": "近战武器攻击：命中+5，触及5尺，单一目标。命中：7（1d8+3）点挥砍伤害，或使用双手进行近战攻击时8（1d10+3）点挥砍伤害。",
      "attack": "命中+5",
-     "damage": "7（1d8+3）点挥砍伤害"
+     "damage": "7（1d8+3）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "短剑 Shortsword",
      "nameEn": "Shortsword",
      "description": "近战武器攻击：命中+3，触及5尺，单一目标。命中：6（1d6+3）点穿刺伤害。",
      "attack": "命中+3",
-     "damage": "6（1d6+3）点穿刺伤害"
+     "damage": "6（1d6+3）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "重弩 Heavy Crossbow",
@@ -15148,7 +15313,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "吸血鬼发动两次攻击，其中只能有一次啃咬攻击。"
+     "description": "吸血鬼发动两次攻击，其中只能有一次啃咬攻击。",
+     "atkCount": 2
     },
     {
      "name": "爪击 Claws",
@@ -15162,7 +15328,8 @@
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+6，触及5尺。单一自愿生物，或单一被吸血鬼擒抱生物，以及失能生物、被束缚生物。命中：6（1d6+3）点穿刺伤害，外加7（2d6）点暗蚀伤害。目标的生命值上限承受等同该暗蚀伤害数值的减损，吸血鬼则回复等量的生命值。减损效应持续至目标完成一次长休。如果该攻击将目标的生命值上限降至0，则目标死亡。",
      "attack": "命中+6",
-     "damage": "6（1d6+3）点穿刺伤害"
+     "damage": "6（1d6+3）点穿刺伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -15219,7 +15386,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "毒虫罗斯魔发动两次攻击：一次使用它的爪击，一次使用它的三叉戟攻击。"
+     "description": "毒虫罗斯魔发动两次攻击：一次使用它的爪击，一次使用它的三叉戟攻击。",
+     "atkCount": 2
     },
     {
      "name": "爪击 Claw",
@@ -15296,7 +15464,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "独角兽发动两次攻击：一次蹄击和一次角击。"
+     "description": "独角兽发动两次攻击：一次蹄击和一次角击。",
+     "atkCount": 2
     },
     {
      "name": "蹄击 Hooves",
@@ -15310,7 +15479,8 @@
      "nameEn": "Horn",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：8（1d8+4）点穿刺伤害。",
      "attack": "命中+7",
-     "damage": "8（1d8+4）点穿刺伤害"
+     "damage": "8（1d8+4）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "治愈之触 Healing Touch",
@@ -15404,21 +15574,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "恶猿魔发动三次攻击：一次啃咬攻击和两次拳击。"
+     "description": "恶猿魔发动三次攻击：一次啃咬攻击和两次拳击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：11（2d6+4）点穿刺伤害。",
      "attack": "命中+7",
-     "damage": "11（2d6+4）点穿刺伤害"
+     "damage": "11（2d6+4）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "拳击 Fist",
      "nameEn": "Fist",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：9（1d10+4）点钝击伤害。",
      "attack": "命中+7",
-     "damage": "9（1d10+4）点钝击伤害"
+     "damage": "9（1d10+4）点钝击伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -15477,21 +15650,23 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "还魂鬼发动两次拳击攻击。"
+     "description": "还魂鬼发动两次拳击攻击。",
+     "atkCount": 2
     },
     {
      "name": "拳击 Fist",
      "nameEn": "Fist",
      "description": "近战武器攻击：命中+7，触及5尺，单一生物。命中：11（2d6+4）点钝击伤害。如果该目标生物是还魂鬼的誓仇对象，则目标额外受14（4d6）点钝击伤害。还魂鬼也可以选择不造成伤害，而是擒抱该生物（逃脱DC14），前提是该目标体型必须为大型或更小体型。",
      "attack": "命中+7",
-     "damage": "11（2d6+4）点钝击伤害"
+     "damage": "11（2d6+4）点钝击伤害",
+     "atkCount": 2
     },
     {
      "name": "复仇怒视 Vengeful Glare",
      "nameEn": "Vengeful Glare",
      "description": "还魂鬼指定其周边30尺内一个它能看见的生物，或指定其誓仇对象。该目标必须进行一次DC15的感知豁免。豁免失败则目标陷入麻痹直至还魂鬼对其造成伤害，或持续至还魂鬼的下一回合结束。麻痹状态终止时，该目标被该还魂鬼恐慌1分钟。该被恐慌目标可以在自己的每个回合结束时再次进行该豁免，如果此时它能看到该还魂鬼则豁免具有劣势。豁免成功则终止其自己身上的恐慌状态。变体：还魂鬼的法术与武器Variant: Revenants with Spells and Weapon生前是施法者的还魂鬼可以重获曾经所有或部分的施法能力。与之类似的情况是，一些还魂鬼还会着装生前所用的护甲或持用曾经的武器。",
      "save": "DC15 感知豁免",
-     "effect": "则目标陷入麻痹直至还魂鬼对其造成伤害，或持续至还魂鬼的下一回合结束"
+     "effect": "目标陷入麻痹直至还魂鬼对其造成伤害"
     }
    ]
   }
@@ -15540,21 +15715,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "火蜥蜴发动两次攻击：一次矛攻击和一次尾击。"
+     "description": "火蜥蜴发动两次攻击：一次矛攻击和一次尾击。",
+     "atkCount": 2
     },
     {
      "name": "矛 Spear",
      "nameEn": "Spear",
      "description": "近战或远程武器攻击：命中+7，触及5尺或射程20/60尺，单一目标。命中：11（2d6+4）点穿刺伤害，或使用双手发动近战攻击时13（2d8+4）点穿刺伤害，外加3（1d6）点火焰伤害。",
      "attack": "命中+7",
-     "damage": "11（2d6+4）点穿刺伤害"
+     "damage": "11（2d6+4）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "尾击 Tail",
      "nameEn": "Tail",
      "description": "近战武器攻击：命中+7，触及10尺，单一目标。命中：11（2d6+4）点钝击伤害，外加7（2d6）点火焰伤害，且目标被擒抱（逃脱DC14）。直至该擒抱终止前，该目标被束缚，此时火蜥蜴的尾击可直接命中该目标，但该火蜥蜴无法再以尾击攻击其他目标。",
      "attack": "命中+7",
-     "damage": "11（2d6+4）点钝击伤害"
+     "damage": "11（2d6+4）点钝击伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -15602,14 +15780,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "火元素发动两次触击攻击。"
+     "description": "火元素发动两次触击攻击。",
+     "atkCount": 2
     },
     {
      "name": "触击 Touch",
      "nameEn": "Touch",
      "description": "近战武器攻击：命中+6，触及5尺，单一目标。命中：10（2d6+3）点火焰伤害。如果目标是一个生物或可燃的物件，目标将被点燃。此后直至有生物用动作扑灭该目标身上的火焰前，该目标在每一个其自身回合开始时受到5（1d10）点火焰伤害。",
      "attack": "命中+6",
-     "damage": "10（2d6+3）点火焰伤害"
+     "damage": "10（2d6+3）点火焰伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -15664,7 +15844,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "角斗士发动三次近战攻击，或两次远程攻击。"
+     "description": "角斗士发动三次近战攻击，或两次远程攻击。",
+     "atkCount": 3
     },
     {
      "name": "矛 Spear",
@@ -15730,7 +15911,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "鳄鱼发动两次攻击：啃咬和一次尾击。"
+     "description": "鳄鱼发动两次攻击：啃咬和一次尾击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
@@ -15745,7 +15927,8 @@
      "description": "近战武器攻击：命中+8，触及10尺，单一未被该鳄鱼擒抱的目标。命中：14（2d8+5）点钝击伤害。如果目标是生物，则其必须成功通过一次DC16的力量豁免，否则将应击倒地。",
      "attack": "命中+8",
      "damage": "14（2d8+5）点钝击伤害",
-     "save": "DC16 力量豁免"
+     "save": "DC16 力量豁免",
+     "atkCount": 1
     }
    ]
   }
@@ -15794,7 +15977,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "巨魔发动三次攻击：一次啃咬和两次爪击。"
+     "description": "巨魔发动三次攻击：一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -15808,7 +15992,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：11（2d6+4）点挥砍伤害。",
      "attack": "命中+7",
-     "damage": "11（2d6+4）点挥砍伤害"
+     "damage": "11（2d6+4）点挥砍伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -15905,7 +16090,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "掘土巨怪发动三次攻击：两次爪击和一次颚齿攻击。"
+     "description": "掘土巨怪发动三次攻击：两次爪击和一次颚齿攻击。",
+     "atkCount": 3
     },
     {
      "name": "爪击 Claw",
@@ -15919,7 +16105,8 @@
      "nameEn": "Mandibles",
      "description": "近战武器攻击：命中+8，触及5尺，单一目标。命中：14（2d8+5）点挥砍伤害。",
      "attack": "命中+8",
-     "damage": "14（2d8+5）点挥砍伤害"
+     "damage": "14（2d8+5）点挥砍伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -15978,7 +16165,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "坎比翁发动两次近战攻击，或使用两次其火焰射线。"
+     "description": "坎比翁发动两次近战攻击，或使用两次其火焰射线。",
+     "atkCount": 2
     },
     {
      "name": "矛 Spear",
@@ -15992,14 +16180,15 @@
      "nameEn": "Fire Ray",
      "description": "远程法术攻击：命中+7，射程120尺，单一目标。命中：10（3d6）点火焰伤害。",
      "attack": "命中+7",
-     "damage": "10（3d6）点火焰伤害"
+     "damage": "10（3d6）点火焰伤害",
+     "atkCount": 2
     },
     {
      "name": "邪魔魅惑 Fiendish Charm",
      "nameEn": "Fiendish Charm",
      "description": "坎比翁身边30尺内一个它能看到的类人生物，须进行一次DC14的感知豁免，豁免失败则被魅惑1日。被魅惑的目标将服从该坎比翁的口头命令。目标受到坎比翁或其他生物伤害，或者收到坎比翁带有自杀性的命令时，其可以再进行一次该豁免，豁免成功则结束该效应。目标豁免成功或该效应结束时，该生物将在随后24小时内免疫该坎比翁的邪魔魅惑。",
      "save": "DC14 感知豁免",
-     "effect": "则被魅惑1日"
+     "effect": "被魅惑1日"
     }
    ]
   }
@@ -16046,14 +16235,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "蔓生怪发动两次猛击。如果两次攻击都命中一个中型或更小体型的生物，则该生物被擒抱（逃脱DC14），且蔓生怪可以对其使用吞没。"
+     "description": "蔓生怪发动两次猛击。如果两次攻击都命中一个中型或更小体型的生物，则该生物被擒抱（逃脱DC14），且蔓生怪可以对其使用吞没。",
+     "atkCount": 2
     },
     {
      "name": "猛击 Slam",
      "nameEn": "Slam",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：13（2d8+4）点钝击伤害。",
      "attack": "命中+7",
-     "damage": "13（2d8+4）点钝击伤害"
+     "damage": "13（2d8+4）点钝击伤害",
+     "atkCount": 2
     },
     {
      "name": "吞没 Engulf",
@@ -16104,14 +16295,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "气元素发动两次猛击。"
+     "description": "气元素发动两次猛击。",
+     "atkCount": 2
     },
     {
      "name": "猛击 Slam",
      "nameEn": "Slam",
      "description": "近战武器攻击：命中+8，触及5尺，单一目标。命中：14（2d8+5）钝击伤害。",
      "attack": "命中+8",
-     "damage": "14（2d8+5）钝击伤害"
+     "damage": "14（2d8+5）钝击伤害",
+     "atkCount": 2
     },
     {
      "name": "旋风 Whirlwind",
@@ -16272,14 +16465,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "鲨华鱼人发动三次攻击：一次啃咬，以及两次爪击或三叉戟攻击。"
+     "description": "鲨华鱼人发动三次攻击：一次啃咬，以及两次爪击或三叉戟攻击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：9（2d4+4）点穿刺伤害。",
      "attack": "命中+7",
-     "damage": "9（2d4+4）点穿刺伤害"
+     "damage": "9（2d4+4）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "爪击 Claws",
@@ -16382,14 +16577,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "巨人发动两次巨棒攻击。"
+     "description": "巨人发动两次巨棒攻击。",
+     "atkCount": 2
     },
     {
      "name": "巨棒 Greatclub",
      "nameEn": "Greatclub",
      "description": "近战武器攻击：命中+8，触及10尺，单一目标。命中：18（3d8+5）点钝击伤害。",
      "attack": "命中+8",
-     "damage": "18（3d8+5）点钝击伤害"
+     "damage": "18（3d8+5）点钝击伤害",
+     "atkCount": 2
     },
     {
      "name": "掷石 Rock",
@@ -16452,7 +16649,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "石鼎兽发动三次爪击和一次啃咬。"
+     "description": "石鼎兽发动三次爪击和一次啃咬。",
+     "atkCount": 3
     },
     {
      "name": "爪击 Claw",
@@ -16466,7 +16664,8 @@
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+6，触及5尺，单一目标，命中：13（3d6+3）点穿刺伤害。",
      "attack": "命中+6",
-     "damage": "13（3d6+3）点穿刺伤害"
+     "damage": "13（3d6+3）点穿刺伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -16582,21 +16781,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "石绳怪发动四次卷须攻击，使用拖拽，并发动一次啃咬攻击。"
+     "description": "石绳怪发动四次卷须攻击，使用拖拽，并发动一次啃咬攻击。",
+     "atkCount": 4
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：22（4d8+4）点穿刺伤害。",
      "attack": "命中+7",
-     "damage": "22（4d8+4）点穿刺伤害"
+     "damage": "22（4d8+4）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "卷须 Tendril",
      "nameEn": "Tendril",
      "description": "近战武器攻击：命中+7，触及50尺，单一生物。命中：目标被擒抱（逃脱DC15）。直至擒抱终止前，目标被束缚并且进行力量检定和力量豁免时具有劣势，且石绳怪不能对其他目标使用同一条卷须。",
      "attack": "命中+7",
-     "damage": "目标被擒抱（逃脱DC15）"
+     "damage": "目标被擒抱（逃脱DC15）",
+     "atkCount": 4
     },
     {
      "name": "拖拽 Reel",
@@ -16645,7 +16847,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "食腐兽发动三次攻击，一次啃咬攻击和两次触须攻击。"
+     "description": "食腐兽发动三次攻击，一次啃咬攻击和两次触须攻击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -16653,14 +16856,16 @@
      "description": "近战武器攻击：命中+6，触及5尺，单一目标。命中：12（2d8+3）点穿刺伤害。如果目标是个生物，则目标必须成功通过一次DC15的体质豁免否则将感染疾病，以此得病的生物同时陷入中毒，中毒效应持续至其疾病被治愈时终止。该目标每隔24小时可以再次进行该豁免，豁免失败则其生命值上限减损5（1d10）。豁免成功则疾病被治愈。如果目标生命值上限因该减损而降为0，则目标死亡。疾病造成的生命值上限减损将一直持续至该疾病被治愈。",
      "attack": "命中+6",
      "damage": "12（2d8+3）点穿刺伤害",
-     "save": "DC15 体质豁免"
+     "save": "DC15 体质豁免",
+     "atkCount": 1
     },
     {
      "name": "触须 Tentacle",
      "nameEn": "Tentacle",
      "description": "近战武器攻击：命中+6，接触10尺，单一目标。命中：7（1d8+3）点钝击伤害，外加4（1d8）点穿刺伤害。如果目标为中型或更小体型，则目标被擒抱（逃脱DC13）并被束缚直至擒抱终止。食腐兽有两根触须，因而可以同时擒抱两个目标。",
      "attack": "命中+6",
-     "damage": "7（1d8+3）点钝击伤害"
+     "damage": "7（1d8+3）点钝击伤害",
+     "atkCount": 2
     },
     {
      "name": "触须猛击 Tentacle Slam",
@@ -16717,14 +16922,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "史拉蟾发动三次攻击：一次啃咬，以及两次爪击。"
+     "description": "史拉蟾发动三次攻击：一次啃咬，以及两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+6，触及5尺，单一目标。命中：8（2d4+3）点穿刺伤害。",
      "attack": "命中+6",
-     "damage": "8（2d4+3）点穿刺伤害"
+     "damage": "8（2d4+3）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "爪击 Claws",
@@ -16732,7 +16939,8 @@
      "description": "近战武器攻击：命中+6，触及5尺，单一目标。命中：7（1d8+3）点穿刺伤害。如果目标是一类人生物，则其必须成功通过一次DC14的体质豁免否则感染疾病史拉蟾微卵minuscule slaad egg。一个类人生物一次只能携带一枚史拉蟾卵。三个月后，卵移动到胸腔，并孵化形成史拉蟾蝌蚪。诞生前24小时，宿主开始感觉不适，因此速度减半，其攻击检定、属性检定和豁免检定具有劣势。诞生时，蝌蚪吃穿生命器官并在1轮内遁出体外，并在此过程中杀死宿主。若疾病在蝌蚪出现前治愈，未诞生的史拉蟾将就此被解离。史拉蓝蟾Blue Slaad史拉蓝蟾手背突起的骨钩会让被其挠伤的类人生物感染一种可怕的畸变型疾病。这种称为混沌噬菌体的感染物，会把受害者变成成熟体史拉红蟾或者如果宿主有能力施展3环或更环阶法术时，还会成长为史拉绿蟾。",
      "attack": "命中+6",
      "damage": "7（1d8+3）点穿刺伤害",
-     "save": "DC14 体质豁免"
+     "save": "DC14 体质豁免",
+     "atkCount": 2
     }
    ]
   }
@@ -16781,14 +16989,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "水元素发动两次猛击攻击。"
+     "description": "水元素发动两次猛击攻击。",
+     "atkCount": 2
     },
     {
      "name": "猛击 Slam",
      "nameEn": "Slam",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：13（2d8+4）钝击伤害。",
      "attack": "命中+7",
-     "damage": "13（2d8+4）钝击伤害"
+     "damage": "13（2d8+4）钝击伤害",
+     "atkCount": 2
     },
     {
      "name": "淹没 Whelm",
@@ -16845,14 +17055,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "土元素发动两次猛击。"
+     "description": "土元素发动两次猛击。",
+     "atkCount": 2
     },
     {
      "name": "猛击 Slam",
      "nameEn": "Slam",
      "description": "近战武器攻击：命中+8，触及10尺，单一目标。命中：14（2d8+5）钝击伤害。",
      "attack": "命中+8",
-     "damage": "14（2d8+5）钝击伤害"
+     "damage": "14（2d8+5）钝击伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -16917,28 +17129,32 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "猬魔发动三次武器攻击：一次尾击，两次爪击。或者它也可以使用两次投掷烈焰。"
+     "description": "猬魔发动三次武器攻击：一次尾击，两次爪击。或者它也可以使用两次投掷烈焰。",
+     "atkCount": 3
     },
     {
      "name": "爪击 Claw",
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+6，触及5尺，单一目标。命中：6（1d6+3）点穿刺伤害。",
      "attack": "命中+6",
-     "damage": "6（1d6+3）点穿刺伤害"
+     "damage": "6（1d6+3）点穿刺伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
      "nameEn": "Tail",
      "description": "近战武器攻击：命中+6，触及5尺，单一目标。命中：10（2d6+3）点穿刺伤害。",
      "attack": "命中+6",
-     "damage": "10（2d6+3）点穿刺伤害"
+     "damage": "10（2d6+3）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "投掷烈焰 Hurl Flame",
      "nameEn": "Hurl Flame",
      "description": "远程法术攻击：命中+5，射程150尺，单一目标。命中：10（3d6）点火焰伤害。火焰将点燃所有未被着装或携带的可燃物件。",
      "attack": "命中+5",
-     "damage": "10（3d6）点火焰伤害"
+     "damage": "10（3d6）点火焰伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -17045,7 +17261,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "熊人在熊形态下发动两次爪击Claw攻击。在类人形态下发动两次巨斧Great axe攻击。在半人形态下，它可以如同熊形态或类人形态一样发动攻击。"
+     "description": "熊人在熊形态下发动两次爪击Claw攻击。在类人形态下发动两次巨斧Great axe攻击。在半人形态下，它可以如同熊形态或类人形态一样发动攻击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
@@ -17128,14 +17345,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "魔像发动两次猛击攻击。"
+     "description": "魔像发动两次猛击攻击。",
+     "atkCount": 2
     },
     {
      "name": "猛击 Slam",
      "nameEn": "Slam",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。伤害13（2d8+4）点钝击伤害。",
      "attack": "命中+7",
-     "damage": "13（2d8+4）点钝击伤害"
+     "damage": "13（2d8+4）点钝击伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -17316,14 +17535,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "卓尔发动两次短剑攻击。"
+     "description": "卓尔发动两次短剑攻击。",
+     "atkCount": 2
     },
     {
      "name": "短剑 Shortsword",
      "nameEn": "Shortsword",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：7（1d6+4）点穿刺伤害，外加10（3d6）毒素伤害。",
      "attack": "命中+7",
-     "damage": "7（1d6+4）点穿刺伤害"
+     "damage": "7（1d6+4）点穿刺伤害",
+     "atkCount": 2
     },
     {
      "name": "手弩 Hand Crossbow",
@@ -17384,7 +17605,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "大地精发动三次近战攻击。或者它也可以选择用它的标枪攻击发动两次远程攻击。"
+     "description": "大地精发动三次近战攻击。或者它也可以选择用它的标枪攻击发动两次远程攻击。",
+     "atkCount": 3
     },
     {
      "name": "长剑 Longsword",
@@ -17459,14 +17681,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "独眼巨人发动两次巨棒攻击。"
+     "description": "独眼巨人发动两次巨棒攻击。",
+     "atkCount": 2
     },
     {
      "name": "巨棒 Greatclub",
      "nameEn": "Greatclub",
      "description": "近战武器攻击：命中+9，触及10尺，单一目标。命中：19（3d8+6）点钝击伤害。",
      "attack": "命中+9",
-     "damage": "19（3d8+6）点钝击伤害"
+     "damage": "19（3d8+6）点钝击伤害",
+     "atkCount": 2
     },
     {
      "name": "掷石 Rock",
@@ -17510,7 +17734,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "飞龙发动两次攻击：一次啃咬和一次钉刺。在飞行时，它可以用其爪击代替其中一次攻击。"
+     "description": "飞龙发动两次攻击：一次啃咬和一次钉刺。在飞行时，它可以用其爪击代替其中一次攻击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
@@ -17640,14 +17865,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "吉斯泽莱人发动两次徒手打击。"
+     "description": "吉斯泽莱人发动两次徒手打击。",
+     "atkCount": 2
     },
     {
      "name": "徒手打击 Unarmed Strike",
      "nameEn": "Unarmed Strike",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：11（2d6+4）点钝击伤害外加13（3d8）点心灵伤害。该攻击视为魔法武器攻击。",
      "attack": "命中+7",
-     "damage": "11（2d6+4）点钝击伤害外加13（3d8）点心灵伤害"
+     "damage": "11（2d6+4）点钝击伤害外加13（3d8）点心灵伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -17696,7 +17923,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "鹫魔发动两次攻击：一次喙啄和一次禽爪攻击。"
+     "description": "鹫魔发动两次攻击：一次喙啄和一次禽爪攻击。",
+     "atkCount": 2
     },
     {
      "name": "喙啄 Beak",
@@ -17710,7 +17938,8 @@
      "nameEn": "Talons",
      "description": "近战武器攻击：命中+6，触及5尺，单一目标。命中：14（2d10+3）点挥砍伤害。",
      "attack": "命中+6",
-     "damage": "14（2d10+3）点挥砍伤害"
+     "damage": "14（2d10+3）点挥砍伤害",
+     "atkCount": 1
     },
     {
      "name": "孢子 Spores",
@@ -17724,7 +17953,7 @@
      "nameEn": "Stunning Screech",
      "description": "（1/日）：鹫魔发出一声恐怖的尖叫。其身边20尺范围内每位可以听见其叫声的非恶魔生物，均必须进行一次DC14的体质豁免，豁免失败则陷入震慑，震慑效果持续到鹫魔下一回合结束时结束。",
      "save": "DC14 体质豁免",
-     "effect": "则陷入震慑，震慑效果持续到鹫魔下一回合结束时结束"
+     "effect": "陷入震慑，震慑效果持续到鹫魔下一回合结束时结束"
     }
    ]
   }
@@ -17852,7 +18081,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "寇涛发动两次近战攻击。"
+     "description": "寇涛发动两次近战攻击。",
+     "atkCount": 2
     },
     {
      "name": "节杖 Scepter",
@@ -17913,21 +18143,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "美杜莎发动三次近战攻击（一次蛇发攻击和两次短剑攻击），或者以其长弓发动两次远程攻击。"
+     "description": "美杜莎发动三次近战攻击（一次蛇发攻击和两次短剑攻击），或者以其长弓发动两次远程攻击。",
+     "atkCount": 3
     },
     {
      "name": "蛇发 Snake Hair",
      "nameEn": "Snake Hair",
      "description": "近战武器攻击：命中+5，触及5尺。单一生物。命中：4（1d4+2）点穿刺伤害外加14（4d6）点毒素伤害。",
      "attack": "命中+5",
-     "damage": "4（1d4+2）点穿刺伤害外加14（4d6）点毒素伤害"
+     "damage": "4（1d4+2）点穿刺伤害外加14（4d6）点毒素伤害",
+     "atkCount": 1
     },
     {
      "name": "短剑 Shortsword",
      "nameEn": "Shortsword",
      "description": "近战武器攻击：命中+5，触及5尺，单一目标。命中：5（1d6+2）点穿刺伤害。",
      "attack": "命中+5",
-     "damage": "5（1d6+2）点穿刺伤害"
+     "damage": "5（1d6+2）点穿刺伤害",
+     "atkCount": 2
     },
     {
      "name": "长弓 Longbow",
@@ -18072,14 +18305,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "奇美拉发动三次攻击：一次啃咬，一次角撞和一次爪击。如果火焰吐息可用，则其可以用该吐息代替啃咬或角撞。"
+     "description": "奇美拉发动三次攻击：一次啃咬，一次角撞和一次爪击。如果火焰吐息可用，则其可以用该吐息代替啃咬或角撞。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：11（2d6+4）点穿刺伤害。",
      "attack": "命中+7",
-     "damage": "11（2d6+4）点穿刺伤害"
+     "damage": "11（2d6+4）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "角击 Horns",
@@ -18093,7 +18328,8 @@
      "nameEn": "Claws",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：11（2d6+4）点挥砍伤害。",
      "attack": "命中+7",
-     "damage": "11（2d6+4）点挥砍伤害"
+     "damage": "11（2d6+4）点挥砍伤害",
+     "atkCount": 1
     },
     {
      "name": "火焰吐息 Fire Breath",
@@ -18152,7 +18388,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "白龙发动三次攻击，一次啃咬和两次爪击。"
+     "description": "白龙发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -18166,7 +18403,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：11（2d6+4）点挥砍伤害。",
      "attack": "命中+7",
-     "damage": "11（2d6+4）点挥砍伤害"
+     "damage": "11（2d6+4）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "冷冻吐息 Cold Breath",
@@ -18219,7 +18457,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "黄铜龙发动三次攻击：一次啃咬和两次爪击。"
+     "description": "黄铜龙发动三次攻击：一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -18233,7 +18472,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：11（2d6+4）点挥砍伤害。",
      "attack": "命中+7",
-     "damage": "11（2d6+4）点挥砍伤害"
+     "damage": "11（2d6+4）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "吐息武器 Breath Weapon",
@@ -18247,7 +18487,7 @@
      "nameEn": "Sleep Breath",
      "description": "黄铜龙呼出催眠气体并覆盖30尺的锥状区域。该区域内的每个生物都必须进行一次DC14的体质豁免，豁免失败则陷入持续5分钟的昏迷状态。该生物受到伤害，或者其他生物用一个动作将它唤醒时，其身上的该效应终止。",
      "save": "DC14 体质豁免",
-     "effect": "则陷入持续5分钟的昏迷状态"
+     "effect": "陷入持续5分钟的昏迷状态"
     }
    ]
   }
@@ -18300,14 +18540,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "追猎者发动两次猛击攻击。"
+     "description": "追猎者发动两次猛击攻击。",
+     "atkCount": 2
     },
     {
      "name": "猛击 Slam",
      "nameEn": "Slam",
      "description": "近战武器攻击：命中+6，触及5尺，单一目标。命中：10（2d6+3）点钝击伤害。",
      "attack": "命中+6",
-     "damage": "10（2d6+3）点钝击伤害"
+     "damage": "10（2d6+3）点钝击伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -18372,7 +18614,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "蛛化卓尔发动三次攻击，它可以在其长剑和长弓攻击中选择一种，此外它还可以用啃咬取代其中的一次攻击。"
+     "description": "蛛化卓尔发动三次攻击，它可以在其长剑和长弓攻击中选择一种，此外它还可以用啃咬取代其中的一次攻击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -18452,14 +18695,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "盾卫发动两次拳击攻击。"
+     "description": "盾卫发动两次拳击攻击。",
+     "atkCount": 2
     },
     {
      "name": "拳击 Fist",
      "nameEn": "Fist",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：11（2d6+4）点钝击伤害。",
      "attack": "命中+7",
-     "damage": "11（2d6+4）点钝击伤害"
+     "damage": "11（2d6+4）点钝击伤害",
+     "atkCount": 2
     }
    ],
    "reactions": [
@@ -18604,21 +18849,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "恶鬼发动两次，可以是两次爪击，或两次长柄刀攻击。"
+     "description": "恶鬼发动两次，可以是两次爪击，或两次长柄刀攻击。",
+     "atkCount": 2
     },
     {
      "name": "爪击 Claw",
      "nameEn": "Claw",
      "description": "（仅恶鬼形态）：近战武器攻击：命中+7，触及5尺，单一目标。命中：8（1d8+4）点挥砍伤害。",
      "attack": "命中+7",
-     "damage": "8（1d8+4）点挥砍伤害"
+     "damage": "8（1d8+4）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "长柄刀 Glaive",
      "nameEn": "Glaive",
      "description": "近战武器攻击：命中+7，触及10尺，单一目标。命中：15（2d10+4）点挥砍伤害，或在中型小型形态时9（1d10+4）点挥砍伤害。",
      "attack": "命中+7",
-     "damage": "15（2d10+4）点挥砍伤害"
+     "damage": "15（2d10+4）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "变形 Change Shape",
@@ -18661,14 +18909,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "巨猿发动两次拳击攻击。"
+     "description": "巨猿发动两次拳击攻击。",
+     "atkCount": 2
     },
     {
      "name": "拳击 Fist",
      "nameEn": "Fist",
      "description": "近战武器攻击：命中+9，触及10尺，单一目标。命中：22（3d10+6）点钝击伤害。",
      "attack": "命中+9",
-     "damage": "22（3d10+6）点钝击伤害"
+     "damage": "22（3d10+6）点钝击伤害",
+     "atkCount": 2
     },
     {
      "name": "掷石 Rock",
@@ -18721,7 +18971,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "赤铜龙发动三次攻击：一次啃咬和两次爪击。"
+     "description": "赤铜龙发动三次攻击：一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -18735,7 +18986,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：11（2d6+4）点挥砍伤害。",
      "attack": "命中+7",
-     "damage": "11（2d6+4）点挥砍伤害"
+     "damage": "11（2d6+4）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "吐息武器 Breath Weapon",
@@ -18801,7 +19053,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "黑龙发动三次攻击，一次啃咬和两次爪击。"
+     "description": "黑龙发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -18815,7 +19068,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：11（2d6+4）点挥砍伤害。",
      "attack": "命中+7",
-     "damage": "11（2d6+4）点挥砍伤害"
+     "damage": "11（2d6+4）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "强酸吐息 Acid Breath",
@@ -18872,14 +19126,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "巨人发动两次巨棒攻击。"
+     "description": "巨人发动两次巨棒攻击。",
+     "atkCount": 2
     },
     {
      "name": "巨棒 Greatclub",
      "nameEn": "Greatclub",
      "description": "近战武器攻击：命中+9，触及15尺，单一目标。命中：19（3d8+6）点钝击伤害。",
      "attack": "命中+9",
-     "damage": "19（3d8+6）点钝击伤害"
+     "damage": "19（3d8+6）点钝击伤害",
+     "atkCount": 2
     },
     {
      "name": "掷石 Rock",
@@ -18945,14 +19201,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "史拉蟾发动三次攻击：一次啃咬，以及两次爪击。"
+     "description": "史拉蟾发动三次攻击：一次啃咬，以及两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+8，触及5尺，单一目标。命中：12（2d6+5）点穿刺伤害。",
      "attack": "命中+8",
-     "damage": "12（2d6+5）点穿刺伤害"
+     "damage": "12（2d6+5）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "爪击 Claws",
@@ -18960,7 +19218,8 @@
      "description": "近战武器攻击：命中+8，触及5尺，单一目标。命中：12（2d6+5）点挥砍伤害。如果目标是一类人生物，则其必须成功通过一次DC15的体质豁免否则感染称为混沌噬菌体chaos phage的疾病。受感染的目标无法恢复生命值，且其生命值上限每经过24小时减损10（3d6）。如果该疾病将目标的生命值上限降至0，则该目标立即被转化为一只史拉红蟾，或者如果目标有能力施展3环或更环阶法术时则转化为一只史拉绿蟾。只有法术祈愿术wish可以将该转化逆转。史拉绿蟾Green Slaad史拉绿蟾拥有令人惊异的高智能和天生施法能力，还能变成类人生物的样子。如果它从类人生物宿主中孵出，通常还会继承其宿主的外观形态。史拉绿蟾会在其生命中某个不可知的时点解密魔法，并立即且永久的进化为史拉灰蟾。而解密这项知识可能需要数年甚至数十年的时间。",
      "attack": "命中+8",
      "damage": "12（2d6+5）点挥砍伤害",
-     "save": "DC15 体质豁免"
+     "save": "DC15 体质豁免",
+     "atkCount": 2
     }
    ]
   }
@@ -19002,28 +19261,32 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "穴居攫怪发动两次攻击：一次触须攻击和一次尾击攻击。如果触须攻击命中，则它可以对同一目标再发动一次喙啄攻击。"
+     "description": "穴居攫怪发动两次攻击：一次触须攻击和一次尾击攻击。如果触须攻击命中，则它可以对同一目标再发动一次喙啄攻击。",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
      "nameEn": "Tail",
      "description": "近战武器攻击：命中+7，触及10尺，单一目标。命中：11（2d6+4）点钝击伤害。",
      "attack": "命中+7",
-     "damage": "11（2d6+4）点钝击伤害"
+     "damage": "11（2d6+4）点钝击伤害",
+     "atkCount": 1
     },
     {
      "name": "触须 Tentacles",
      "nameEn": "Tentacles",
      "description": "近战武器攻击：命中+7，触及10尺，单一目标。命中：22（4d8+4）点挥砍伤害。",
      "attack": "命中+7",
-     "damage": "22（4d8+4）点挥砍伤害"
+     "damage": "22（4d8+4）点挥砍伤害",
+     "atkCount": 1
     },
     {
      "name": "喙啄 Beak",
      "nameEn": "Beak",
      "description": "近战武器攻击：命中+7，触及10尺，单一目标。命中：13（2d8+4）点穿刺伤害。",
      "attack": "命中+7",
-     "damage": "13（2d8+4）点穿刺伤害"
+     "damage": "13（2d8+4）点穿刺伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -19080,7 +19343,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "（仅憎恶形态）：蛇人发动两次远程攻击或三次近战攻击，但每次只能使用一次啃咬和绞缠攻击。"
+     "description": "（仅憎恶形态）：蛇人发动两次远程攻击或三次近战攻击，但每次只能使用一次啃咬和绞缠攻击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
@@ -19214,21 +19478,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "暴龙发动两次攻击：一次啃咬，一次尾击。两次攻击必须制定不同目标。"
+     "description": "暴龙发动两次攻击：一次啃咬，一次尾击。两次攻击必须制定不同目标。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+10，触及10尺，单一目标。命中：33（4d12+7）点穿刺伤害。如果目标为一个中型或更小体型的生物，则目标被擒抱（逃脱DC17）。被擒抱期间该目标陷入束缚状态，且暴龙不能啃咬其他目标。",
      "attack": "命中+10",
-     "damage": "33（4d12+7）点穿刺伤害"
+     "damage": "33（4d12+7）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "尾击 Tail",
      "nameEn": "Tail",
      "description": "近战武器攻击：命中+10，触及10尺，单一目标。命中：20（3d8+7）点钝击伤害。",
      "attack": "命中+10",
-     "damage": "20（3d8+7）点钝击伤害"
+     "damage": "20（3d8+7）点钝击伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -19290,7 +19557,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "刺客发动两次短剑攻击。"
+     "description": "刺客发动两次短剑攻击。",
+     "atkCount": 2
     },
     {
      "name": "短剑 Shortsword",
@@ -19298,7 +19566,8 @@
      "description": "近战武器攻击：命中+6，触及5尺。单一目标。命中：6（1d6+3）点穿刺伤害。目标必须进行一次DC15的体质豁免检定，豁免失败则受到24（7d6）点毒素伤害，豁免成功则伤害减半。",
      "attack": "命中+6",
      "damage": "6（1d6+3）点穿刺伤害",
-     "save": "DC15 体质豁免 · 成功减半"
+     "save": "DC15 体质豁免 · 成功减半",
+     "atkCount": 2
     },
     {
      "name": "轻弩 Light Crossbow",
@@ -19360,21 +19629,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "斗篷怪发动两次攻击：一次啃咬，一次尾击。"
+     "description": "斗篷怪发动两次攻击：一次啃咬，一次尾击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+6，触及5尺，单一生物。命中：10（2d6+3）点穿刺伤害，若目标为大型或更小体型，则斗篷怪附着于目标身上。如果斗篷怪的攻击具有优势，则附着到目标头部，并导致目标陷入目盲且在附着期间无法呼吸。附着时，斗篷怪只能啃咬被附着的目标，且其攻击检定具有优势。斗篷怪可以消耗5尺移动力脱离附着。任何生物（包括被附着的目标），都可以用动作进行一次DC16的力量检定以尝试脱离附着。",
      "attack": "命中+6",
-     "damage": "10（2d6+3）点穿刺伤害"
+     "damage": "10（2d6+3）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "尾击 Tail",
      "nameEn": "Tail",
      "description": "近战武器攻击：命中+6，触及10尺，单一生物。命中：7（1d8+3）点挥砍伤害。",
      "attack": "命中+6",
-     "damage": "7（1d8+3）点挥砍伤害"
+     "damage": "7（1d8+3）点挥砍伤害",
+     "atkCount": 1
     },
     {
      "name": "低吟 Moan",
@@ -19489,21 +19761,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "废陋巨人发动两次巨棒攻击，或者发动一次巨棒攻击和一次邪眼攻击。"
+     "description": "废陋巨人发动两次巨棒攻击，或者发动一次巨棒攻击和一次邪眼攻击。",
+     "atkCount": 2
     },
     {
      "name": "巨棒 Greatclub",
      "nameEn": "Greatclub",
      "description": "近战武器攻击：命中+9，触及15尺，单一目标。命中：19（3d8+6）点钝击伤害。",
      "attack": "命中+9",
-     "damage": "19（3d8+6）点钝击伤害"
+     "damage": "19（3d8+6）点钝击伤害",
+     "atkCount": 1
     },
     {
      "name": "邪眼 Evil Eye",
      "nameEn": "Evil Eye",
      "description": "废陋巨人以魔法迫使其身边60尺内一个它能看到的生物进行一次DC14的魅力豁免。豁免失败则该生物受27（6d8）点心灵伤害，豁免成功则伤害减半。",
      "damage": "27（6d8）点心灵伤害",
-     "save": "DC14 魅力豁免 · 成功减半"
+     "save": "DC14 魅力豁免 · 成功减半",
+     "atkCount": 1
     },
     {
      "name": "邪眼诅咒Curse of the Evil Eye",
@@ -19554,14 +19829,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "吉斯洋基人发动两次银剑攻击。"
+     "description": "吉斯洋基人发动两次银剑攻击。",
+     "atkCount": 2
     },
     {
      "name": "银剑 Silver Greatsword",
      "nameEn": "Silver Greatsword",
      "description": "近战武器攻击：命中+9，触及5尺，单一目标。命中：13（2d6+6）点挥砍伤害外加10（3d6）点心灵伤害。该攻击视为魔法武器攻击。当目标以星界躯体（等同于使用法术星界投影astral projection）受该攻击的重击命中时，该吉斯洋基人可以切断连接该目标与其物质躯体的连接银线，并代替所造成的所有伤害。",
      "attack": "命中+9",
-     "damage": "13（2d6+6）点挥砍伤害外加10（3d6）点心灵伤害"
+     "damage": "13（2d6+6）点挥砍伤害外加10（3d6）点心灵伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -19615,7 +19892,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "狂蟾魔发动三次攻击：一次啃咬和两次爪击。"
+     "description": "狂蟾魔发动三次攻击：一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -19629,7 +19907,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：11（2d6+4）点挥砍伤害。",
      "attack": "命中+7",
-     "damage": "11（2d6+4）点挥砍伤害"
+     "damage": "11（2d6+4）点挥砍伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -19683,14 +19962,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "该魔鬼发动两次链击。"
+     "description": "该魔鬼发动两次链击。",
+     "atkCount": 2
     },
     {
      "name": "链击 Chain",
      "nameEn": "Chain",
      "description": "近战武器攻击：命中+8，触及10尺，单一目标。命中：11（2d6+4）点挥砍伤害。如果该魔鬼没擒抱其他目标，则该目标被擒抱（逃脱DC14）。直至擒抱结束，该目标在每个其自己回合开始时受到7（2d6）点穿刺伤害。",
      "attack": "命中+8",
-     "damage": "11（2d6+4）点挥砍伤害"
+     "damage": "11（2d6+4）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "活化魔链 Animate Chains",
@@ -19758,7 +20039,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "绿龙发动三次攻击：一次啃咬和两次爪击。"
+     "description": "绿龙发动三次攻击：一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -19772,7 +20054,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：11（2d6+4）点挥砍伤害。",
      "attack": "命中+7",
-     "damage": "11（2d6+4）点挥砍伤害"
+     "damage": "11（2d6+4）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "毒性吐息 Poison Breath",
@@ -19832,7 +20115,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "青铜龙发动三次攻击，一次啃咬和两次爪击。"
+     "description": "青铜龙发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -19846,7 +20130,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+8，触及5尺，单一目标。命中：12（2d6+5）点挥砍伤害。",
      "attack": "命中+8",
-     "damage": "12（2d6+5）点挥砍伤害"
+     "damage": "12（2d6+5）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "吐息武器 Breath Weapon",
@@ -19860,7 +20145,7 @@
      "nameEn": "Repulsion Breath",
      "description": "青铜龙呼出斥力能力并覆盖30尺的锥状区域。该区域内的每个生物都必须进行一次DC15的力量豁免检定。豁免失败则被向龙所在的方向推后40尺。",
      "save": "DC15 力量豁免",
-     "effect": "则被向龙所在的方向推后40尺"
+     "effect": "被向龙所在的方向推后40尺"
     }
    ]
   }
@@ -19921,14 +20206,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "史拉蟾发动三次攻击：一次啃咬，以及两次爪击或法杖攻击。或者使用两次投掷烈焰。"
+     "description": "史拉蟾发动三次攻击：一次啃咬，以及两次爪击或法杖攻击。或者使用两次投掷烈焰。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "（仅史拉蟾形态）：近战武器攻击：命中+7，触及5尺，单一目标。命中：11（2d6+4）点穿刺伤害。",
      "attack": "命中+7",
-     "damage": "11（2d6+4）点穿刺伤害"
+     "damage": "11（2d6+4）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "爪击 Claws",
@@ -19949,7 +20236,8 @@
      "nameEn": "Hurl Flame",
      "description": "远程法术攻击：命中+4，射程60尺，单一目标。命中：10（3d6）点火焰伤害。火焰将点燃所有未被着装或携带的可燃物件。史拉灰蟾Gray Slaad在混沌海外侧，史拉灰蟾是它们的主人史拉亡蟾的意志延伸。史拉灰蟾跑到主物质位面执行散播死亡的差事。它们还会运用巨剑，并用自己天生的法术使之得到强化。史拉灰蟾在吃掉史拉亡蟾完整的遗体后将立即进化为史拉亡蟾。",
      "attack": "命中+4",
-     "damage": "10（3d6）点火焰伤害"
+     "damage": "10（3d6）点火焰伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -19993,14 +20281,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "巨人发动两次巨斧攻击。"
+     "description": "巨人发动两次巨斧攻击。",
+     "atkCount": 2
     },
     {
      "name": "巨斧 Greataxe",
      "nameEn": "Greataxe",
      "description": "近战武器攻击：命中+9，触及10尺，单一目标。命中：25（3d12+6）点挥砍伤害。",
      "attack": "命中+9",
-     "damage": "25（3d12+6）点挥砍伤害"
+     "damage": "25（3d12+6）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "掷石 Rock",
@@ -20131,14 +20421,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "卓尔发动两次刑鞭攻击。"
+     "description": "卓尔发动两次刑鞭攻击。",
+     "atkCount": 2
     },
     {
      "name": "刑鞭 Scourge",
      "nameEn": "Scourge",
      "description": "近战武器攻击：命中+5，触及5尺，单一目标。命中：5（1d6+2）点穿刺伤害，外加17（5d6）点毒素伤害。",
      "attack": "命中+5",
-     "damage": "5（1d6+2）点穿刺伤害"
+     "damage": "5（1d6+2）点穿刺伤害",
+     "atkCount": 2
     },
     {
      "name": "召唤恶魔 Summon Demon",
@@ -20201,14 +20493,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "骨魔发动三次攻击：两次爪击，一次钉刺攻击。"
+     "description": "骨魔发动三次攻击：两次爪击，一次钉刺攻击。",
+     "atkCount": 3
     },
     {
      "name": "爪击 Claw",
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+8，触及10尺，单一目标。命中：8（1d8+4）点挥砍伤害。",
      "attack": "命中+8",
-     "damage": "8（1d8+4）点挥砍伤害"
+     "damage": "8（1d8+4）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "钉刺 Sting",
@@ -20216,19 +20510,22 @@
      "description": "近战武器攻击：命中+8，触及10尺，单一目标。命中：13（2d8+4）点穿刺伤害，外加17（5d6）点毒素伤害。目标必须进行一次DC14的体质豁免，豁免失败则中毒1分钟。该目标可以在每个其自己回合结束时再进行一次该豁免，豁免成功则结束其身上的效应。变体：骨魔钩镰兵Variant: Bone Devil Polearm某些骨魔拥有以下的动作项。",
      "attack": "命中+8",
      "damage": "13（2d8+4）点穿刺伤害",
-     "save": "DC14 体质豁免"
+     "save": "DC14 体质豁免",
+     "atkCount": 1
     },
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "骨魔发动两次攻击：一次钩镰攻击，一次尾刺攻击。"
+     "description": "骨魔发动两次攻击：一次钩镰攻击，一次尾刺攻击。",
+     "atkCount": 2
     },
     {
      "name": "钩镰 Hooked Polearm",
      "nameEn": "Hooked Polearm",
      "description": "近战武器攻击：命中+8，触及10尺，单一目标。命中：17（2d12+4）点穿刺伤害。如果目标是一巨型更小体型的生物，则目标被擒抱（逃脱DC14）。直至擒抱结束前，该魔鬼不能用其钩镰攻击其他目标。",
      "attack": "命中+8",
-     "damage": "17（2d12+4）点穿刺伤害"
+     "damage": "17（2d12+4）点穿刺伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -20272,14 +20569,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "巨人发动两次巨剑攻击。"
+     "description": "巨人发动两次巨剑攻击。",
+     "atkCount": 2
     },
     {
      "name": "巨剑 Greatsword",
      "nameEn": "Greatsword",
      "description": "近战武器攻击：命中+11，触及10尺，单一目标。命中：28（6d6+7）点挥砍伤害。",
      "attack": "命中+11",
-     "damage": "28（6d6+7）点挥砍伤害"
+     "damage": "28（6d6+7）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "掷石 Rock",
@@ -20342,14 +20641,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "雪怪可以先使用它的寒颤凝视，再发动两次爪击。"
+     "description": "雪怪可以先使用它的寒颤凝视，再发动两次爪击。",
+     "atkCount": 2
     },
     {
      "name": "爪击 Claw",
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+11，触及5尺，单一目标。命中：14（2d6+7）点挥砍伤害，外加7（2d6）点寒冷伤害。",
      "attack": "命中+11",
-     "damage": "14（2d6+7）点挥砍伤害"
+     "damage": "14（2d6+7）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "寒颤凝视 Chilling Gaze",
@@ -20413,7 +20714,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "迷诱魔发动四次攻击：两次钳击和两次拳击。它也可以进行两次钳击并施展一个法术。"
+     "description": "迷诱魔发动四次攻击：两次钳击和两次拳击。它也可以进行两次钳击并施展一个法术。",
+     "atkCount": 4
     },
     {
      "name": "钳击 Pincer",
@@ -20427,7 +20729,8 @@
      "nameEn": "Fist",
      "description": "近战武器攻击：命中+9，触及5尺，单一目标。命中：7（2d4＋2）点钝击伤害。",
      "attack": "命中+9",
-     "damage": "7（2d4＋2）点钝击伤害"
+     "damage": "7（2d4＋2）点钝击伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -20472,7 +20775,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "蓝龙发动三次攻击，一次啃咬和两次爪击。"
+     "description": "蓝龙发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -20486,7 +20790,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+9，触及5尺，单一目标。命中：12（2d6+5）点挥砍伤害。",
      "attack": "命中+9",
-     "damage": "12（2d6+5）点挥砍伤害"
+     "damage": "12（2d6+5）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "闪电吐息 Lightning Breath",
@@ -20540,7 +20845,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "银龙发动三次攻击，一次啃咬和两次爪击。"
+     "description": "银龙发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -20554,7 +20860,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+10，触及5尺，单一目标。命中：13（2d6+6）点挥砍伤害。",
      "attack": "命中+10",
-     "damage": "13（2d6+6）点挥砍伤害"
+     "damage": "13（2d6+6）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "吐息武器 Breath Weapon",
@@ -20629,14 +20936,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "史拉蟾发动三次攻击：一次啃咬，以及两次爪击或巨剑攻击。"
+     "description": "史拉蟾发动三次攻击：一次啃咬，以及两次爪击或巨剑攻击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "（仅史拉蟾形态）：近战武器攻击：命中+7，触及5尺，单一目标。命中：6（1d6+3）点穿刺伤害。",
      "attack": "命中+7",
-     "damage": "6（1d6+3）点穿刺伤害"
+     "damage": "6（1d6+3）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "爪击 Claws",
@@ -20698,14 +21007,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "树人发动两次猛击攻击。"
+     "description": "树人发动两次猛击攻击。",
+     "atkCount": 2
     },
     {
      "name": "猛击 Slam",
      "nameEn": "Slam",
      "description": "近战武器攻击：命中+10，触及5尺，单一目标。命中：16（3d6+6）点钝击伤害。",
      "attack": "命中+10",
-     "damage": "16（3d6+6）点钝击伤害"
+     "damage": "16（3d6+6）点钝击伤害",
+     "atkCount": 2
     },
     {
      "name": "掷石 Rock",
@@ -20772,14 +21083,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "巨人发动两次钉头锤攻击。"
+     "description": "巨人发动两次钉头锤攻击。",
+     "atkCount": 2
     },
     {
      "name": "钉头锤 Morningstar",
      "nameEn": "Morningstar",
      "description": "近战武器攻击：命中+12，触及10尺，单一目标。命中：21（3d8+8）点穿刺伤害。",
      "attack": "命中+12",
-     "damage": "21（3d8+8）点穿刺伤害"
+     "damage": "21（3d8+8）点穿刺伤害",
+     "atkCount": 2
     },
     {
      "name": "掷石 Rock",
@@ -20849,7 +21162,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "魔像发动两次猛击攻击。"
+     "description": "魔像发动两次猛击攻击。",
+     "atkCount": 2
     },
     {
      "name": "猛击 Slam",
@@ -20857,7 +21171,8 @@
      "description": "近战武器攻击：命中+8，触及5尺，单一目标。伤害16（2d10+5）点钝击伤害。如果目标为一个生物，则它必须进行一次DC15的体质豁免，豁免失败者的生命值上限将受到数值等同于伤害值的减损。如果该攻击使目标的生命值上限降至0，则目标死亡。该减损将一直持续至被法术高等复原术greater restoration或其他魔法移除。",
      "attack": "命中+8",
      "damage": "16（2d10+5）点钝击伤害",
-     "save": "DC15 体质豁免"
+     "save": "DC15 体质豁免",
+     "atkCount": 2
     },
     {
      "name": "加速 Haste",
@@ -20916,7 +21231,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "征伐罗斯魔发动两次近战攻击，或者发动一次近战攻击，并在发动攻击前或者之后使用传送。"
+     "description": "征伐罗斯魔发动两次近战攻击，或者发动一次近战攻击，并在发动攻击前或者之后使用传送。",
+     "atkCount": 2
     },
     {
      "name": "爪击 Claw",
@@ -20996,7 +21312,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "底栖魔鱼可以发动三次触须攻击。"
+     "description": "底栖魔鱼可以发动三次触须攻击。",
+     "atkCount": 3
     },
     {
      "name": "触须 Tentacle",
@@ -21004,7 +21321,8 @@
      "description": "近战武器攻击：命中+9，触及10尺，单一目标。命中：12（2d6+5）点钝击伤害。如果目标是一个生物，则其必须进行一次DC14的体质豁免，豁免失败则陷入疾病状态。该疾病在1分钟内不会产生效应，且可以被任意治疗疾病的魔法移除。1分钟后，染病生物的皮肤会变得半透而黏滑，除非其进入水中，否则该生物无法恢复生命值，此时该疾病只能被医疗术heal或者其他6环及以上的治疗疾病法术移除。该生物的身体暴露到水面外时，每10分钟会受到6（1d12）点强酸伤害，除非其皮肤在10分钟过去之前再次接触到水分。",
      "attack": "命中+9",
      "damage": "12（2d6+5）点钝击伤害",
-     "save": "DC14 体质豁免"
+     "save": "DC14 体质豁免",
+     "atkCount": 3
     },
     {
      "name": "尾击 Tail",
@@ -21018,7 +21336,7 @@
      "nameEn": "Enslave",
      "description": "(3/日)。底栖魔鱼指定30尺内一个它能看到的生物作为目标。该目标必须进一次DC14的感知豁免，豁免失败则如同着魔一般被底栖魔鱼魅惑，直至该底栖魔鱼死亡，或者直至该底栖魔鱼与目标不再同处一个位面。被魅惑的目标处于底栖魔鱼的控制之下且无法反抗，底栖魔鱼和该目标可以无视距离通过心灵感应进行交流。被魅惑的目标每次受到伤害时可以重骰该豁免。豁免成功则结束该魅惑效应。该目标距离底栖魔鱼至少1里时，也可以重骰该豁免，但这种重骰的豁免每24小时只可进行一次。",
      "save": "DC14 感知豁免",
-     "effect": "则如同着魔一般被底栖魔鱼魅惑，直至该底栖魔鱼死亡，或者直至该底栖魔鱼与目标不再同处一"
+     "effect": "如同着魔一般被底栖魔鱼魅惑，直至该底栖魔鱼死亡"
     }
    ],
    "legendary": {
@@ -21113,7 +21431,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "蜡融妖发动两次近战攻击。"
+     "description": "蜡融妖发动两次近战攻击。",
+     "atkCount": 2
     },
     {
      "name": "猛击 Slam",
@@ -21172,7 +21491,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "红龙发动三次攻击：一次啃咬和两次爪击。"
+     "description": "红龙发动三次攻击：一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -21186,7 +21506,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+10，触及5尺，单一目标。命中：13（2d6+6）点挥砍伤害。",
      "attack": "命中+10",
-     "damage": "13（2d6+6）点挥砍伤害"
+     "damage": "13（2d6+6）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "火焰吐息 Fire Breath",
@@ -21247,7 +21568,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "金龙发动三次攻击，一次啃咬和两次爪击。"
+     "description": "金龙发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -21261,7 +21583,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+10，触及5尺，单一目标。命中：13（2d6+6）点挥砍伤害。",
      "attack": "命中+10",
-     "damage": "13（2d6+6）点挥砍伤害"
+     "damage": "13（2d6+6）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "吐息武器 Breath Weapon",
@@ -21328,14 +21651,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "魔像发动两次猛击攻击。"
+     "description": "魔像发动两次猛击攻击。",
+     "atkCount": 2
     },
     {
      "name": "猛击 Slam",
      "nameEn": "Slam",
      "description": "近战武器攻击：命中+10，触及5尺，单一目标。伤害19（3d8+6）点钝击伤害。",
      "attack": "命中+10",
-     "damage": "19（3d8+6）点钝击伤害"
+     "damage": "19（3d8+6）点钝击伤害",
+     "atkCount": 2
     },
     {
      "name": "减速 Slow",
@@ -21403,14 +21728,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "史拉蟾发动三次攻击：一次啃咬，以及两次爪击或巨剑攻击。"
+     "description": "史拉蟾发动三次攻击：一次啃咬，以及两次爪击或巨剑攻击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "（仅史拉蟾形态）：近战武器攻击：命中+9，触及5尺，单一目标。命中：9（1d8+5）点穿刺伤害，外加7（2d6）点暗蚀伤害。",
      "attack": "命中+9",
-     "damage": "9（1d8+5）点穿刺伤害"
+     "damage": "9（1d8+5）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "爪击 Claws",
@@ -21551,7 +21878,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "天神使徒发动两次近战攻击。"
+     "description": "天神使徒发动两次近战攻击。",
+     "atkCount": 2
     },
     {
      "name": "硬头锤 Mace",
@@ -21672,14 +22000,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "火巨灵发动两次弯刀攻击或使用两次它的投掷火焰。"
+     "description": "火巨灵发动两次弯刀攻击或使用两次它的投掷火焰。",
+     "atkCount": 2
     },
     {
      "name": "弯刀 Scimitar",
      "nameEn": "Scimitar",
      "description": "近战武器攻击：命中+10，触及5尺，单一目标。命中：13（2d6+6）点挥砍伤害外加7（2d6）点火焰伤害。",
      "attack": "命中+10",
-     "damage": "13（2d6+6）点挥砍伤害外加7（2d6）点火焰伤害"
+     "damage": "13（2d6+6）点挥砍伤害外加7（2d6）点火焰伤害",
+     "atkCount": 2
     },
     {
      "name": "投掷烈焰 Hurl Flame",
@@ -21741,7 +22071,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "角魔发动三次攻击：两次叉刺，一次尾击。它可以用投掷烈焰取代任一次近战攻击。"
+     "description": "角魔发动三次攻击：两次叉刺，一次尾击。它可以用投掷烈焰取代任一次近战攻击。",
+     "atkCount": 3
     },
     {
      "name": "叉击 Fork",
@@ -21756,7 +22087,8 @@
      "description": "近战武器攻击：命中+10，触及10尺，单一目标。命中：10（1d8+6）点穿刺伤害。如果目标是一个生物（亡灵或构装生物除外），则其必须进行一次DC17的体质豁免。豁免失败者将因该魔性伤口在每个其自己回合开始时失去10（3d6）点生命值。该魔鬼每次以本攻击命中带着该伤口的生物时，伤口造成的伤害就提高10（3d6）。任何生物都可以用一个动作进行一次DC12的感知（医药）检定以为伤口止血。目标接受魔法治疗时也可以使该伤口愈合。",
      "attack": "命中+10",
      "damage": "10（1d8+6）点穿刺伤害",
-     "save": "DC17 体质豁免"
+     "save": "DC17 体质豁免",
+     "atkCount": 1
     },
     {
      "name": "投掷烈焰 Hurl Flame",
@@ -21823,14 +22155,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "斯芬克斯发动两次爪击攻击。"
+     "description": "斯芬克斯发动两次爪击攻击。",
+     "atkCount": 2
     },
     {
      "name": "爪击 Claw",
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+8，触及5尺，单一目标。命中：13（2d8+4）点挥砍伤害。",
      "attack": "命中+8",
-     "damage": "13（2d8+4）点挥砍伤害"
+     "damage": "13（2d8+4）点挥砍伤害",
+     "atkCount": 2
     }
    ],
    "legendary": {
@@ -21900,7 +22234,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "鹏鸟发动两次攻击：一次喙啄和一次禽爪攻击。"
+     "description": "鹏鸟发动两次攻击：一次喙啄和一次禽爪攻击。",
+     "atkCount": 2
     },
     {
      "name": "喙啄 Beak",
@@ -21914,7 +22249,8 @@
      "nameEn": "Talons",
      "description": "近战武器攻击：命中+13，触及5尺，单一目标。命中：23（4d6+9）点挥砍伤害，目标被擒抱（逃脱DC19）。直至擒抱终止前，该目标被束缚，且该鹏鸟无法用其禽爪攻击另一个目标。",
      "attack": "命中+13",
-     "damage": "23（4d6+9）点挥砍伤害"
+     "damage": "23（4d6+9）点挥砍伤害",
+     "atkCount": 1
     }
    ]
   }
@@ -21966,7 +22302,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "气巨灵发动三次弯刀攻击。"
+     "description": "气巨灵发动三次弯刀攻击。",
+     "atkCount": 3
     },
     {
      "name": "弯刀 Scimitar",
@@ -21974,7 +22311,8 @@
      "description": "近战武器攻击：命中+9，触及5尺，单一目标。命中：12（2d6+5）点挥砍伤害外加3（1d6）的闪电或雷鸣伤害（由气巨灵选择）生成旋风Create Whirlwind。一个半径5尺，高30尺的圆柱状回旋气体由魔法生成于气巨灵身边120尺内它能看见的一点。旋风在该气巨灵维持专注时持续存在（等同于维持法术专注）。除该气巨灵之外的其他生物进入旋风区域内时必须进行一次DC18的力量豁免，豁免失败则将陷入受旋风束缚的状态。该气巨灵可以花费一个动作让旋风移动至多60尺，而被旋风束缚的生物也将随之一起移动。旋风在离开气巨灵视野范围后将立即终止。任一生物都可以用自己的动作解救被旋风束缚的生物，包括该生物本身。花费该动作时，该生物可以进行一次DC18的力量检定，检定成功则目标生物不再受束缚并移动到旋风外最进一出空间位置。",
      "attack": "命中+9",
      "damage": "12（2d6+5）点挥砍伤害外加3（1d6）的闪电或雷鸣伤害（由气巨灵选择）生成旋风CreateWhirlwind",
-     "save": "DC18 力量豁免"
+     "save": "DC18 力量豁免",
+     "atkCount": 3
     }
    ]
   }
@@ -22013,21 +22351,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "青足龙蛇发动两次攻击：一次啃咬，一次绞缠。"
+     "description": "青足龙蛇发动两次攻击：一次啃咬，一次绞缠。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+10，触及10尺，单一目标。命中：22（3d10+6）点穿刺伤害。",
      "attack": "命中+10",
-     "damage": "22（3d10+6）点穿刺伤害"
+     "damage": "22（3d10+6）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "绞缠 Constrict",
      "nameEn": "Constrict",
      "description": "近战武器攻击：命中+10，触及5尺，单一大型或更小体型生物。命中：17（2d10+6）点钝击伤害，外加17（2d10+6）点挥砍伤害。如果青足龙蛇没有勒住其他生物，则该目标被擒抱（逃脱DC16）并受束缚直至擒抱终止。",
      "attack": "命中+10",
-     "damage": "17（2d10+6）点钝击伤害"
+     "damage": "17（2d10+6）点钝击伤害",
+     "atkCount": 1
     },
     {
      "name": "闪电吐息 Lightning Breath",
@@ -22098,14 +22439,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "水巨灵发动两次三叉戟攻击。"
+     "description": "水巨灵发动两次三叉戟攻击。",
+     "atkCount": 2
     },
     {
      "name": "三叉戟 Trident",
      "nameEn": "Trident",
      "description": "近战或远程武器攻击：命中+10，触及5尺或射程20/60尺，单一目标。命中：13（2d6+6）点穿刺伤害，或使用双手发动近战攻击时15（2d8+6）点穿刺伤害。",
      "attack": "命中+10",
-     "damage": "13（2d6+6）点穿刺伤害"
+     "damage": "13（2d6+6）点穿刺伤害",
+     "atkCount": 2
     },
     {
      "name": "射水 Water Jet",
@@ -22174,21 +22517,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "土巨灵发动两次拳击攻击或两次巨锤攻击。"
+     "description": "土巨灵发动两次拳击攻击或两次巨锤攻击。",
+     "atkCount": 2
     },
     {
      "name": "拳击 Fist",
      "nameEn": "Fist",
      "description": "近战武器攻击：命中+10，触及5尺，单一目标。命中：15（2d8+6）点钝击伤害。",
      "attack": "命中+10",
-     "damage": "15（2d8+6）点钝击伤害"
+     "damage": "15（2d8+6）点钝击伤害",
+     "atkCount": 2
     },
     {
      "name": "巨锤 Maul",
      "nameEn": "Maul",
      "description": "近战武器攻击：命中+10，触及5尺，单一目标。命中：20（4d6+6）点钝击伤害。如果该目标是一个巨型或更小体型的生物，则目标必须进行一次DC18的力量检定，检定失败则应击倒地。",
      "attack": "命中+10",
-     "damage": "20（4d6+6）点钝击伤害"
+     "damage": "20（4d6+6）点钝击伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -22379,7 +22725,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "罪魔发动三次攻击。"
+     "description": "罪魔发动三次攻击。",
+     "atkCount": 3
     },
     {
      "name": "长剑 Longsword",
@@ -22460,7 +22807,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "超等罗斯魔使用催眠凝视并发动三次近战攻击。"
+     "description": "超等罗斯魔使用催眠凝视并发动三次近战攻击。",
+     "atkCount": 3
     },
     {
      "name": "长剑 Longsword",
@@ -22536,7 +22884,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "白龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。"
+     "description": "白龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -22550,7 +22899,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+11，触及5尺，单一目标。命中：13（2d6+6）点挥砍伤害。",
      "attack": "命中+11",
-     "damage": "13（2d6+6）点挥砍伤害"
+     "damage": "13（2d6+6）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -22647,7 +22997,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "黄铜龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。"
+     "description": "黄铜龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -22661,7 +23012,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+11，触及5尺，单一目标。命中：13（2d6+6）点挥砍伤害。",
      "attack": "命中+11",
-     "damage": "13（2d6+6）点挥砍伤害"
+     "damage": "13（2d6+6）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -22689,7 +23041,7 @@
      "nameEn": "Sleep Breath",
      "description": "黄铜龙呼出催眠气体并覆盖60尺的锥状区域。该区域内的每个生物都必须进行一次DC18的体质豁免检定，豁免失败则陷入持续10分钟的昏迷状态。该生物受到伤害，或者其他生物用一个动作将它唤醒时，其身上的该效应终止。",
      "save": "DC18 体质豁免",
-     "effect": "则陷入持续10分钟的昏迷状态"
+     "effect": "陷入持续10分钟的昏迷状态"
     }
    ],
    "legendary": {
@@ -22771,14 +23123,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "巨人发动两次巨剑攻击。"
+     "description": "巨人发动两次巨剑攻击。",
+     "atkCount": 2
     },
     {
      "name": "巨剑 Greatsword",
      "nameEn": "Greatsword",
      "description": "近战武器攻击：命中+14，触及10尺，单一目标。命中：30（6d6+9）点挥砍伤害。",
      "attack": "命中+14",
-     "damage": "30（6d6+9）点挥砍伤害"
+     "damage": "30（6d6+9）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "掷石 Rock",
@@ -22844,14 +23198,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "罗刹发动两次爪击。"
+     "description": "罗刹发动两次爪击。",
+     "atkCount": 2
     },
     {
      "name": "爪击 Claw",
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+7，触及5尺，单一目标。命中：9（2d6+2）点挥砍伤害，如果目标是生物则目标生物被诅咒。该魔法诅咒在目标随后进行的一次短休或长休时生效，此时目标的思绪中将充满恐怖的影像及梦境。被诅咒的目标无法从完成的短休或长休中获益。该诅咒持续至被法术移除诅咒remove curse或其他相似法术移除。",
      "attack": "命中+7",
-     "damage": "9（2d6+2）点挥砍伤害"
+     "damage": "9（2d6+2）点挥砍伤害",
+     "atkCount": 2
     }
    ]
   }
@@ -22901,7 +23257,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "判魂魔可以先使用恐惧光环，再进行三次攻击：一次啃咬和两次爪击。"
+     "description": "判魂魔可以先使用恐惧光环，再进行三次攻击：一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -22915,7 +23272,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+10，触及10尺，单一目标。命中：15（3d6+5）点挥砍伤害。",
      "attack": "命中+10",
-     "damage": "15（3d6+5）点挥砍伤害"
+     "damage": "15（3d6+5）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "恐惧光环 Horror Nimbus",
@@ -22990,7 +23348,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "幽影龙发动三次攻击，一次啃咬和两次爪击"
+     "description": "幽影龙发动三次攻击，一次啃咬和两次爪击",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -23004,7 +23363,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+10，触及5尺，单一目标。命中：13（2d6+6）点挥砍伤害。",
      "attack": "命中+10",
-     "damage": "13（2d6+6）点挥砍伤害"
+     "damage": "13（2d6+6）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "幽影吐息 Shadow Breath",
@@ -23107,7 +23467,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "（仅限吸血鬼形态）：吸血鬼发动两次攻击，其中只能有一次啃咬攻击。"
+     "description": "（仅限吸血鬼形态）：吸血鬼发动两次攻击，其中只能有一次啃咬攻击。",
+     "atkCount": 2
     },
     {
      "name": "徒手打击 Unarmed Strike",
@@ -23121,7 +23482,8 @@
      "nameEn": "Bite",
      "description": "（蝙蝠或吸血鬼形态）：近战武器攻击：命中+9，触及5尺。单一自愿生物，或单一被吸血鬼擒抱生物，以及失能生物、被束缚生物。命中：7（1d6+4）点穿刺伤害，外加10（3d6）点暗蚀伤害。目标的生命值上限承受等同该暗蚀伤害数值的减损，吸血鬼则回复等量的生命值。减损效应持续至目标完成一次长休。如果该攻击将目标的生命值上限降至0，则目标死亡。以该方式死亡并被葬入土中的类人生物，将在随后的夜晚复活为受控于该吸血鬼的初生吸血鬼。",
      "attack": "命中+9",
-     "damage": "7（1d6+4）点穿刺伤害"
+     "damage": "7（1d6+4）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "魅惑 Charm",
@@ -23277,28 +23639,32 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "冰魔发动三次攻击：一次啃咬，一次爪击，一次尾击。"
+     "description": "冰魔发动三次攻击：一次啃咬，一次爪击，一次尾击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+10，触及5尺，单一目标。命中：12（2d6+5）点穿刺伤害，外加10（3d6）点寒冷伤害。",
      "attack": "命中+10",
-     "damage": "12（2d6+5）点穿刺伤害"
+     "damage": "12（2d6+5）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "爪击 Claws",
      "nameEn": "Claws",
      "description": "近战武器攻击：命中+10，触及5尺，单一目标。命中：10（2d4+5）点挥砍伤害，外加10（3d6）点寒冷伤害。",
      "attack": "命中+10",
-     "damage": "10（2d4+5）点挥砍伤害"
+     "damage": "10（2d4+5）点挥砍伤害",
+     "atkCount": 1
     },
     {
      "name": "尾击 Tail",
      "nameEn": "Tail",
      "description": "近战武器攻击：命中+10，触及10尺，单一目标。命中：12（2d6+5）点钝击伤害，外加10（3d6）点寒冷伤害。",
      "attack": "命中+10",
-     "damage": "12（2d6+5）点钝击伤害"
+     "damage": "12（2d6+5）点钝击伤害",
+     "atkCount": 1
     },
     {
      "name": "冰墙Wall of Ice",
@@ -23310,7 +23676,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "冰魔发动两次攻击：一次冰矛和一次尾击。"
+     "description": "冰魔发动两次攻击：一次冰矛和一次尾击。",
+     "atkCount": 2
     },
     {
      "name": "冰矛 Ice Spear",
@@ -23371,7 +23738,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "赤铜龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。"
+     "description": "赤铜龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -23385,7 +23753,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+11，触及5尺，单一目标。命中：13（2d6+6）点挥砍伤害。",
      "attack": "命中+11",
-     "damage": "13（2d6+6）点挥砍伤害"
+     "damage": "13（2d6+6）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -23492,7 +23861,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "该黑龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。"
+     "description": "该黑龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -23506,7 +23876,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+11，触及5尺，单一目标。命中：13（2d6+6）点挥砍伤害。",
      "attack": "命中+11",
-     "damage": "13（2d6+6）点挥砍伤害"
+     "damage": "13（2d6+6）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -23676,7 +24047,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "绿龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。"
+     "description": "绿龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -23690,7 +24062,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+11，触及5尺，单一目标。命中：13（2d6+6）点挥砍伤害。",
      "attack": "命中+11",
-     "damage": "13（2d6+6）点挥砍伤害"
+     "damage": "13（2d6+6）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -23791,7 +24164,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "青铜龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。"
+     "description": "青铜龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -23805,7 +24179,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+12，触及5尺，单一目标。命中：14（2d6+7）点挥砍伤害。",
      "attack": "命中+12",
-     "damage": "14（2d6+7）点挥砍伤害"
+     "damage": "14（2d6+7）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -23833,7 +24208,7 @@
      "nameEn": "Repulsion Breath",
      "description": "青铜龙呼出斥力能量并覆盖30尺的锥状区域。该区域内的每个生物都必须进行一次DC19的力量豁免检定。豁免失败则被向龙所在的方向推后60尺。",
      "save": "DC19 力量豁免",
-     "effect": "则被向龙所在的方向推后60尺"
+     "effect": "被向龙所在的方向推后60尺"
     },
     {
      "name": "变形 Change Shape",
@@ -23939,7 +24314,7 @@
      "nameEn": "Dreadful Glare",
      "description": "木乃伊领主指定自身60尺范围内一个它能看见的生物。如果目标生物可以看到木乃伊，则该生物必须成功通过一次DC16的感知豁免以抵抗该魔法，豁免失败则目标生物受恐慌，其效应持续至该木乃伊的下一个回合结束。若目标生物豁免失败且差值为5或更高，则目标生物同时陷入麻痹。豁免成功的生物在接下来的24小时免疫所有木乃伊及所有木乃伊领主的恐怖凝视。",
      "save": "DC16 感知豁免",
-     "effect": "则目标生物受恐慌，其效应持续至该木乃伊的下一个回合结束"
+     "effect": "目标生物受恐慌，其效应持续至该木乃伊的下一个回合结束"
     }
    ],
    "legendary": {
@@ -24018,7 +24393,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "紫虫发动两次攻击：一次啃咬和一次尾刺攻击。"
+     "description": "紫虫发动两次攻击：一次啃咬和一次尾刺攻击。",
+     "atkCount": 2
     },
     {
      "name": "啃咬 Bite",
@@ -24034,7 +24410,8 @@
      "description": "近战武器攻击：命中+14，触及10尺，单一生物。命中：19（3d6+9）点穿刺伤害。且目标必须进行一次DC19的体质豁免，豁免失败则受42（12d6）点毒素伤害，豁免成功则伤害减半。",
      "attack": "命中+14",
      "damage": "19（3d6+9）点穿刺伤害",
-     "save": "DC19 体质豁免 · 成功减半"
+     "save": "DC19 体质豁免 · 成功减半",
+     "atkCount": 1
     }
    ]
   }
@@ -24086,7 +24463,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "蓝龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。"
+     "description": "蓝龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -24100,7 +24478,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+12，触及5尺，单一目标。命中：14（2d6+7）点挥砍伤害。",
      "attack": "命中+12",
-     "damage": "14（2d6+7）点挥砍伤害"
+     "damage": "14（2d6+7）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -24197,7 +24576,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "银龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。"
+     "description": "银龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -24211,7 +24591,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+13，触及5尺，单一目标。命中：15（2d6+8）点挥砍伤害。",
      "attack": "命中+13",
-     "damage": "15（2d6+8）点挥砍伤害"
+     "damage": "15（2d6+8）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -24331,21 +24712,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "六臂蛇魔发动七次攻击：六次长剑攻击和一次尾击。"
+     "description": "六臂蛇魔发动七次攻击：六次长剑攻击和一次尾击。",
+     "atkCount": 7
     },
     {
      "name": "长剑 Longsword",
      "nameEn": "Longsword",
      "description": "近战武器攻击：命中+9，触及5尺，单一目标。命中：13（2d8+4）点挥砍伤害。",
      "attack": "命中+9",
-     "damage": "13（2d8+4）点挥砍伤害"
+     "damage": "13（2d8+4）点挥砍伤害",
+     "atkCount": 6
     },
     {
      "name": "尾击 Tail",
      "nameEn": "Tail",
      "description": "近战武器攻击：命中+9，触及10尺，单一目标。命中：15（2d10+4）点钝击伤害。如果目标生物为中型或者更小体型，则目标被擒抱（逃脱DC19）。在擒抱结束前，目标受束缚。擒抱时，六臂蛇魔的尾击可以直接命中该目标，同时其不能对其他目标发动尾击攻击。",
      "attack": "命中+9",
-     "damage": "15（2d10+4）点钝击伤害"
+     "damage": "15（2d10+4）点钝击伤害",
+     "atkCount": 1
     },
     {
      "name": "传送 Teleport",
@@ -24415,7 +24799,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "魔像发动两次近战攻击。"
+     "description": "魔像发动两次近战攻击。",
+     "atkCount": 2
     },
     {
      "name": "猛击 Slam",
@@ -24502,7 +24887,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "星天神使发动两次近战攻击。"
+     "description": "星天神使发动两次近战攻击。",
+     "atkCount": 2
     },
     {
      "name": "巨剑 Greatsword",
@@ -24567,7 +24953,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "红龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。"
+     "description": "红龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -24581,7 +24968,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+14，触及5尺，单一目标。命中：15（2d6+8）点挥砍伤害。",
      "attack": "命中+14",
-     "damage": "15（2d6+8）点挥砍伤害"
+     "damage": "15（2d6+8）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -24683,7 +25071,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "金龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。"
+     "description": "金龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -24697,7 +25086,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+14，触及5尺，单一目标。命中：15（2d6+8）点挥砍伤害。",
      "attack": "命中+14",
-     "damage": "15（2d6+8）点挥砍伤害"
+     "damage": "15（2d6+8）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -24816,7 +25206,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "龙巫妖可以先使用它的骇人威仪。然后发动三次攻击，一次啃咬和两次爪击。"
+     "description": "龙巫妖可以先使用它的骇人威仪。然后发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -24830,7 +25221,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+13，触及5尺，单一目标。命中：14（2d6+7）点挥砍伤害。",
      "attack": "命中+13",
-     "damage": "14（2d6+7）点挥砍伤害"
+     "damage": "14（2d6+7）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -24941,7 +25333,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "巨牛魔发动三次攻击：两次拳击和一次蹄击。"
+     "description": "巨牛魔发动三次攻击：两次拳击和一次蹄击。",
+     "atkCount": 3
     },
     {
      "name": "拳击 Fist",
@@ -24956,7 +25349,8 @@
      "description": "近战武器攻击：命中+13，触及5尺，单一目标。命中：23（3d10+7）点钝击伤害。如果目标是生物，则该生物必须进行一次DC21的力量豁免，豁免失败则应击倒地。",
      "attack": "命中+13",
      "damage": "23（3d10+7）点钝击伤害",
-     "save": "DC21 力量豁免"
+     "save": "DC21 力量豁免",
+     "atkCount": 1
     },
     {
      "name": "顶撞 Gore",
@@ -25010,21 +25404,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "龙龟发动三次攻击：一次啃咬，两次爪击。它也可以用一次尾击代替两次爪击。"
+     "description": "龙龟发动三次攻击：一次啃咬，两次爪击。它也可以用一次尾击代替两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+13，触及15尺，单一目标。命中：26（3d12+7）点穿刺伤害。",
      "attack": "命中+13",
-     "damage": "26（3d12+7）点穿刺伤害"
+     "damage": "26（3d12+7）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "爪击 Claw",
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+13，触及10尺，单一目标。命中：16（2d8+7）点挥砍伤害。",
      "attack": "命中+13",
-     "damage": "16（2d8+7）点挥砍伤害"
+     "damage": "16（2d8+7）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -25103,14 +25500,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "斯芬克斯发动两次爪击攻击。"
+     "description": "斯芬克斯发动两次爪击攻击。",
+     "atkCount": 2
     },
     {
      "name": "爪击 Claw",
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+12，触及5尺，单一目标。命中：17（2d10+6）点挥砍伤害。",
      "attack": "命中+12",
-     "damage": "17（2d10+6）点挥砍伤害"
+     "damage": "17（2d10+6）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "咆哮 Roar",
@@ -25214,14 +25613,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "死亡骑士发动三次长剑攻击。"
+     "description": "死亡骑士发动三次长剑攻击。",
+     "atkCount": 3
     },
     {
      "name": "长剑 Longsword",
      "nameEn": "Longsword",
      "description": "近战武器攻击：命中+11，触及5尺，单一目标。命中：9（1d8+5）点挥砍伤害，或双手使用时10（1d10+5）点挥砍伤害，外加18（4d8）点暗蚀伤害。",
      "attack": "命中+11",
-     "damage": "9（1d8+5）点挥砍伤害"
+     "damage": "9（1d8+5）点挥砍伤害",
+     "atkCount": 3
     },
     {
      "name": "地狱火珠 Hellfire Orb",
@@ -25333,7 +25734,7 @@
       "nameEn": "Vile Curse",
       "description": "（消耗3动作）：半巫妖指定其30尺内一个它能看见的生物。该目标必须进行一次DC15的感知豁免，豁免失败则受魔法诅咒。直至该诅咒终止前，该目标进行攻击检定与豁免检定时具有劣势。该目标可以在每个其自己回合结束时在进行一次该豁免，豁免成功则该诅咒终止。",
       "save": "DC15 感知豁免",
-      "effect": "则受魔法诅咒"
+      "effect": "受魔法诅咒"
      }
     ]
    }
@@ -25399,14 +25800,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "炎魔发动两次攻击：一次长剑攻击，一次鞭攻击"
+     "description": "炎魔发动两次攻击：一次长剑攻击，一次鞭攻击",
+     "atkCount": 2
     },
     {
      "name": "长剑 Longsword",
      "nameEn": "Longsword",
      "description": "近战武器攻击：命中+14，触及10尺,单一目标。命中：21（3d8+8）点挥砍伤害，外加13（3d8）点闪电伤害。如果炎魔骰出暴击，则其掷三次伤害骰而非两次。",
      "attack": "命中+14",
-     "damage": "21（3d8+8）点挥砍伤害"
+     "damage": "21（3d8+8）点挥砍伤害",
+     "atkCount": 1
     },
     {
      "name": "鞭击 Whip",
@@ -25414,7 +25817,8 @@
      "description": "近战武器攻击：命中+14，触及30尺，单一目标。命中：15（2d6+8）点挥砍伤害，外加10（2d6）点火焰伤害。被命中的目标必须进行一次DC20的力量豁免，豁免失败则向炎魔所在方向拉近25尺。",
      "attack": "命中+14",
      "damage": "15（2d6+8）点挥砍伤害",
-     "save": "DC20 力量豁免"
+     "save": "DC20 力量豁免",
+     "atkCount": 1
     },
     {
      "name": "传送 Teleport",
@@ -25483,7 +25887,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "深狱炼魔发动4次攻击：一次啃咬，一次爪击，一次用硬头锤，一次用尾击。"
+     "description": "深狱炼魔发动4次攻击：一次啃咬，一次爪击，一次用硬头锤，一次用尾击。",
+     "atkCount": 4
     },
     {
      "name": "啃咬 Bite",
@@ -25491,14 +25896,16 @@
      "description": "近战武器攻击：命中+14，触及5尺，单一目标。命中：22（4d6+8）点穿刺伤害。目标必须进行一次DC21的体质豁免，豁免失败则陷入中毒。以该方式中毒的目标不能恢复生命值，且在每个其自己回合开始时受到21（6d6）点毒素伤害。该中毒目标可以在每个其自己回合结束时在进行一次该豁免，豁免成功则终止其中毒效应。",
      "attack": "命中+14",
      "damage": "22（4d6+8）点穿刺伤害",
-     "save": "DC21 体质豁免"
+     "save": "DC21 体质豁免",
+     "atkCount": 1
     },
     {
      "name": "爪击 Claw",
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+14，触及10尺，单一目标。命中：17（2d8+8）点挥砍伤害。",
      "attack": "命中+14",
-     "damage": "17（2d8+8）点挥砍伤害"
+     "damage": "17（2d8+8）点挥砍伤害",
+     "atkCount": 1
     },
     {
      "name": "硬头锤 Mace",
@@ -25569,7 +25976,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "白龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。"
+     "description": "白龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -25583,7 +25991,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+14，触及10尺，单一目标。命中：15（2d6+8）点挥砍伤害。",
      "attack": "命中+14",
-     "damage": "15（2d6+8）点挥砍伤害"
+     "damage": "15（2d6+8）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -25680,7 +26089,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "黄铜龙可以先使用它的骇人威仪。然后再发动三次攻击：一次啃咬和两次爪击。"
+     "description": "黄铜龙可以先使用它的骇人威仪。然后再发动三次攻击：一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -25694,7 +26104,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+14，触及10尺，单一目标。命中：15（2d6+8）点挥砍伤害。",
      "attack": "命中+14",
-     "damage": "15（2d6+8）点挥砍伤害"
+     "damage": "15（2d6+8）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -25816,14 +26227,16 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "炽天神侍发动两次巨剑攻击。"
+     "description": "炽天神侍发动两次巨剑攻击。",
+     "atkCount": 2
     },
     {
      "name": "巨剑 Greatsword",
      "nameEn": "Greatsword",
      "description": "近战武器攻击：命中+15，触及5尺，单一目标。命中：22（4d6+8）点挥砍伤害，外加27（6d8）光耀伤害。",
      "attack": "命中+15",
-     "damage": "22（4d6+8）点挥砍伤害"
+     "damage": "22（4d6+8）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "杀戮长弓 Slaying Longbow",
@@ -25865,7 +26278,7 @@
       "nameEn": "Blinding Gaze",
       "description": "（消耗3动作）：炽天神侍指定30尺内一个它能看见的生物。如果目标生物可以看见它，则其必须进行一次DC15的体质豁免，豁免失败则陷入目盲。目盲状态将一直存在至被次等复原术lesser restoration等法术移除。",
       "save": "DC15 体质豁免",
-      "effect": "则陷入目盲"
+      "effect": "陷入目盲"
      }
     ]
    }
@@ -26021,7 +26434,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "赤铜龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。"
+     "description": "赤铜龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -26035,7 +26449,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+15，触及10尺，单一目标。命中：15（2d6+8）点挥砍伤害。",
      "attack": "命中+15",
-     "damage": "15（2d6+8）点挥砍伤害"
+     "damage": "15（2d6+8）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -26147,7 +26562,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "远古黑龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。"
+     "description": "远古黑龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -26161,7 +26577,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+15，触及10尺，单一目标。命中：15（2d6+8）点挥砍伤害。",
      "attack": "命中+15",
-     "damage": "15（2d6+8）点挥砍伤害"
+     "damage": "15（2d6+8）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -26265,7 +26682,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "远古绿龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。"
+     "description": "远古绿龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -26279,7 +26697,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+15，触及10尺，单一目标。命中：22（4d6+8）点挥砍伤害。",
      "attack": "命中+15",
-     "damage": "22（4d6+8）点挥砍伤害"
+     "damage": "22（4d6+8）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -26380,7 +26799,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "青铜龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。"
+     "description": "青铜龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -26394,7 +26814,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+16，触及10尺，单一目标。命中：16（2d6+9）点挥砍伤害。",
      "attack": "命中+16",
-     "damage": "16（2d6+9）点挥砍伤害"
+     "damage": "16（2d6+9）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -26422,7 +26843,7 @@
      "nameEn": "Repulsion Breath",
      "description": "青铜龙呼出斥力能量并覆盖30尺的锥状区域。该区域内的每个生物都必须进行一次DC23的力量豁免检定。豁免失败则被向龙所在的方向推后60尺。",
      "save": "DC23 力量豁免",
-     "effect": "则被向龙所在的方向推后60尺"
+     "effect": "被向龙所在的方向推后60尺"
     },
     {
      "name": "变形 Change Shape",
@@ -26509,7 +26930,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "克拉肯发动三次触须攻击，每次触须攻击都可以替换为一次抛掷攻击。"
+     "description": "克拉肯发动三次触须攻击，每次触须攻击都可以替换为一次抛掷攻击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -26524,14 +26946,16 @@
      "nameEn": "Tentacle",
      "description": "近战武器攻击：命中+17，触及30尺，单一目标。命中：20（3d6+10）点钝击伤害，且目标被擒抱（逃脱DC18）。直至擒抱终止前，该生物陷被束缚。克拉肯拥有十条触须，每条触须都可以擒抱一个目标。",
      "attack": "命中+17",
-     "damage": "20（3d6+10）点钝击伤害"
+     "damage": "20（3d6+10）点钝击伤害",
+     "atkCount": 3
     },
     {
      "name": "抛掷 Fling",
      "nameEn": "Fling",
      "description": "克拉肯将自己持握的一件体型不大于大型的物件或一个受其擒抱的生物向一个随机的方向甩出至多60尺并使之应击倒地。如果被甩目标撞到固态表面上，则该目标每被抛出10尺远，便对应承受一份3（1d6）点钝击伤害。如果该目标被丢向另一个生物，则被丢中的生物必须成功通过一次DC18的敏捷豁免否则将承受同样的伤害且应击倒地。",
      "damage": "3（1d6）点钝击伤害",
-     "save": "DC18 敏捷豁免"
+     "save": "DC18 敏捷豁免",
+     "atkCount": 1
     },
     {
      "name": "闪电风暴 Lightning Storm",
@@ -26617,7 +27041,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "该蓝龙可以先使用它的骇人威仪。然后再发动三次攻击：一次啃咬和两次爪击。"
+     "description": "该蓝龙可以先使用它的骇人威仪。然后再发动三次攻击：一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -26631,7 +27056,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+16，触及10尺，单一目标。命中：16（2d6+9）点挥砍伤害。",
      "attack": "命中+16",
-     "damage": "16（2d6+9）点挥砍伤害"
+     "damage": "16（2d6+9）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -26728,7 +27154,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "银龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。"
+     "description": "银龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -26742,7 +27169,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+17，触及10尺，单一目标。命中：17（2d6+10）点挥砍伤害。",
      "attack": "命中+17",
-     "damage": "17（2d6+10）点挥砍伤害"
+     "damage": "17（2d6+10）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -26948,7 +27376,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "红龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。"
+     "description": "红龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -26962,7 +27391,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+17，触及10尺，单一目标。命中：17（2d6+10）点挥砍伤害。",
      "attack": "命中+17",
-     "damage": "17（2d6+10）点挥砍伤害"
+     "damage": "17（2d6+10）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -27064,7 +27494,8 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "金龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。"
+     "description": "金龙可以先使用它的骇人威仪。然后再发动三次攻击，一次啃咬和两次爪击。",
+     "atkCount": 3
     },
     {
      "name": "啃咬 Bite",
@@ -27078,7 +27509,8 @@
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+17，触及10尺，单一目标。命中：17（2d6+10）点挥砍伤害。",
      "attack": "命中+17",
-     "damage": "17（2d6+10）点挥砍伤害"
+     "damage": "17（2d6+10）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "尾击 Tail",
@@ -27201,21 +27633,24 @@
     {
      "name": "多重攻击 Multiattack",
      "nameEn": "Multiattack",
-     "description": "巨兽可以先使用其“骇人威仪”。然后再发动五次攻击：一次啃咬，两次爪击，一次角击和一次尾击。它还可以用其“吞咽”代替其啃咬攻击。"
+     "description": "巨兽可以先使用其“骇人威仪”。然后再发动五次攻击：一次啃咬，两次爪击，一次角击和一次尾击。它还可以用其“吞咽”代替其啃咬攻击。",
+     "atkCount": 5
     },
     {
      "name": "啃咬 Bite",
      "nameEn": "Bite",
      "description": "近战武器攻击：命中+19，触及10尺，单一目标。命中：36（4d12+10）点穿刺伤害。如果目标是一生物，则目标被擒抱（逃脱DC20），直至擒抱终止前目标被束缚，且巨兽不能再对其他目标使用啃咬攻击。",
      "attack": "命中+19",
-     "damage": "36（4d12+10）点穿刺伤害"
+     "damage": "36（4d12+10）点穿刺伤害",
+     "atkCount": 1
     },
     {
      "name": "爪击 Claw",
      "nameEn": "Claw",
      "description": "近战武器攻击：命中+19，触及15尺，单一目标。命中：28（4d8+10）点挥砍伤害。",
      "attack": "命中+19",
-     "damage": "28（4d8+10）点挥砍伤害"
+     "damage": "28（4d8+10）点挥砍伤害",
+     "atkCount": 2
     },
     {
      "name": "角击 Horns",
@@ -27230,7 +27665,8 @@
      "description": "近战武器攻击：命中+19，触及20尺，单一目标。命中：24（4d6+10）点钝击伤害。如果目标是一生物，则目标必须成功通过一次DC20的力量豁免否则将应击倒地。",
      "attack": "命中+19",
      "damage": "24（4d6+10）点钝击伤害",
-     "save": "DC20 力量豁免"
+     "save": "DC20 力量豁免",
+     "atkCount": 1
     },
     {
      "name": "骇人威仪 Frightful Presence",

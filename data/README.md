@@ -257,7 +257,8 @@ type FeatureChoice =
     damageImmunities?: string; conditionImmunities?: string;
     traits?: { name: string; nameEn?: string; description?: string }[];
     actions?: { name: string; nameEn?: string; type?: string; attack?: string; reach?: string;
-                target?: string; hit?: string; damage?: string; save?: string; heal?: string; description?: string }[];
+                target?: string; hit?: string; damage?: string; save?: string; heal?: string; effect?: string;
+                atkCount?: number | string; description?: string }[];
     reactions?: { name: string; description?: string }[];
     legendary?: { intro?: string; items: { name: string; description?: string }[] };
     lair?: { intro?: string; items: { name: string; description?: string }[] };
