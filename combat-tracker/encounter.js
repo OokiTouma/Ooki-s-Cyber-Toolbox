@@ -254,6 +254,24 @@
     } else {
       hintEl.innerHTML = `已经顶到最高档位 <b>${esc(ev.difficultyLabel)}</b>。再往上加怪只会更狠，建议先给队伍留好退路。`;
     }
+    renderAdvisory(ev);
+  }
+
+  /* DMG 2024「疑难排解」提示：官方 2024 规则没有数量倍率，但原书明确提示了这些盲区 */
+  function renderAdvisory(ev) {
+    const el = $('#encAdvisory');
+    if (!el) return;
+    const tips = [];
+    const players = partyPlayers();
+    const zeroXp = state.monsters.filter((e) => { const m = BY_ID.get(e.id); return m && Number(m.xp) <= 0; }).reduce((n, e) => n + e.count, 0);
+    if (zeroXp > 0) tips.push(`有 <b>${zeroXp}</b> 只 0 XP 生物（青蛙、海马这类无攻击的 CR 0）<b>不计入</b> XP 预算，这是官方口径。DMG 2024 提示：想塞一大群 CR 0 弱怪时请改用<b>集群</b>（如蝙蝠集群 CR 1/4）。`);
+    if (players > 0 && ev.count > players * 2) tips.push(`DMG 2024「许多生物」：怪物数量（<b>${ev.count}</b>）超过队伍规模的 2 倍（<b>${players}</b> 人）时，实际风险可能<b>明显高于</b> XP 预算估算——对 1–2 级队伍尤甚。建议换成少量更强的怪或集群。`);
+    if (state.ruleset === '2024' && ev.count > 1) {
+      const ref = R.evaluate(currentInput(), '2014');
+      tips.push(`参考：同一遭遇按 2014 规则（含数量倍率 ×${ref.mult}）将评为「<b>${esc(ref.difficultyLabel)}</b>」。2024 按原书不做数量修正，两套档位不可横向比较。`);
+    }
+    el.hidden = !tips.length;
+    el.innerHTML = tips.map((t) => `<li>${t}</li>`).join('');
   }
 
   function renderRulesNote() {

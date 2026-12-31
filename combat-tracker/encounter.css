@@ -275,6 +275,21 @@
 @media (max-width: 1180px) {
   .enc-layout { grid-template-columns: minmax(0, 1fr) 356px; }
 }
+/* DMG 2024 疑难排解提示 */
+.enc-advisory { margin: 10px 0 0; padding: 0 0 0 4px; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.enc-advisory li {
+  position: relative; padding: 7px 10px 7px 30px; border: 1px solid transparent;
+  border-radius: var(--r-md, 10px); font-size: var(--fs-xs, 12px); line-height: 1.6;
+  color: var(--text-2); background: var(--soft-2, var(--soft));
+  border-color: rgba(190, 130, 20, 0.35);
+}
+.enc-advisory li::before {
+  content: ""; position: absolute; left: 10px; top: 12px; width: 12px; height: 12px; border-radius: 50%;
+  background: radial-gradient(circle, var(--amber, #c98a1b) 0 3px, transparent 4px), radial-gradient(circle at 50% 115%, var(--amber, #c98a1b) 0 2px, transparent 3px);
+}
+.enc-advisory b { color: var(--text-1, var(--text)); font-weight: 600; }
+@media print { .enc-advisory { display: none; } }
+
 @media (max-width: 980px) {
   .enc-layout { grid-template-columns: minmax(0, 1fr); }
   .enc-list { max-height: 54vh; }

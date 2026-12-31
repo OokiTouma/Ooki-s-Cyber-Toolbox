@@ -1,5 +1,5 @@
 {
-  "_readme": "无甲状态下的天生护甲 / 无甲防御规格。base 为普通角色无甲基础 AC；type=base 的多来源互不叠加，取最高者（象族可在护甲更低时取代）；type=bonus 的加值叠加在最终 AC 上。noArmor 表示需未穿甲，noShield 表示需未持盾，noHeavyArmor 表示仅不能穿重甲。build-data 会校验来源 id。",
+  "_readme": "无甲状态下的天生护甲 / 无甲防御规格。base 为普通角色无甲基础 AC；type=base 的多来源互不叠加，取最高者（象族可在护甲更低时取代）；type=bonus 的加值叠加在最终 AC 上。noArmor 表示需未穿甲（kind=subclass 按 职业/子职业 匹配子职业特性），noShield 表示需未持盾，noHeavyArmor 表示仅不能穿重甲，onlyArmorTypes 表示仅在未着甲或穿着列表内护甲（如轻甲）时生效、穿着时按天生 AC 取代护甲 AC 计算。build-data 会校验来源 id。",
   "base": {
     "ac": 10,
     "ability": "dexterity",
@@ -141,6 +141,32 @@
       "formulaText": "10 + 敏捷调整值 + 感知调整值",
       "noArmor": true,
       "noShield": true
+    },
+    {
+      "id": "pugilist:iron-chin",
+      "kind": "class",
+      "owner": "pugilist",
+      "ownerName": "拳斗士",
+      "label": "钢颚铁护",
+      "type": "base",
+      "formula": { "base": 12, "ability": "constitution" },
+      "formulaText": "12 + 体质调整值",
+      "onlyArmorTypes": ["轻甲"],
+      "noShield": true,
+      "note": "未着甲或仅着装轻甲且未持盾时，基础 AC 等于 12 + 体质调整值（轻甲时取代护甲 AC 计算）"
+    },
+    {
+      "id": "sorcerer/draconic:draconic-resilience",
+      "kind": "subclass",
+      "owner": "sorcerer/draconic",
+      "ownerName": "术士 · 龙族血脉",
+      "label": "龙族体魄",
+      "type": "base",
+      "formula": { "base": 13, "ability": "dexterity" },
+      "formulaText": "13 + 敏捷调整值",
+      "noArmor": true,
+      "shield": true,
+      "note": "未着甲时基础 AC 为 13 + 敏捷调整值，盾牌照常生效"
     },
     {
       "id": "shifter/beasthide:beasthide",

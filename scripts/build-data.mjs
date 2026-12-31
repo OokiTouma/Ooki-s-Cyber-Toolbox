@@ -369,6 +369,10 @@ for (const s of NATURAL_ARMOR.sources) {
   if (s.kind === 'race' && !races.some((r) => r.id === s.owner)) console.warn('natural-armor: 未找到种族', s.owner);
   if (s.kind === 'variant' && !races.some((r) => (!s.ownerRace || r.id === s.ownerRace) && (r.variants || []).some((v) => v.id === s.owner))) console.warn('natural-armor: 未找到亚种', s.owner);
   if (s.kind === 'class' && !classes.some((c) => c.id === s.owner)) console.warn('natural-armor: 未找到职业', s.owner);
+  if (s.kind === 'subclass') {
+    const [cid, sid] = String(s.owner || '').split('/');
+    if (!classes.some((c) => c.id === cid && (c.subclasses || []).some((x) => x.id === sid))) console.warn('natural-armor: 未找到子职业', s.owner);
+  }
 }
 
 const languages = Object.entries(LANGUAGES).map(([id, l]) => ({ id, name: l.name, nameEn: l.nameEn || '', description: l.description || '' }));

@@ -197,6 +197,8 @@ type FeatureChoice =
     formulaText: string;
     noArmor?: boolean; noShield?: boolean; noHeavyArmor?: boolean;
     blocksArmor?: boolean; canReplaceArmor?: boolean; shield?: boolean;
+    onlyArmorTypes?: string[];
+    kind?: 'race' | 'variant' | 'class' | 'subclass' | 'choice';
     toggle?: string; modeField?: string; modes?: { id: string; name: string; formula: object; formulaText: string }[];
     choice?: { key: string; option: string };
     note?: string;
@@ -204,7 +206,7 @@ type FeatureChoice =
 }
 ```
 
-角色卡合成规则（`character/character.js` 的 `naturalArmorProfile()`）：`type: 'base'` 来源互不叠加，取最高 AC（`blocksArmor` 强制覆盖所穿护甲；`canReplaceArmor` 仅在天生 AC 更高时取代）；`type: 'bonus'` 叠加；盾牌 +2 除非该来源 `noShield`；未满足条件的来源在战斗面板中列出原因。
+角色卡合成规则（`character/character.js` 的 `naturalArmorProfile()`）：`type: 'base'` 来源互不叠加，取最高 AC（`blocksArmor` 强制覆盖所穿护甲；`canReplaceArmor` 仅在天生 AC 更高时取代；`onlyArmorTypes` 在未着甲或穿着列表内护甲（如轻甲）时生效，穿着时固定按天生公式取代护甲 AC）；`kind: 'subclass'` 按 `职业id/子职业id` 匹配当前子职业；`type: 'bonus'` 叠加；盾牌 +2 除非该来源 `noShield`；未满足条件的来源在战斗面板中列出原因。
 
 ## progression —— 规则表
 

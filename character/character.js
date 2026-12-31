@@ -244,6 +244,7 @@
       if (s.kind === 'race') ownerMatch = ch.race === s.owner;
       else if (s.kind === 'variant') ownerMatch = ch.variant === s.owner && (!s.ownerRace || ch.race === s.ownerRace);
       else if (s.kind === 'class') ownerMatch = ch.classes.some((c) => c.id === s.owner && clamp(num(c.level), 1, 20) >= (s.minLevel || 1));
+      else if (s.kind === 'subclass') ownerMatch = ch.classes.some((c) => s.owner === `${c.id}/${c.subclass}` && clamp(num(c.level), 1, 20) >= (s.minLevel || 1));
       else if (s.kind === 'choice') ownerMatch = !!s.choice && choiceGet(s.choice.key).includes(s.choice.option);
       if (!ownerMatch) continue;
 
@@ -262,6 +263,8 @@
       }
       if (s.shield === false && shield) { inactive.push({ label, reason: '持握盾牌时不生效' }); continue; }
       if (s.noShield && shield) { inactive.push({ label, reason: '无甲防御要求不持盾' }); continue; }
+      const armorTypeOk = Array.isArray(s.onlyArmorTypes);
+      if (armorTypeOk && armed && !s.onlyArmorTypes.includes(a.type)) { inactive.push({ label, reason: `仅未着甲或${s.onlyArmorTypes.join('/')}时生效` }); continue; }
       if (s.blocksArmor && armed) notes.push(`${s.ownerName}${s.label}：无法穿戴护甲，已按天生护甲计算。`);
       if (s.noHeavyArmor && armed && a.type === '重甲') { inactive.push({ label, reason: '已穿重甲' }); continue; }
       if (s.noArmor && armed && !s.blocksArmor) {
@@ -272,10 +275,12 @@
       if (s.type === 'bonus') {
         bonuses.push({ label, bonus: num(f.bonus, 0), reason: s.reason || '' });
       } else {
-        const entry = { ac, label, formulaText: fText, replaceArmor: !!(s.canReplaceArmor && armed), noShield: !!s.noShield, source: s };
+        const entry = { ac, label, formulaText: fText, replaceArmor: !!(s.canReplaceArmor && armed) || (armorTypeOk && armed), noShield: !!s.noShield, source: s };
         candidates.push(entry);
         if (s.blocksArmor && armed) forced = entry;
+        if (armorTypeOk && armed) forced = entry; // 钢颚铁护类：穿轻甲时基础 AC 固定按天生公式计算，始终取代
         if (s.canReplaceArmor && armed) notes.push(`${s.ownerName}：天生防御 AC ${ac} 高于所穿护甲 ${armorAc}，已取代护甲。`);
+        if (armorTypeOk && armed) notes.push(`${s.ownerName}${s.label}：穿着轻甲时基础 AC 仍按「${fText}」计算，已取代护甲 AC。`);
       }
     }
 
