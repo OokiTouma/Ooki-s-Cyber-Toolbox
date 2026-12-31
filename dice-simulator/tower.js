@@ -345,14 +345,18 @@ function buildTower(root) {
   });
   const neonCyanMat = new THREE.MeshStandardMaterial({ color: '#06b6d4', emissive: '#06b6d4', emissiveIntensity: 1.8, roughness: 0.2 });
   const velvetMat = new THREE.MeshStandardMaterial({ color: '#111c33', roughness: 0.92, metalness: 0.05 });
+  // 托盘透明玻璃墙：视觉不遮挡（托盘特写视角），物理体保持全高防侧漏
+  const trayGlassMat = new THREE.MeshPhysicalMaterial({
+    color: '#67e8f9', transparent: true, opacity: 0.1, roughness: 0.12, metalness: 0.05, depthWrite: false,
+  });
 
   function addStaticBox({ w, h, d, x, y, z, rx = 0, ry = 0, rz = 0, material = frameMat, physMat = towerPhysMat, surfaceTag = 'tower', visible = true }) {
     if (visible) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
       mesh.position.set(x, y, z);
       mesh.rotation.set(rx, ry, rz);
-      mesh.castShadow = material !== glassMat;
-      mesh.receiveShadow = true;
+      mesh.castShadow = !material.transparent;   // 透明玻璃不投影
+      mesh.receiveShadow = !material.transparent;
       (physMat === trayPhysMat ? trayParts : towerParts).push(mesh);
       towerGroup.add(mesh);
     }
@@ -422,12 +426,13 @@ function buildTower(root) {
   trayParts.push(trayBorder);
   towerGroup.add(trayBorder);
 
-  addStaticBox({ w: trayW + trayWallT * 2, h: trayWallH, d: trayWallT, x: 0, y: trayWallH / 2, z: trayZ + trayD / 2 + trayWallT / 2, physMat: trayPhysMat, surfaceTag: 'tray' });
-  addStaticBox({ w: trayWallT, h: trayWallH, d: trayD + 1.2, x: -trayW / 2 - trayWallT / 2, y: trayWallH / 2, z: trayZ - 0.4, physMat: trayPhysMat, surfaceTag: 'tray' });
-  addStaticBox({ w: trayWallT, h: trayWallH, d: trayD + 1.2, x: trayW / 2 + trayWallT / 2, y: trayWallH / 2, z: trayZ - 0.4, physMat: trayPhysMat, surfaceTag: 'tray' });
+  // 托盘四周透明玻璃墙（物理体全高，视觉近乎无墙）
+  addStaticBox({ w: trayW + trayWallT * 2, h: trayWallH, d: trayWallT, x: 0, y: trayWallH / 2, z: trayZ + trayD / 2 + trayWallT / 2, material: trayGlassMat, physMat: trayPhysMat, surfaceTag: 'tray' });
+  addStaticBox({ w: trayWallT, h: trayWallH, d: trayD + 1.2, x: -trayW / 2 - trayWallT / 2, y: trayWallH / 2, z: trayZ - 0.4, material: trayGlassMat, physMat: trayPhysMat, surfaceTag: 'tray' });
+  addStaticBox({ w: trayWallT, h: trayWallH, d: trayD + 1.2, x: trayW / 2 + trayWallT / 2, y: trayWallH / 2, z: trayZ - 0.4, material: trayGlassMat, physMat: trayPhysMat, surfaceTag: 'tray' });
   const wingW = (trayW - shaftW) / 2;
-  addStaticBox({ w: wingW, h: wingH, d: trayWallT, x: -shaftW / 2 - wingW / 2, y: wingH / 2, z: shaftZ + shaftD / 2 + 0.1, physMat: trayPhysMat, surfaceTag: 'tray' });
-  addStaticBox({ w: wingW, h: wingH, d: trayWallT, x: shaftW / 2 + wingW / 2, y: wingH / 2, z: shaftZ + shaftD / 2 + 0.1, physMat: trayPhysMat, surfaceTag: 'tray' });
+  addStaticBox({ w: wingW, h: wingH, d: trayWallT, x: -shaftW / 2 - wingW / 2, y: wingH / 2, z: shaftZ + shaftD / 2 + 0.1, material: trayGlassMat, physMat: trayPhysMat, surfaceTag: 'tray' });
+  addStaticBox({ w: wingW, h: wingH, d: trayWallT, x: shaftW / 2 + wingW / 2, y: wingH / 2, z: shaftZ + shaftD / 2 + 0.1, material: trayGlassMat, physMat: trayPhysMat, surfaceTag: 'tray' });
 
   // 全局安全地板
   const safetyFloor = new CANNON.Body({ mass: 0, material: trayPhysMat, shape: new CANNON.Plane() });
