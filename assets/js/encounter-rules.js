@@ -76,12 +76,12 @@
     '2024': {
       key: '2024',
       name: '2024 规则',
-      note: '新版 DMG：不再乘数量倍率，直接用怪物 XP 总和与「低 / 中 / 高」预算比较；超过高预算 1.5 倍视为致命。',
+      note: '新版 DMG p.202：不再乘数量倍率，直接用怪物 XP 总和与「低 / 中 / 高」预算比较；超过高预算 1.5 倍记为「超出高预算」。因为取消了倍率，同一遭遇按 2014 与 2024 算出的档位不可直接横向比较。',
       hasMultiplier: false,
       thresholds: T2024,
       budgetKeys: ['low', 'moderate', 'high'],
       meterKeys: ['low', 'moderate', 'high', 'high15'],
-      meterLabels: ['微不足道', '低', '中', '高', '致命'],
+      meterLabels: ['微不足道', '低', '中', '高', '超出高预算'],
       bandKeys: ['none', 'trivial', 'low', 'moderate', 'high', 'deadly'],
     },
   };
@@ -175,7 +175,7 @@
       ruleset: rule.key,
       players, count, raw, mult, adjusted, budget,
       difficulty: diff,
-      difficultyLabel: label(diff),
+      difficultyLabel: rule.key === '2024' && diff === 'deadly' ? '超出高预算' : label(diff),
       tone: tone(diff),
       xpPerPlayer: players > 0 ? Math.round(raw / players) : 0,
     };
@@ -217,7 +217,7 @@
     const stops = rule.key === '2014'
       ? [budget.easy, budget.medium, budget.hard, budget.deadly]
       : [budget.low, budget.moderate, budget.high, budget.high * 1.5];
-    const names = rule.key === '2014' ? ['简单', '中等', '困难', '致命'] : ['低', '中', '高', '致命'];
+    const names = rule.key === '2014' ? ['简单', '中等', '困难', '致命'] : ['低', '中', '高', '超出高预算'];
     for (let i = 0; i < stops.length; i++) {
       if (adjusted < stops[i]) return { label: names[i], gap: Math.ceil(stops[i] - adjusted) };
     }

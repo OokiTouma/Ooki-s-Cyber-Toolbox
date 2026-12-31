@@ -163,7 +163,7 @@
     const note = $('#partyNote');
     if (!players) { note.innerHTML = '至少填 1 名玩家，才能算出难度预算。'; return; }
     if (state.ruleset === '2024') {
-      note.innerHTML = '2024 规则：按每人的 <b>低 / 中 / 高</b> 预算求和，<b>不使用</b>数量倍率；怪物 XP 总和直接与预算比较。';
+      note.innerHTML = '2024 规则（DMG p.202）：按每人的 <b>低 / 中 / 高</b> 预算求和，<b>不使用</b>数量倍率；怪物 XP 总和直接与预算比较。因此同样一堆怪，2024 算出的档位通常比 2014 更宽松，两套档位不可横向比较。';
       return;
     }
     if (players < 3) note.innerHTML = `2014 规则：队伍只有 <b>${players}</b> 人（少于 3 人），数量倍率<b>上移一档</b>（同样数量的怪物算得更难）。`;
@@ -210,7 +210,11 @@
 
     const ev = evaluate();
     $('#statRaw').textContent = fmt(ev.raw);
-    $('#statMult').textContent = `×${ev.mult % 1 ? ev.mult.toFixed(1) : ev.mult}`;
+    const multLabel = $('#statMultLabel');
+    const adjLabel = $('#statAdjustedLabel');
+    if (multLabel) multLabel.textContent = rule.hasMultiplier ? '数量倍率' : '数量倍率（2024）';
+    if (adjLabel) adjLabel.textContent = rule.hasMultiplier ? '调整后 XP' : '怪物 XP 总计';
+    $('#statMult').textContent = rule.hasMultiplier ? `×${ev.mult % 1 ? ev.mult.toFixed(1) : ev.mult}` : '不适用';
     $('#statAdjusted').textContent = fmt(ev.adjusted);
     $('#statPer').textContent = ev.players > 0 ? fmt(ev.xpPerPlayer) : '—';
     const tabBadge = document.getElementById('buildCount');
@@ -239,14 +243,14 @@
     meterEl.classList.toggle('is-idle', !ev.adjusted);
     meterEl.innerHTML = `${segs}<span class="enc-meter-pin" id="diffPin" style="left:${mt.pct.toFixed(2)}%"></span>`;
 
-    const stopLabels = rule.key === '2014' ? ['简单', '中等', '困难', '致命'] : ['低', '中', '高', '致命'];
+    const stopLabels = rule.key === '2014' ? ['简单', '中等', '困难', '致命'] : ['低', '中', '高', '超出高预算'];
     scaleEl.innerHTML = stopLabels.map((lb, i) => `<span>${lb} ${fmt(mt.stops[i])}</span>`).join('');
 
     const next = R.nextBand(ev.adjusted, ev.budget, state.ruleset);
     if (!ev.adjusted) {
       hintEl.innerHTML = '把左侧怪物加入遭遇，难度条会实时指出落在哪一档。';
     } else if (next) {
-      hintEl.innerHTML = `下一档 <b>${esc(next.label)}</b> 还差 <b>${fmt(next.gap)} XP</b>（按调整后 XP 计${rule.hasMultiplier ? '，已含数量倍率 ×' + (ev.mult % 1 ? ev.mult.toFixed(1) : ev.mult) : ''}）。`;
+      hintEl.innerHTML = `下一档 <b>${esc(next.label)}</b> 还差 <b>${fmt(next.gap)} XP</b>（按${rule.hasMultiplier ? '调整后 XP 计，已含数量倍率 ×' + (ev.mult % 1 ? ev.mult.toFixed(1) : ev.mult) : '怪物 XP 总计计，2024 无数量倍率'}）。`;
     } else {
       hintEl.innerHTML = `已经顶到最高档位 <b>${esc(ev.difficultyLabel)}</b>。再往上加怪只会更狠，建议先给队伍留好退路。`;
     }

@@ -813,28 +813,7 @@
       </div>`;
 
     renderExtraSheet(featsList);
-
-    // 内容略高于一页 A4 时，按比例缩进一页内（打印时生效，模板不变）
-    fitSheetForPrint();
   }
-
-  /* ---------------- 打印自适应 ----------------
-     A4 纵向 + @page margin 8mm → 可用约 281mm ≈ 1062px（96dpi），留 8px 余量。
-     纸面固定 666px 宽，屏幕与打印同宽同高，所以可以直接用屏幕测量值。 */
-  const PRINT_PAGE_H = 1054;
-  const PRINT_MIN_SCALE = 0.8;
-  function fitSheetForPrint() {
-    for (const el of $$('.sheet')) {
-      el.style.removeProperty('--print-scale');
-      const w = el.getBoundingClientRect().width;
-      if (!w || Math.abs(w - 666) > 1) continue; // 非桌面纸面（窄屏 / 隐藏）时跳过，交给 beforeprint 再测
-      const h = el.scrollHeight;
-      if (!h || h <= PRINT_PAGE_H) continue;
-      const scale = Math.max(PRINT_MIN_SCALE, Math.floor((PRINT_PAGE_H / h) * 1000) / 1000);
-      if (scale < 1) el.style.setProperty('--print-scale', String(scale));
-    }
-  }
-  window.addEventListener('beforeprint', fitSheetForPrint);
 
   /* ============================================================
      步骤 1：身份

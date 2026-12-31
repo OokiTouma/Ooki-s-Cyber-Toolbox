@@ -107,7 +107,7 @@ async function main() {
 
   if (pdfName) {
     await send('Emulation.setEmulatedMedia', { media: 'print' });
-    const pdf = await send('Page.printToPDF', { printBackground: true, preferCSSPageSize: true });
+    const pdf = await send('Page.printToPDF', { printBackground: !flag('no-bg'), preferCSSPageSize: true });
     const out = path.join(root, '.shots', `${pdfName}.pdf`);
     fs.mkdirSync(path.dirname(out), { recursive: true });
     const buf = Buffer.from(pdf.data, 'base64');

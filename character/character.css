@@ -587,8 +587,35 @@
 @media print {
   @page { size: A4; margin: 8mm; }
 
+  /* 打印始终切到浅色语义：暗色主题 + 未勾选「背景图形」时，
+     color-scheme: dark 会让浏览器把正文字色输出为浅色，形成整页白纸。 */
+  :root {
+    color-scheme: light !important;
+    --accent-rgb: 13, 148, 136;
+    --accent2-rgb: 106, 92, 230;
+    --accent3-rgb: 190, 120, 10;
+    --danger-rgb: 220, 56, 86;
+    --ok-rgb: 22, 163, 74;
+    --accent-ink: #ffffff;
+    --bg: #ffffff;
+    --bg-elev: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f2f4f8;
+    --surface-3: #e8ecf2;
+    --surface-hover: #eef1f6;
+    --surface-active: #e3e8f0;
+    --line: rgba(15, 23, 42, 0.12);
+    --line-strong: rgba(15, 23, 42, 0.22);
+    --line-accent: rgba(13, 148, 136, 0.5);
+    --text: #0f172a;
+    --text-2: #475569;
+    --text-3: #7b8799;
+    --text-inverse: #ffffff;
+  }
+
   html, body {
     background: #fff !important;
+    color: #0f172a !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -600,7 +627,8 @@
   .ch-layout { display: block !important; }
   .ch-sheet-pane { display: block !important; }
 
-  /* 角色卡纸面：屏幕模板的白纸版本（与亮色主题下的创建页一致） */
+  /* 角色卡纸面：屏幕模板的白纸版本（与亮色主题下的创建页一致）
+     不使用 CSS zoom：部分浏览器在打印媒体下 zoom 会产生空白页，超长内容改为自然续页 */
   .sheet {
     --s-text: #0f172a;
     --s-text2: #475569;
@@ -616,9 +644,12 @@
     width: 666px;
     max-width: 100%;
     margin: 0 auto;
+    padding: 15px 20px 12px;
+    font-size: 11.5px;
+    line-height: 1.48;
+    background: #fff !important;
     border: 1px solid var(--s-line) !important;
     border-radius: 14px !important;
-    zoom: var(--print-scale, 1);
     box-shadow: none !important;
     color: var(--s-text) !important;
     -webkit-box-decoration-break: clone;
@@ -626,6 +657,8 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+  .sheet-sec { margin-top: 10px; }
+  .ab-row, .sheet-picks { margin-top: 9px; }
   .sheet-zone { outline: none !important; background: none !important; cursor: default; }
   /* 第 2 页：特性与专长说明另起一页，纸面与第一页一致 */
   .sheet--extra { break-before: page; margin-top: 0 !important; }
