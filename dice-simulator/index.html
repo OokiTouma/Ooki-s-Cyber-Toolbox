@@ -22,7 +22,7 @@
       <header class="tb-page-head">
         <span class="eyebrow">工具 · Dice Roller</span>
         <h1 class="tb-page-title"><span class="tb-page-icon" data-icon="dice"></span>骰子模拟器</h1>
-        <p class="tb-page-desc">俯视 3D 骰盘：D4 / D6 / D8 / D10 / D12 / D20 / D100 从上方落下，连续翻滚、多次弹跳后平放落定，结果面朝上可读。支持多骰同投、修正值、快捷预设与投掷记录。</p>
+        <p class="tb-page-desc">物理 3D 骰盘与虚拟骰塔：D4 / D6 / D8 / D10 / D12 / D20 / D100 由 Three.js + cannon-es 物理引擎真实翻滚落定，结果面朝上可读。支持多骰同投、修正值、快捷预设与投掷记录。</p>
       </header>
 
       <div class="dice-modebar">
@@ -30,7 +30,7 @@
           <button class="dice-mode-btn is-active" id="btnModeClassic" type="button" role="tab" aria-selected="true">经典骰盘</button>
           <button class="dice-mode-btn" id="btnModeTower" type="button" role="tab" aria-selected="false">虚拟骰塔 <span class="exp">实验</span></button>
         </div>
-        <span class="hint">骰塔模式下拖拽骰子到塔顶漏斗投入，物理引擎真实翻滚，支持三个视角切换。</span>
+        <span class="hint">经典骰盘 = 同款物理骰直落托盘（可拖动旋转视角）；骰塔模式拖拽骰子到塔顶漏斗投入，支持三个视角切换。</span>
       </div>
 
       <!-- ==================== 虚拟骰塔视图 ==================== -->
@@ -122,7 +122,7 @@
         <!-- 骰盘 + 结果 -->
         <section class="dice-stage" aria-label="骰盘">
           <div class="dice-tray" id="diceTray">
-            <canvas id="diceCanvas" role="img" aria-label="3D 骰盘：投掷后的骰子会落在这里"></canvas>
+            <div class="dice-canvas-host" id="classicCanvasHost" role="img" aria-label="3D 物理骰盘：投掷后的骰子会落在这里"></div>
             <div class="dice-hint" id="diceHint" hidden>
               <span data-icon="dice" style="display:inline-grid"></span>
               从右侧挑选骰子，然后点击「掷骰」
@@ -190,13 +190,14 @@
   </main>
 
   <script src="../assets/js/toolbox.js"></script>
-  <script src="dice.js"></script>
   <script src="roller.js"></script>
   <script src="tower.bundle.js"></script>
   <script>
   (function () {
     var classicView = document.querySelector('.dice-layout');
     var towerView = document.getElementById('towerView');
+    var classicHost = document.getElementById('classicCanvasHost');
+    var towerHost = towerView.querySelector('[data-tw="canvas"]');
     var btnC = document.getElementById('btnModeClassic');
     var btnT = document.getElementById('btnModeTower');
     var inited = false;
@@ -215,8 +216,11 @@
       btnT.setAttribute('aria-selected', String(tower));
       document.title = (tower ? '虚拟骰塔 · 骰子模拟器' : '骰子模拟器') + ' | 大木的赛博工具箱';
       if (window.TBTower) {
-        if (tower && !inited) { TBTower.initTower({ root: towerView }); inited = true; }
-        if (inited) TBTower.setTowerActive(tower);
+        // 两种模式共用同一套 Three.js 物理引擎：经典 = 纯托盘布局，骰塔 = 完整塔体
+        if (!inited) { TBTower.initTower({ root: towerView }); inited = true; }
+        TBTower.setCanvasHost(tower ? towerHost : classicHost);
+        TBTower.setTrayOnly(!tower);
+        TBTower.setTowerActive(true);
       }
     }
 

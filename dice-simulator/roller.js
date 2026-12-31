@@ -4,7 +4,6 @@
 (function () {
   'use strict';
   const TB = window.TB;
-  const D = window.TBDice;
   const icon = TB.icon;
   const esc = TB.escape;
   const $ = (s, el) => (el || document).querySelector(s);
@@ -41,8 +40,26 @@
   const saveState = () => TB.store.set(STORE_KEY, { pool: state.pool, mod: state.mod, history: state.history.slice(0, 20) });
   const poolTotal = () => ORDER.reduce((n, t) => n + (state.pool[t] || 0), 0);
 
-  /* ---------------- 引擎 ---------------- */
-  const tray = new D.Tray(document.getElementById('diceCanvas'));
+  /* ---------------- 引擎（复用虚拟骰塔的 Three.js 物理骰，纯托盘布局） ---------------- */
+  let trayDiceCount = 0; // 托盘内是否有骰子（用于提示层）
+
+  function engineRoll(specs) {
+    if (window.TBTower && window.TBTower.rollExternal) return window.TBTower.rollExternal(specs);
+    // tower.bundle 尚未加载完（脚本顺序靠后），短暂等待
+    return new Promise((resolve) => {
+      let tries = 0;
+      const t = setInterval(() => {
+        tries += 1;
+        if (window.TBTower && window.TBTower.rollExternal) {
+          clearInterval(t);
+          resolve(window.TBTower.rollExternal(specs));
+        } else if (tries > 100) {
+          clearInterval(t);
+          resolve([]);
+        }
+      }, 30);
+    });
+  }
 
   /* ---------------- 渲染 ---------------- */
   function renderPicker() {
@@ -97,7 +114,7 @@
   }
 
   function updateHint() {
-    $('#diceHint').hidden = tray.dice.length > 0;
+    $('#diceHint').hidden = trayDiceCount > 0;
   }
 
   function resetResult() {
@@ -119,57 +136,70 @@
   let busy = false;
   async function doRoll() {
     if (busy) return;
+    // 经典骰盘视图被隐藏（处于骰塔模式）时不响应快捷键投掷
+    const classicView = document.querySelector('.dice-layout');
+    if (classicView && classicView.hidden) return;
     const specs = [];
     ORDER.forEach((t) => { for (let i = 0; i < (state.pool[t] || 0); i++) specs.push(t); });
     if (!specs.length) { TB.ui.toast('骰池是空的，先点击骰子添加', 'warning'); return; }
 
+    // 快照：物理骰落定较慢，期间骰池/修正值可能被改动，渲染一律用投掷时刻的快照
     busy = true;
     setBusy(true);
-    const mod = state.mod;
+    const poolAt = { ...state.pool };
+    const modAt = state.mod;
     const totalEl = $('#diceTotal');
     totalEl.textContent = '…';
     totalEl.className = '';
     $('#diceValues').innerHTML = '';
-    $('#diceExpr').innerHTML = `<b>${esc(exprText(state.pool, mod))}</b> · 掷骰中…`;
+    $('#diceExpr').innerHTML = `<b>${esc(exprText(poolAt, modAt))}</b> · 掷骰中…`;
 
-    const rollPromise = tray.roll(specs);
+    trayDiceCount = specs.length; // 掷骰开始即视为托盘有骰，隐藏提示层
     updateHint();
-    const results = await rollPromise;
+    const results = await engineRoll(specs);
     busy = false;
     setBusy(false);
+    if (!results.length) {
+      resetResult();
+      $('#diceExpr').textContent = '投掷失败，请重试';
+      return;
+    }
+    trayDiceCount = results.length;
+    updateHint();
 
-    const values = results.map((r) => r.value);
-    const sum = values.reduce((a, b) => a + b, 0) + mod;
-    const singleD20 = results.length === 1 && results[0].type === 'd20';
+    const values = results.map((r) => r.numericValue);
+    const sum = values.reduce((a, b) => a + b, 0) + modAt;
+    const singleD20 = results.length === 1 && results[0].type === 'D20';
 
     totalEl.textContent = String(sum);
-    totalEl.className = singleD20 && results[0].value === 20 ? 'is-crit' : singleD20 && results[0].value === 1 ? 'is-fail' : '';
+    totalEl.className = singleD20 && results[0].numericValue === 20 ? 'is-crit' : singleD20 && results[0].numericValue === 1 ? 'is-fail' : '';
 
-    $('#diceExpr').innerHTML = `<b>${esc(exprText(state.pool, mod))}</b> · 共 ${results.length} 颗骰子`;
+    $('#diceExpr').innerHTML = `<b>${esc(exprText(poolAt, modAt))}</b> · 共 ${results.length} 颗骰子`;
     $('#diceValues').innerHTML = results.map((r) => {
-      let cls = r.type === 'd100' ? 'is-d100' : '';
-      if (r.type === 'd20' && r.value === 20) cls += ' is-crit';
-      if (r.type === 'd20' && r.value === 1) cls += ' is-fail';
-      return `<span class="val-chip ${cls}" data-type="${r.type}"><i>${META[r.type].label}</i><b>${r.value}</b></span>`;
+      const type = String(r.type).toLowerCase();
+      let cls = type === 'd100' ? 'is-d100' : '';
+      if (type === 'd20' && r.numericValue === 20) cls += ' is-crit';
+      if (type === 'd20' && r.numericValue === 1) cls += ' is-fail';
+      return `<span class="val-chip ${cls}" data-type="${type}"><i>${META[type] ? META[type].label : String(r.type).toUpperCase()}</i><b>${r.numericValue}</b></span>`;
     }).join('');
 
     // 记录
     state.history.unshift({
-      expr: exprText(state.pool, mod),
+      expr: exprText(poolAt, modAt),
       total: sum,
-      mod,
+      mod: modAt,
       detail: results.map((r) => ({
-        type: r.type,
-        value: r.value,
-        crit: r.type === 'd20' ? (r.value === 20 ? 'crit' : r.value === 1 ? 'fail' : '') : '',
+        type: String(r.type).toLowerCase(),
+        value: r.numericValue,
+        crit: String(r.type).toUpperCase() === 'D20' ? (r.numericValue === 20 ? 'crit' : r.numericValue === 1 ? 'fail' : '') : '',
       })),
       at: Date.now(),
     });
     state.history = state.history.slice(0, 20);
     saveState();
     renderHistory();
-    if (singleD20 && results[0].value === 20) TB.ui.toast('D20 掷出 20，大成功！', 'success');
-    if (singleD20 && results[0].value === 1) TB.ui.toast('D20 掷出 1，大失败…', 'warning');
+    if (singleD20 && results[0].numericValue === 20) TB.ui.toast('D20 掷出 20，大成功！', 'success');
+    if (singleD20 && results[0].numericValue === 1) TB.ui.toast('D20 掷出 1，大失败…', 'warning');
   }
 
   /* ---------------- 交互 ---------------- */
@@ -218,7 +248,9 @@
     if (t.closest('[data-clear-pool]')) {
       ORDER.forEach((k) => { state.pool[k] = 0; });
       saveState(); renderPicker(); renderPool();
-      tray.clear(); resetResult(); updateHint();
+      if (window.TBTower) window.TBTower.clearTrayAll();
+      trayDiceCount = 0;
+      resetResult(); updateHint();
       return;
     }
     if (t.closest('#btnClearHistory')) {

@@ -135,7 +135,7 @@ function buildTower(root) {
 
   /* ---------------- DOM 引用（全部限定在 root 内） ---------------- */
   const $ = (sel) => root.querySelector(sel);
-  const canvasHost = $('[data-tw="canvas"]');
+  let canvasHost = $('[data-tw="canvas"]');
   const elDockList = $('[data-tw="dockList"]');
   const elHandfulPills = $('[data-tw="handfulPills"]');
   const elDragHandfulLabel = $('[data-tw="dragLabel"]');
@@ -208,11 +208,12 @@ function buildTower(root) {
 
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 120);
   const CAMERA_PRESETS = {
-    standard: { pos: new THREE.Vector3(0.4, 12.2, 16.5), target: new THREE.Vector3(0, 3.8, -0.4) },
-    top:      { pos: new THREE.Vector3(0.0, 21.0, 5.2),  target: new THREE.Vector3(0, 7.2, -3.2) },
-    tray:     { pos: new THREE.Vector3(0.0, 8.8, 9.6),   target: new THREE.Vector3(0, 0.5, 2.5) },
+    standard: { pos: new THREE.Vector3(1.6, 16.8, 23.5), target: new THREE.Vector3(0, 4.6, 0.2) },
+    top:      { pos: new THREE.Vector3(0.0, 27.5, 7.0),  target: new THREE.Vector3(0, 5.6, -2.4) },
+    tray:     { pos: new THREE.Vector3(0.0, 9.6, 11.4),  target: new THREE.Vector3(0, 0.5, 2.3) },
   };
   let currentCam = CAMERA_PRESETS[store.cam] ? store.cam : 'standard';
+  let trayOnly = false; // 纯托盘布局（经典骰盘）：相机偏好不写入持久化
   camera.position.copy(CAMERA_PRESETS[currentCam].pos);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -240,7 +241,7 @@ function buildTower(root) {
   controls.dampingFactor = 0.07;
   controls.maxPolarAngle = Math.PI / 2 - 0.05;
   controls.minDistance = 6;
-  controls.maxDistance = 30;
+  controls.maxDistance = 46;
   controls.target.copy(CAMERA_PRESETS[currentCam].target);
   controls.update();
 
@@ -251,7 +252,7 @@ function buildTower(root) {
     const preset = CAMERA_PRESETS[presetKey];
     if (!preset) return;
     currentCam = presetKey;
-    persist();
+    if (!trayOnly) persist(); // 经典布局的托盘视角不覆盖骰塔记住的视角
     camAnim = {
       startPos: camera.position.clone(),
       endPos: preset.pos.clone(),
@@ -320,6 +321,10 @@ function buildTower(root) {
   const towerGroup = new THREE.Group();
   scene.add(towerGroup);
 
+  // 结构分组：towerOnly = 仅骰塔模式可见；纯托盘（经典骰盘）布局下隐藏
+  const towerParts = [];
+  const trayParts = [];
+
   const shaftW = 4.6;
   const shaftD = 4.0;
   const shaftH = 11.4;
@@ -341,6 +346,7 @@ function buildTower(root) {
       mesh.rotation.set(rx, ry, rz);
       mesh.castShadow = material !== glassMat;
       mesh.receiveShadow = true;
+      (physMat === trayPhysMat ? trayParts : towerParts).push(mesh);
       towerGroup.add(mesh);
     }
     const body = new CANNON.Body({
@@ -372,6 +378,7 @@ function buildTower(root) {
   ].forEach(([sx, sy, sz]) => {
     const strip = new THREE.Mesh(stripGeo, neonCyanMat);
     strip.position.set(sx, sy, sz);
+    towerParts.push(strip);
     towerGroup.add(strip);
   });
 
@@ -404,6 +411,7 @@ function buildTower(root) {
     trayLineMat
   );
   trayBorder.position.set(0, 0.29, trayZ);
+  trayParts.push(trayBorder);
   towerGroup.add(trayBorder);
 
   addStaticBox({ w: trayW + trayWallT * 2, h: trayWallH, d: trayWallT, x: 0, y: trayWallH / 2, z: trayZ + trayD / 2 + trayWallT / 2, physMat: trayPhysMat, surfaceTag: 'tray' });
@@ -746,10 +754,18 @@ function buildTower(root) {
       sleepTimeLimit: 0.65,
     });
     const lanes = [-1.05, 0, 1.05];
-    const laneX = lanes[laneIndex % lanes.length] + (Math.random() - 0.5) * 0.45;
-    const startY = shaftH + 1.35 + Math.random() * 0.65;
-    const startZ = shaftZ + (Math.random() - 0.5) * 1.1;
-    body.position.set(laneX, startY, startZ);
+    let startX, startY, startZ;
+    if (trayOnly) {
+      // 纯托盘布局（经典骰盘）：直接从托盘上空落下
+      startX = (Math.random() - 0.5) * 4.8;
+      startY = 7.4 + Math.random() * 1.5;
+      startZ = trayZ + (Math.random() - 0.5) * 2.6;
+    } else {
+      startX = lanes[laneIndex % lanes.length] + (Math.random() - 0.5) * 0.45;
+      startY = shaftH + 1.35 + Math.random() * 0.65;
+      startZ = shaftZ + (Math.random() - 0.5) * 1.1;
+    }
+    body.position.set(startX, startY, startZ);
     body.quaternion.setFromEuler(Math.random() * Math.PI * 2, Math.random() * Math.PI * 2, Math.random() * Math.PI * 2);
     body.velocity.set((Math.random() - 0.5) * 1.6, -2.2 - Math.random() * 1.2, (Math.random() - 0.5) * 1.4);
     body.angularVelocity.set((Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 16);
@@ -796,6 +812,93 @@ function buildTower(root) {
     }
     sound.playImpact(10, 'tower');
     updateResultsUI();
+  }
+
+  /* ---------------- 外部投掷 API（经典骰盘模式） ---------------- */
+  let externalWaiter = null;
+
+  function buildExternalResults(rollId, specs) {
+    const dice = activeDice.filter((d) => d.rollId === rollId);
+    const readVal = (d) => {
+      if (!d) return { value: '?', numericValue: 0 };
+      if (!d.settled) {
+        const r = readDieValue(d);
+        d.value = r.display;
+        d.numericValue = r.numeric;
+        d.settled = true;
+      }
+      return d;
+    };
+    const out = [];
+    let di = 0;
+    for (const s of specs) {
+      const up = String(s).toUpperCase();
+      if (up === 'D100') {
+        const pct = readVal(dice[di++]);
+        const d10 = readVal(dice[di++]);
+        const pv = pct.numericValue;
+        const tv = d10.numericValue;
+        out.push({ type: 'D100', value: String(pv + tv), numericValue: pv + tv });
+      } else {
+        const d = readVal(dice[di++]);
+        out.push({ type: up, value: d.value, numericValue: d.numericValue });
+      }
+    }
+    return out;
+  }
+
+  function rollExternal(specs) {
+    const list = Array.isArray(specs) ? specs : [];
+    if (!list.length) return Promise.resolve([]);
+    const types = [];
+    for (const s of list) {
+      const up = String(s).toUpperCase();
+      types.push(up === 'D100' ? 'D100' : up, ...(up === 'D100' ? ['D10'] : []));
+    }
+    sound.ensureContext();
+    if (autoClearTimer) { clearTimeout(autoClearTimer); autoClearTimer = null; }
+    if (rollRecorded && activeDice.length > 0 && pendingDropCount === 0) clearTray(true);
+    // 超过防卡上限时先清盘，保证本轮结果完整可读
+    if (types.length > MAX_ACTIVE_DICE) clearTray(false);
+
+    currentRollId = ++rollCounter;
+    rollRecorded = false;
+    const thisRollId = currentRollId;
+    pendingDropCount += types.length;
+    updateResultsUI();
+
+    return new Promise((resolve) => {
+      // 上一次外部投掷若还在等（骰子未落定就又点了投掷），立刻按当前盘面结清
+      if (externalWaiter && externalWaiter.rollId !== thisRollId) {
+        clearTimeout(externalWaiter.timer);
+        const stale = externalWaiter;
+        externalWaiter = null;
+        stale.resolve(buildExternalResults(stale.rollId, stale.specs));
+      }
+      const timer = setTimeout(() => {
+        if (!externalWaiter || externalWaiter.rollId !== thisRollId) return;
+        for (const d of activeDice) {
+          if (!d.settled) {
+            const r = readDieValue(d);
+            d.value = r.display;
+            d.numericValue = r.numeric;
+            d.settled = true;
+          }
+        }
+        const w = externalWaiter;
+        externalWaiter = null;
+        w.resolve(buildExternalResults(thisRollId, list));
+      }, 12000);
+      externalWaiter = { rollId: thisRollId, resolve, timer, specs: list };
+      types.forEach((type, idx) => {
+        const delay = idx === 0 ? 0 : idx * 110 + Math.floor(Math.random() * 30);
+        dropTimers.push(setTimeout(() => {
+          pendingDropCount = Math.max(0, pendingDropCount - 1);
+          spawnDie(type, idx, thisRollId);
+          updateResultsUI();
+        }, delay));
+      });
+    });
   }
 
   function dropDiceBatch(typesArray) {
@@ -927,6 +1030,12 @@ function buildTower(root) {
       if (rollHistory.length > 25) rollHistory.pop();
       renderHistory();
       persist();
+      if (externalWaiter && externalWaiter.rollId === currentRollId) {
+        clearTimeout(externalWaiter.timer);
+        const w = externalWaiter;
+        externalWaiter = null;
+        w.resolve(buildExternalResults(currentRollId, w.specs));
+      }
       if (activeDice.length > AUTO_CLEAR_THRESHOLD) {
         if (autoClearTimer) clearTimeout(autoClearTimer);
         autoClearTimer = setTimeout(() => {
@@ -1218,6 +1327,32 @@ function buildTower(root) {
     }
   }
 
+  /* ---------------- 布局 / 画布宿主切换（经典骰盘复用同一引擎） ---------------- */
+  let towerCamSaved = null;
+  function setTrayOnlyLayout(v) {
+    const next = !!v;
+    if (next === trayOnly) return;
+    trayOnly = next;
+    for (const m of towerParts) m.visible = !trayOnly;
+    for (const m of trayParts) m.visible = true;
+    if (trayOnly) {
+      // 经典布局固定托盘视角；骰塔视角先记下，切回时恢复（不写入持久化）
+      if (currentCam !== 'tray') towerCamSaved = currentCam;
+      moveCameraTo('tray');
+    } else {
+      moveCameraTo(towerCamSaved && CAMERA_PRESETS[towerCamSaved] ? towerCamSaved : 'standard');
+    }
+  }
+
+  function setCanvasHost(el) {
+    if (!el || el === canvasHost) return;
+    canvasHost = el;
+    el.appendChild(renderer.domElement);
+    ro.disconnect();
+    ro.observe(el);
+    fitViewport();
+  }
+
   // 初始渲染一帧，避免首切到骰塔时空白闪烁
   renderer.render(scene, camera);
 
@@ -1225,5 +1360,59 @@ function buildTower(root) {
   renderHistory();
   updateResultsUI();
 
-  return { setActive };
+  return {
+    setActive,
+    setTrayOnlyLayout,
+    setCanvasHost,
+    rollExternal,
+    clearTrayAll: () => { if (externalWaiter) { clearTimeout(externalWaiter.timer); externalWaiter = null; } clearTray(false); },
+    diceCount: () => activeDice.length + pendingDropCount,
+    debug: () => {
+      const proj = (v) => {
+        const p = v.clone().project(camera);
+        return { x: +(((p.x + 1) / 2) * canvasHost.clientWidth).toFixed(0), y: +(((1 - p.y) / 2) * canvasHost.clientHeight).toFixed(0) };
+      };
+      return {
+        trayOnly, currentCam, towerCamSaved,
+        camPos: camera.position.toArray().map((n) => +n.toFixed(1)),
+        camTarget: controls.target.toArray().map((n) => +n.toFixed(1)),
+        camAnim: camAnim ? { t: +camAnim.t.toFixed(2), end: camAnim.endPos.toArray().map((n) => +n.toFixed(1)) } : null,
+        activeDice: activeDice.length, pending: pendingDropCount,
+        towerVisible: towerParts.length ? towerParts[0].visible : null,
+        canvasW: canvasHost.clientWidth, canvasH: canvasHost.clientHeight,
+        funnelTop: proj(new THREE.Vector3(0, shaftH + 1.0, shaftZ)),
+        trayFront: proj(new THREE.Vector3(0, 0, trayZ + trayD / 2)),
+      };
+    },
+  };
+}
+
+export function setTrayOnly(v) {
+  if (!inited || !towerCtx) return;
+  towerCtx.setTrayOnlyLayout(!!v);
+}
+
+export function setCanvasHost(el) {
+  if (!inited || !towerCtx) return;
+  towerCtx.setCanvasHost(el);
+}
+
+export function rollExternal(specs) {
+  if (!inited || !towerCtx) return Promise.resolve([]);
+  return towerCtx.rollExternal(specs);
+}
+
+export function clearTrayAll() {
+  if (!inited || !towerCtx) return;
+  towerCtx.clearTrayAll();
+}
+
+export function diceCount() {
+  if (!inited || !towerCtx) return 0;
+  return towerCtx.diceCount();
+}
+
+export function debugInfo() {
+  if (!inited || !towerCtx) return null;
+  return towerCtx.debug();
 }
