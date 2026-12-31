@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>队伍构筑 | 阿正的赛博工具箱</title>
+  <meta name="description" content="组建并保存多支冒险队伍：角色卡保存的角色自动进入队伍册，可编辑 HP 与状态、一键长休，并把选中的队伍推送到战斗追踪器或城主辅助。">
+  <meta name="theme-color" content="#080b11">
+  <script>try{var t=localStorage.getItem('tb.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  <link rel="stylesheet" href="../assets/css/tokens.css">
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/components.css">
+  <link rel="stylesheet" href="../assets/css/shell.css">
+  <link rel="stylesheet" href="../assets/css/party.css">
+  <link rel="stylesheet" href="party-builder.css">
+</head>
+<body data-page="party">
+  <a class="skip-link" href="#layout">跳到主要内容</a>
+
+  <main class="tb-main">
+    <div class="tb-page pb-page">
+      <header class="pb-header">
+        <div>
+          <span class="eyebrow">队伍工具 · Party Builder</span>
+          <h1><span class="tb-page-icon" data-icon="users"></span>队伍构筑</h1>
+          <p class="pb-lead">角色卡「保存到队伍」的角色会存进这里的队伍册；编辑 HP 与状态、一键长休，选好队伍后推送到战斗追踪器 / 城主辅助。</p>
+        </div>
+        <div class="pb-actions">
+          <button class="btn btn-primary btn-sm" type="button" id="pbNew" title="新建一支空队伍">新建队伍</button>
+        </div>
+      </header>
+
+      <div class="pb-layout" id="layout">
+        <!-- 左：队伍册 -->
+        <aside class="pb-side" aria-label="已保存的队伍">
+          <div class="pb-side-head"><h2>我的队伍册</h2><span class="dim" id="pbCount"></span></div>
+          <div class="pb-list" id="pbList" role="list"></div>
+        </aside>
+
+        <!-- 右：当前队伍详情 -->
+        <section class="pb-main" aria-label="当前队伍" id="pbDetail"></section>
+      </div>
+    </div>
+  </main>
+
+  <script src="../assets/js/toolbox.js"></script>
+  <script src="../assets/js/party.js"></script>
+  <script src="party-builder.js"></script>
+</body>
+</html>

@@ -649,11 +649,11 @@
     const members = (data && data.members) || P.list();
     const sumEl = $('#tpPartySummary');
     if (sumEl) sumEl.textContent = members.length
-      ? `${members.length} 名角色 · 状态实时双向保存`
-      : '从角色卡「保存到队伍」同步，状态实时双向保存';
+      ? `${members.length} 名角色 · 来自队伍构筑推送，状态实时双向保存`
+      : '来自「队伍构筑」的推送，推送后状态实时双向保存';
     listEl.innerHTML = members.length
       ? members.map((m) => P.cardHtml(m, { combatAction: true })).join('')
-      : '<div class="tp-empty">队伍为空。在角色卡生成器点「保存到队伍」后，这里会实时出现队员。</div>';
+      : '<div class="tp-empty">暂无队伍。在「工具 · 队伍构筑」组建队伍并一键推送到这里。</div>';
   }
   function addPartyMemberToBattle(m, quiet) {
     if (!m) return false;
@@ -688,6 +688,7 @@
   }
   function onPartyChange(data, detail) {
     renderPartyPanel(data);
+    checkPartyPush();
     const P = TP();
     if (!P) return;
     let changed = false;
@@ -704,6 +705,18 @@
     }
     if (changed) { queueSave(); render(); }
     if (detail && detail.reason === 'longRest') TB.ui.toast('队伍长休：全队已回满 HP 并清空状态', 'success', 2200);
+  }
+
+  /* 队伍构筑的一键推送：带推送标记时把运行时队伍全部送进战斗列表 */
+  function checkPartyPush() {
+    const P = TP();
+    if (!P || !P.consumePush || !P.consumePush('combat')) return false;
+    const members = P.list();
+    let n = 0;
+    for (const m of members) if (addPartyMemberToBattle(m, true)) n += 1;
+    if (n) TB.ui.toast(`队伍构筑推送：已将 ${n} 名队员加入战斗列表`, 'success', 2600);
+    renderPartyPanel();
+    return true;
   }
 
   /* ---------------- 事件绑定 ---------------- */
@@ -849,6 +862,7 @@
   /* ---------------- 启动 ---------------- */
   const restored = loadState();
   bindEvents();
+  const pushed = checkPartyPush();
   const imported = checkTransfer();
   render();
   if (!imported) {

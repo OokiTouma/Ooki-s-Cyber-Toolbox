@@ -720,11 +720,11 @@ class DMAssistantApp {
         const members = (data && data.members) || P.list();
         const sum = this.elements.dmPartySummary;
         if (sum) sum.textContent = members.length
-            ? `${members.length} 名角色 · 状态实时保存，推送遭遇时自动带入`
-            : '与角色卡、战斗追踪器实时同步（在角色卡点「保存到队伍」）';
+            ? `${members.length} 名角色 · 来自队伍构筑推送`
+            : '来自「队伍构筑」的推送；在队伍构筑页选好队伍后一键推送';
         el.innerHTML = members.length
             ? members.map(m => P.cardHtml(m, { removable: false })).join('')
-            : '<div class="tp-empty">暂无队伍成员。在角色卡生成器保存角色后，这里会自动显示。</div>';
+            : '<div class="tp-empty">暂无队伍。在「工具 · 队伍构筑」组建队伍并一键推送到这里。</div>';
     }
 
     renderPlayers() {

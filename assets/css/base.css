@@ -55,6 +55,14 @@ body::after {
 
 :root[data-theme="light"] body::after { opacity: 0.55; }
 
+/* 打印 / 导出 PDF：压平装饰层。
+   这两个 fixed 层带 radial 渐变与 mask-image，会让 Chromium 打印 PDF
+   在每一页写入透明组合（/Group + /SMask）并整页栅格化位图，
+   Edge 内置 PDF 查看器渲染这类文件极慢甚至整页空白。 */
+@media print {
+  body::before, body::after { display: none !important; }
+}
+
 img, svg { display: block; max-width: 100%; }
 svg { flex-shrink: 0; }
 

@@ -91,19 +91,7 @@
     const p = get();
     const id = String(snapshot.id || snapshot.partyId || uid());
     const idx = p.members.findIndex((m) => m.id === id);
-    const prev = idx >= 0 ? p.members[idx] : null;
-    const merged = normalize({
-      ...(prev || {}),
-      ...snapshot,
-      id,
-      hp: snapshot.hp !== undefined ? snapshot.hp : (prev ? prev.hp : snapshot.maxHp),
-      hpTemp: snapshot.hpTemp !== undefined ? snapshot.hpTemp : (prev ? prev.hpTemp : 0),
-      conditions: snapshot.conditions !== undefined ? snapshot.conditions : (prev ? prev.conditions : []),
-      deathSaves: snapshot.deathSaves !== undefined ? snapshot.deathSaves : (prev ? prev.deathSaves : {}),
-      spellSpent: snapshot.spellSpent !== undefined ? snapshot.spellSpent : (prev ? prev.spellSpent : {}),
-      hitDiceSpent: snapshot.hitDiceSpent !== undefined ? snapshot.hitDiceSpent : (prev ? prev.hitDiceSpent : 0),
-      updatedAt: Date.now(),
-    });
+    const merged = mergeMember(idx >= 0 ? p.members[idx] : null, snapshot, id);
     if (idx >= 0) p.members[idx] = merged; else p.members.unshift(merged);
     save(p, 'upsert');
     return merged;
@@ -248,9 +236,161 @@
     });
   }
 
+  /* ============================================================
+     队伍构筑：多支命名队伍的「队伍册」，角色卡写入这里，
+     由用户选择一支队伍后一键推送到战斗追踪器 / 城主辅助。
+     ============================================================ */
+  const BOOK_KEY = 'tb.party.book.v1';
+  const PUSH_KEY = 'tb.party.push';
+
+  function normalizeParty(p) {
+    if (!p || typeof p !== 'object') return null;
+    const members = Array.isArray(p.members) ? p.members.map(normalize).filter(Boolean) : [];
+    return {
+      id: String(p.id || uid()),
+      name: String(p.name || '未命名队伍').slice(0, 40),
+      members,
+      updatedAt: num(p.updatedAt, 0),
+    };
+  }
+  function book() {
+    const b = store.get(BOOK_KEY, null);
+    const parties = b && Array.isArray(b.parties) ? b.parties.map(normalizeParty).filter(Boolean) : [];
+    const activeId = b && b.activeId && parties.some((p) => p.id === b.activeId) ? b.activeId : (parties[0] ? parties[0].id : '');
+    return { parties, activeId };
+  }
+  function bookSave(data, reason = 'book') {
+    const out = { parties: (data.parties || []).map(normalizeParty).filter(Boolean), activeId: data.activeId || '' };
+    const ok = store.set(BOOK_KEY, out);
+    if (ok) emit(reason);
+    return ok;
+  }
+  /* 成员合并规则：保留已有战斗状态（HP / 临时生命 / 状态 / 死亡豁免 / 资源消耗） */
+  function mergeMember(prev, snapshot, id) {
+    return normalize({
+      ...(prev || {}),
+      ...snapshot,
+      id,
+      hp: snapshot.hp !== undefined ? snapshot.hp : (prev ? prev.hp : snapshot.maxHp),
+      hpTemp: snapshot.hpTemp !== undefined ? snapshot.hpTemp : (prev ? prev.hpTemp : 0),
+      conditions: snapshot.conditions !== undefined ? snapshot.conditions : (prev ? prev.conditions : []),
+      deathSaves: snapshot.deathSaves !== undefined ? snapshot.deathSaves : (prev ? prev.deathSaves : {}),
+      spellSpent: snapshot.spellSpent !== undefined ? snapshot.spellSpent : (prev ? prev.spellSpent : {}),
+      hitDiceSpent: snapshot.hitDiceSpent !== undefined ? snapshot.hitDiceSpent : (prev ? prev.hitDiceSpent : 0),
+      updatedAt: Date.now(),
+    });
+  }
+  function bookUpdateParty(partyId, fn) {
+    const b = book();
+    const idx = b.parties.findIndex((p) => p.id === String(partyId));
+    if (idx < 0) return null;
+    const next = fn(b.parties[idx]);
+    if (next) { b.parties[idx] = normalizeParty({ ...b.parties[idx], ...next, updatedAt: Date.now() }); }
+    bookSave(b, 'book');
+    return b.parties[idx];
+  }
+  function bookUpsertMember(partyId, snapshot) {
+    if (!snapshot || typeof snapshot !== 'object') return null;
+    const id = String(snapshot.id || snapshot.partyId || uid());
+    const party = bookUpdateParty(partyId, (p) => {
+      const members = p.members.slice();
+      const idx = members.findIndex((m) => m.id === id);
+      const merged = mergeMember(idx >= 0 ? members[idx] : null, snapshot, id);
+      if (idx >= 0) members[idx] = merged; else members.unshift(merged);
+      return { members };
+    });
+    return party ? party.members.find((m) => m.id === id) : null;
+  }
+  function bookRemoveMember(partyId, memberId) {
+    return bookUpdateParty(partyId, (p) => ({ members: p.members.filter((m) => m.id !== String(memberId)) }));
+  }
+  function bookUpdateMemberStatus(partyId, memberId, patch) {
+    return bookUpdateParty(partyId, (p) => {
+      const members = p.members.slice();
+      const idx = members.findIndex((m) => m.id === String(memberId));
+      if (idx < 0) return null;
+      const m = { ...members[idx], ...patch, updatedAt: Date.now() };
+      if (patch.maxHp !== undefined) m.hp = cl(num(m.hp, m.maxHp), 0, m.maxHp);
+      else if (patch.hp !== undefined) m.hp = cl(num(patch.hp, 0), 0, m.maxHp);
+      members[idx] = normalize(m);
+      return { members };
+    })?.members.find((m) => m.id === String(memberId)) || null;
+  }
+  function bookUpsertParty(party) {
+    const b = book();
+    const p = normalizeParty(party);
+    const idx = b.parties.findIndex((x) => x.id === p.id);
+    if (idx >= 0) b.parties[idx] = p; else b.parties.unshift(p);
+    if (!b.activeId) b.activeId = p.id;
+    bookSave(b, 'book');
+    return p;
+  }
+  function bookRemove(id) {
+    const b = book();
+    b.parties = b.parties.filter((p) => p.id !== String(id));
+    if (b.activeId === String(id)) b.activeId = b.parties[0] ? b.parties[0].id : '';
+    bookSave(b, 'book');
+  }
+  function bookSetActive(id) {
+    const b = book();
+    if (b.parties.some((p) => p.id === String(id))) { b.activeId = String(id); bookSave(b, 'book'); }
+    return b;
+  }
+  function bookActive() {
+    const b = book();
+    return b.parties.find((p) => p.id === b.activeId) || null;
+  }
+  function bookById(partyId, memberId) {
+    const p = book().parties.find((x) => x.id === String(partyId));
+    return p ? (p.members.find((m) => m.id === String(memberId)) || null) : null;
+  }
+  /* 角色卡「保存到队伍」入口：写入当前选中（或默认）队伍 */
+  function upsertIntoActiveBook(snapshot) {
+    const b = book();
+    if (!b.parties.length) {
+      const p = normalizeParty({ name: '我的队伍', members: [] });
+      b.parties.push(p);
+      b.activeId = p.id;
+      bookSave(b, 'book');
+    }
+    const pid = b.activeId || b.parties[0].id;
+    const member = bookUpsertMember(pid, snapshot);
+    return { partyId: pid, member };
+  }
+  function bookLongRest(partyId) {
+    return bookUpdateParty(partyId, (p) => ({
+      members: p.members.map((m) => normalize({
+        ...m, hp: m.maxHp, hpTemp: 0, conditions: [],
+        deathSaves: { success: 0, fail: 0 }, spellSpent: {}, hitDiceSpent: 0, updatedAt: Date.now(),
+      })),
+    }));
+  }
+  /* 一键推送：把某支队伍复制为运行时队伍（tb.party.v1），战斗追踪器 / 城主辅助读取的就是它 */
+  function pushToRuntime(partyId, target) {
+    const b = book();
+    const p = b.parties.find((x) => x.id === String(partyId)) || null;
+    if (!p) return false;
+    save({ members: JSON.parse(JSON.stringify(p.members)) }, 'push');
+    if (target) { try { store.set(PUSH_KEY, { ts: Date.now(), target, partyId: p.id }); } catch (e) { /* ignore */ } }
+    return true;
+  }
+  function consumePush(target) {
+    let raw = null;
+    try { raw = localStorage.getItem(PUSH_KEY); } catch (e) { return false; }
+    if (!raw) return false;
+    try { localStorage.removeItem(PUSH_KEY); } catch (e) { /* ignore */ }
+    try {
+      const t = JSON.parse(raw);
+      return !!(t && t.target === target && Date.now() - num(t.ts, 0) < 120000);
+    } catch (e) { return false; }
+  }
+
   TB.party = {
     KEY, EVENT, CONDITIONS,
     get, list, byId, save, upsert, updateStatus, addCondition, removeCondition,
     remove, clear, longRest, subscribe, cardHtml, bindList,
+    BOOK_KEY, book, bookSave, bookUpsertParty, bookRemove, bookSetActive, bookActive, bookById,
+    bookUpsertMember, bookRemoveMember, bookUpdateMemberStatus, bookLongRest,
+    upsertIntoActiveBook, pushToRuntime, consumePush,
   };
 })();

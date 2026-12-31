@@ -1,0 +1,106 @@
+/* ============================================================
+   队伍构筑页样式（成员卡片复用 party.css 的 .tp-* 组件）
+   ============================================================ */
+.pb-page { display: flex; flex-direction: column; gap: 18px; }
+.pb-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.pb-header h1 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; }
+.pb-header .eyebrow { color: var(--text-3); letter-spacing: .12em; }
+.pb-lead { margin: 0; max-width: 640px; color: var(--text-2); font-size: 13px; line-height: 1.7; }
+.pb-actions { display: flex; gap: 8px; align-items: center; padding-top: 6px; }
+
+.pb-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.pb-side {
+  position: sticky;
+  top: calc(var(--topbar-h) + 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.pb-side-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.pb-side-head h2 { margin: 0; font-size: 14px; }
+.pb-list { display: flex; flex-direction: column; gap: 8px; max-height: 60vh; overflow-y: auto; }
+.pb-party {
+  width: 100%;
+  text-align: left;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--text);
+}
+.pb-party:hover { border-color: var(--accent); }
+.pb-party.is-active { border-color: rgba(var(--accent-rgb), .6); background: rgba(var(--accent-rgb), .08); }
+.pb-party b { font-size: 13px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.pb-party .meta { font-size: 11px; color: var(--text-3); display: flex; align-items: center; gap: 6px; }
+.pb-party .ops { display: flex; gap: 4px; margin-top: 2px; }
+.pb-party .ops button {
+  font: inherit; font-size: 11px; padding: 2px 8px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--text-2);
+}
+.pb-party .ops button:hover { border-color: var(--accent); color: var(--text); }
+.pb-party .ops .is-danger:hover { border-color: var(--danger); color: var(--danger); }
+.pb-active-tag {
+  font-size: 10px; padding: 1px 7px; border-radius: 999px; flex: none;
+  color: var(--accent); border: 1px solid rgba(var(--accent-rgb), .5); background: rgba(var(--accent-rgb), .1);
+}
+
+.pb-main {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.pb-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.pb-detail-head h2 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+.pb-detail-head h2 svg { width: 18px; height: 18px; color: var(--accent); flex: none; }
+.pb-detail-head .meta { color: var(--text-3); font-size: 12px; }
+.pb-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pb-toolbar .spacer { flex: 1; }
+.pb-members { display: flex; flex-direction: column; gap: 8px; max-height: none; }
+
+.pb-add {
+  border-top: 1px dashed var(--line);
+  padding-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+}
+.pb-add .field { display: flex; flex-direction: column; gap: 4px; }
+.pb-add .field-label { font-size: 11px; color: var(--text-3); }
+.pb-add .input, .pb-add .select { height: 34px; }
+.pb-add .grow { flex: 1 1 140px; }
+
+.pb-empty {
+  padding: 36px 16px;
+  text-align: center;
+  color: var(--text-3);
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.pb-empty b { display: block; color: var(--text-2); margin: 8px 0 4px; font-size: 14px; }
+.pb-empty .btn { margin-top: 12px; }
+
+@media (max-width: 1024px) {
+  .pb-layout { grid-template-columns: 1fr; }
+  .pb-side { position: static; }
+  .pb-list { max-height: none; }
+}

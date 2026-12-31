@@ -616,9 +616,9 @@
     --surface-3: #e8ecf2;
     --surface-hover: #eef1f6;
     --surface-active: #e3e8f0;
-    --line: rgba(15, 23, 42, 0.12);
-    --line-strong: rgba(15, 23, 42, 0.22);
-    --line-accent: rgba(13, 148, 136, 0.5);
+    --line: #d3dbe4;
+    --line-strong: #aeb9c6;
+    --line-accent: #0d8a7f;
     --text: #0f172a;
     --text-2: #475569;
     --text-3: #7b8799;
@@ -680,4 +680,19 @@
   .sheet-sec > h4 { break-after: avoid; }
   .stat-grid, .sv-grid, .slot-chips { break-inside: avoid; }
   .line-item, .sk, .sv, .stat, .sheet-pick, .story-item { break-inside: avoid; }
+
+  /* ---------- 压平透明度（Edge PDF 查看器兼容） ----------
+     rgba 边框 / 底色与阴影会让 Chromium 打印 PDF 带上大量透明组合（/Group + /SMask），
+     Edge 内置查看器渲染这类文件极慢甚至整页空白。打印时统一转为不透明色、去掉阴影与渐变。 */
+  .tb-page, .ch-page { background: none !important; }
+  .sheet, .sheet * { box-shadow: none !important; text-shadow: none !important; backdrop-filter: none !important; }
+  .sheet, .sheet *, .sheet *::before, .sheet *::after { background-image: none !important; }
+  .sv.is-prof { background: #e9f5f3 !important; }
+  .sk.is-expert .dot { box-shadow: none !important; }
+  .slot-chip { background: #e9f5f3 !important; border-color: #7fc8c0 !important; }
+  .fx-picked, .choice-chip.is-on, .choice-opt.is-on { background: #e9f5f3 !important; border-color: #7fc8c0 !important; }
+  .fx-picked.is-open, .choice-state.is-done { background: #eaf3ee !important; border-color: #93c9a4 !important; }
+  .sheet .chip, .sheet .badge { background: #eef4f2 !important; border-color: #9fd0c9 !important; color: #0f172a !important; }
+  .sheet .notice { background: #eef4f2 !important; border-color: #7fc8c0 !important; }
+  .sheet .notice svg { color: #0d8a7f; }
 }

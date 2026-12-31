@@ -1753,44 +1753,53 @@
   }
   function syncPartyLive() {
     const P = TB.party;
-    if (!P || !ch._partyId || !P.byId(ch._partyId)) return;
+    if (!P || !ch._partyId) return;
+    const active = P.bookActive ? P.bookActive() : null;
+    if (!active || !P.bookById(active.id, ch._partyId)) return;
     const hp = curHP(), temp = num(ch.hpTemp);
     const dirty = ch._partySyncHp !== hp || ch._partySyncTemp !== temp;
     const snap = partySnapshot();
     if (!dirty) { delete snap.hp; delete snap.hpTemp; }
     ch._partySyncHp = hp; ch._partySyncTemp = temp;
-    P.upsert(snap);
+    P.bookUpsertMember(active.id, snap);
   }
   function saveToParty() {
     const P = TB.party;
     if (!P) { TB.ui.toast('队伍模块未加载', 'error'); return; }
     if (!ch._partyId) ch._partyId = 'pm_' + Math.random().toString(36).slice(2, 9);
-    const exists = !!P.byId(ch._partyId);
+    const active = P.bookActive();
+    const exists = !!(active && P.bookById(active.id, ch._partyId));
     const snap = partySnapshot();
     if (exists) { delete snap.hp; delete snap.hpTemp; }
     ch._partySyncHp = curHP(); ch._partySyncTemp = num(ch.hpTemp);
-    const m = P.upsert(snap);
+    const res = P.upsertIntoActiveBook(snap);
+    ch._partyId = res.member.id;
     saveDraft();
-    TB.ui.toast(`已保存「${m.name}」到队伍，战斗追踪器与城主辅助可实时读取`, 'success', 2400);
+    const pname = (P.bookActive() || {}).name || '我的队伍';
+    TB.ui.toast(`已把「${res.member.name}」存入队伍构筑 · ${pname}；用「队伍构筑」页面推送到战斗追踪器 / 城主辅助`, 'success', 3200);
   }
   function partyLongRest() {
     const P = TB.party;
     if (!P) return;
-    const members = P.longRest();
-    if (ch._partyId && P.byId(ch._partyId)) {
+    const active = P.bookActive();
+    if (!active) { TB.ui.toast('队伍构筑里还没有队伍', 'warning'); return; }
+    const party = P.bookLongRest(active.id);
+    const count = party ? party.members.length : 0;
+    if (ch._partyId && P.bookById(active.id, ch._partyId)) {
       ch.hpCurrent = null;
       ch.hpTemp = 0;
       ch._partySyncHp = maxHP();
       ch._partySyncTemp = 0;
       renderAll();
     }
-    TB.ui.toast(`队伍长休完成：${members.length} 名角色已回满 HP 并清空全部状态`, 'success', 2400);
+    TB.ui.toast(`队伍长休完成：${count} 名角色已回满 HP 并清空全部状态`, 'success', 2400);
   }
   function reconcileParty() {
     const P = TB.party;
     if (!P || !ch._partyId) return;
+    /* 运行时队伍（从队伍构筑推送来的快照）里若有本角色，跟随其战斗状态 */
     const m = P.byId(ch._partyId);
-    if (!m) { ch._partyId = null; return; }
+    if (!m) return;
     if (m.hp !== curHP() || m.hpTemp !== num(ch.hpTemp)) {
       ch.hpCurrent = m.hp;
       ch.hpTemp = m.hpTemp;
@@ -1802,7 +1811,7 @@
   if (TB.party) TB.party.subscribe((data, detail) => {
     if (!ch._partyId) return;
     const m = TB.party.byId(ch._partyId);
-    if (!m) { ch._partyId = null; return; }
+    if (!m) return;
     if (detail && detail.reason === 'longRest') {
       ch.hpCurrent = null; ch.hpTemp = 0;
       ch._partySyncHp = maxHP(); ch._partySyncTemp = 0;

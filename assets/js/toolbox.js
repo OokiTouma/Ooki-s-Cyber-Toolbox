@@ -219,6 +219,7 @@
     ] },
     { title: '工具', items: [
       { id: 'character', label: '角色卡生成器', href: 'character/', icon: 'wand' },
+      { id: 'party', label: '队伍构筑', href: 'party-builder/', icon: 'users' },
       { id: 'dice', label: '骰子模拟器', href: 'dice-simulator/', icon: 'dice' },
       { id: 'combat', label: '战斗追踪器', href: 'combat-tracker/', icon: 'target' },
       { id: 'dm', label: '城主辅助', href: 'combat-tracker/index.html#dm', icon: 'crown' },
