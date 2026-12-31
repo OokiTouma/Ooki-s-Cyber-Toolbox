@@ -581,6 +581,18 @@
 .ch-unarmed-sources .chip { font-size: 11px; padding: 3px 8px; }
 .ch-unarmed-note { margin-top: 8px; font-size: 11px; color: var(--text-3); line-height: 1.6; }
 
+/* 天生护甲 / 无甲防御信息块（与徒手打击块同风格） */
+.ch-natural-ac {
+  margin-top: 12px; padding: 12px; border-radius: 10px;
+  border: 1px solid var(--line); border-left: 3px solid var(--accent2);
+  background: var(--surface-2);
+}
+.ch-natural-ac .ch-unarmed-head svg { color: var(--accent2); }
+.sheet-ac-note {
+  margin-top: 5px; font-size: 10px; color: var(--s-text3);
+  line-height: 1.4;
+}
+
 /* ---------- 打印 / 导出 PDF ----------
    - 与创建页左侧的角色卡同一模板：同样的 666px 纸面、圆角描边、配色与字号
    - 只隐藏站点外壳与编辑面板；A4 纵向、居中输出，配色强制打印 */

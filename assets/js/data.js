@@ -83,6 +83,7 @@
     monsters: D.monsters || [],
     encounters: D.encounters || [],
     unarmed: D.unarmed || { base: {}, sources: [] },
+    naturalArmor: D.naturalArmor || { base: {}, sources: [] },
     equipment,
     progression: D.progression || {},
     languages: D.languages || [],

@@ -52,6 +52,8 @@
       skills: [], expertise: [],
       hpOverride: null, hpCurrent: null, hpTemp: 0,
       armor: '', shield: false, acOverride: null,
+      warforgedArmorMode: 'darkwood', tortleShell: false, beasthideShift: false,
+      _partyId: null,
       attacks: [],
       spells: [],
       feats: [],
@@ -201,20 +203,102 @@
   const curHP = () => (ch.hpCurrent === null || ch.hpCurrent === '' ? maxHP() : num(ch.hpCurrent));
 
   function armorObj() { return ch.armor ? D.equipment.armor.find((a) => a.id === ch.armor) || null : null; }
-  function autoAC() {
-    const dex = abilityMod('dexterity');
-    const a = armorObj();
-    let ac;
-    if (a) ac = a.baseAC + (a.addDex ? Math.min(dex, a.maxDex == null ? 99 : a.maxDex) : 0);
-    else {
-      const primary = ch.classes[0] && ch.classes[0].id;
-      if (primary === 'barbarian') ac = 10 + dex + abilityMod('constitution');
-      else if (primary === 'monk') ac = 10 + dex + abilityMod('wisdom');
-      else ac = 10 + dex;
-    }
-    if (ch.shield) ac += 2;
-    return ac;
+
+  /* 无甲天生护甲 / 无甲防御：按 rules/source/natural-armor.json 合成，同类取最高不叠加，加值类叠加 */
+  const AB_SHORT = { strength: '力量', dexterity: '敏捷', constitution: '体质', intelligence: '智力', wisdom: '感知', charisma: '魅力' };
+  const abilScore = (id) => (id && finalScores()[id]) || 10;
+  function formulaAc(f) {
+    if (!f) return 10;
+    const cap = f.maxAbility == null ? 99 : f.maxAbility;
+    return num(f.base ?? f.ac, 0)
+      + (f.ability ? Math.min(mod(abilScore(f.ability)), cap) : 0)
+      + (f.plusAbility ? mod(abilScore(f.plusAbility)) : 0)
+      + num(f.bonus, 0);
   }
+  function formulaText(f) {
+    if (!f) return '10 + 敏捷调整值';
+    const parts = [];
+    if ((f.base ?? f.ac) != null) parts.push(String(f.base ?? f.ac));
+    if (f.ability) parts.push(`${AB_SHORT[f.ability] || f.ability}${f.maxAbility != null ? `（上限 +${f.maxAbility}）` : ''}调整值`);
+    if (f.plusAbility) parts.push(`${AB_SHORT[f.plusAbility] || f.plusAbility}调整值`);
+    if (f.bonus) parts.push(`+${f.bonus}`);
+    return parts.join(' + ');
+  }
+  function naturalArmorProfile() {
+    const NA = D.naturalArmor || { base: { ac: 10, ability: 'dexterity' }, sources: [] };
+    const a = armorObj();
+    const armed = !!a;
+    const shield = !!ch.shield;
+    const armorAc = armed ? a.baseAC + (a.addDex ? Math.min(abilityMod('dexterity'), a.maxDex == null ? 99 : a.maxDex) : 0) : formulaAc(NA.base);
+    const candidates = [{ ac: armorAc, label: armed ? a.name : '无甲基础', formulaText: armed
+      ? `${a.baseAC}${a.addDex ? ` + 敏捷${a.maxDex != null ? `（上限 +${a.maxDex}）` : ''}` : ''}`
+      : formulaText(NA.base), replaceArmor: false, noShield: false, source: null }];
+    const bonuses = [];
+    const active = [];
+    const inactive = [];
+    const notes = [];
+    let forced = null;
+
+    for (const s of NA.sources || []) {
+      let ownerMatch = false;
+      if (s.kind === 'race') ownerMatch = ch.race === s.owner;
+      else if (s.kind === 'variant') ownerMatch = ch.variant === s.owner && (!s.ownerRace || ch.race === s.ownerRace);
+      else if (s.kind === 'class') ownerMatch = ch.classes.some((c) => c.id === s.owner && clamp(num(c.level), 1, 20) >= (s.minLevel || 1));
+      else if (s.kind === 'choice') ownerMatch = !!s.choice && choiceGet(s.choice.key).includes(s.choice.option);
+      if (!ownerMatch) continue;
+
+      let label = s.label;
+      let f = s.formula;
+      let fText = s.formulaText || formulaText(f);
+      if (s.modeField && Array.isArray(s.modes)) {
+        const mode = s.modes.find((m) => m.id === ch[s.modeField]) || s.modes[0];
+        label = `${s.label} · ${mode.name}`;
+        f = mode.formula;
+        fText = mode.formulaText || formulaText(f);
+      }
+      if (s.toggle && !ch[s.toggle]) {
+        inactive.push({ label, reason: `未启用${s.note ? '（' + s.note + '）' : ''}` });
+        continue;
+      }
+      if (s.shield === false && shield) { inactive.push({ label, reason: '持握盾牌时不生效' }); continue; }
+      if (s.noShield && shield) { inactive.push({ label, reason: '无甲防御要求不持盾' }); continue; }
+      if (s.blocksArmor && armed) notes.push(`${s.ownerName}${s.label}：无法穿戴护甲，已按天生护甲计算。`);
+      if (s.noHeavyArmor && armed && a.type === '重甲') { inactive.push({ label, reason: '已穿重甲' }); continue; }
+      if (s.noArmor && armed && !s.blocksArmor) {
+        if (!s.canReplaceArmor) { inactive.push({ label, reason: '已穿戴护甲' }); continue; }
+        if (formulaAc(f) <= armorAc) { inactive.push({ label, reason: `所穿护甲 AC ${armorAc} 不低于天生防御 ${formulaAc(f)}` }); continue; }
+      }
+      const ac = formulaAc(f);
+      if (s.type === 'bonus') {
+        bonuses.push({ label, bonus: num(f.bonus, 0), reason: s.reason || '' });
+      } else {
+        const entry = { ac, label, formulaText: fText, replaceArmor: !!(s.canReplaceArmor && armed), noShield: !!s.noShield, source: s };
+        candidates.push(entry);
+        if (s.blocksArmor && armed) forced = entry;
+        if (s.canReplaceArmor && armed) notes.push(`${s.ownerName}：天生防御 AC ${ac} 高于所穿护甲 ${armorAc}，已取代护甲。`);
+      }
+    }
+
+    candidates.sort((x, y) => y.ac - x.ac || (y.source ? 1 : 0) - (x.source ? 1 : 0));
+    const best = forced || candidates[0];
+    const shieldBonus = shield && !best.noShield ? 2 : 0;
+    const bonusSum = bonuses.reduce((n, b) => n + b.bonus, 0);
+    if (shield && best.noShield) notes.push('无甲防御要求不持盾，当前盾牌未计入 AC。');
+    for (const b of bonuses) active.push({ label: b.label, formulaText: `+${b.bonus}` });
+    if (best.source) active.unshift({ label: `${best.source.ownerName} · ${best.label}`, formulaText: best.formulaText });
+    return {
+      ac: best.ac + shieldBonus + bonusSum,
+      baseAc: best.ac,
+      baseLabel: best.label,
+      baseFormula: best.formulaText,
+      shieldBonus,
+      bonusSum,
+      active,
+      inactive,
+      notes,
+    };
+  }
+  const autoAC = () => naturalArmorProfile().ac;
   const finalAC = () => (ch.acOverride === null || ch.acOverride === '' ? autoAC() : num(ch.acOverride));
   const speed = () => (variantObj() && variantObj().speed) || raceObj().speed || 30;
   const hitDiceText = () => ch.classes.map((c) => `${c.level}d${classData(c.id).hitDie}`).join(' + ');
@@ -754,6 +838,7 @@
 
     const hpHtml = `${curHP()} / ${maxHP()}`;
 
+    const nat = naturalArmorProfile();
     const curSection = STEPS[step] ? STEPS[step].id : 'identity';
     const zCls = (sec) => `sheet-zone${curSection === sec ? ' is-active' : ''}`;
     const zAttr = (sec, label) => `data-edit="${sec}" role="button" tabindex="0" aria-label="点击编辑：${label}" title="点击在右侧编辑"`;
@@ -799,6 +884,7 @@
               <div class="stat"><div class="n">被动察觉</div><div class="v">${10 + skillBonus('察觉')}</div></div>
               <div class="stat"><div class="n">临时生命</div><div class="v">${num(ch.hpTemp)}</div></div>
             </div>
+            ${nat.active.length ? `<div class="sheet-ac-note">AC 来源：${esc(nat.baseLabel)}（${esc(nat.baseFormula)}）${nat.shieldBonus ? ' + 盾牌 2' : ''}${nat.bonusSum ? ` + 加值 ${nat.bonusSum}` : ''}</div>` : ''}
           </section>
           <section class="sheet-sec ${zCls('combat')}" ${zAttr('combat', '攻击与武器')}><h4>攻击</h4>${attacksHtml}</section>
           <section class="sheet-sec ${zCls('spells')}" ${zAttr('spells', '施法')}><h4>施法</h4>${spellHtml}</section>
@@ -1246,6 +1332,7 @@
     const scores = finalScores();
     const weapons = D.equipment.weapons;
     const p = unarmedProfile();
+    const nat = naturalArmorProfile();
     const bestMod = Math.max(abilityMod('strength'), abilityMod('dexterity'));
     const isFinesse = (w) => (w.properties || []).some((p) => p.includes('灵巧'));
     const isRanged = (w) => w.type === 'ranged';
@@ -1265,11 +1352,11 @@
           <input class="input" value="${esc(hitDiceText())}" readonly></div>
       </div>
 
-      <div class="ch-subhead">护甲等级 <span class="hint">自动 AC ${autoAC()}</span></div>
+      <div class="ch-subhead">护甲等级 <span class="hint">自动 AC ${nat.ac}${nat.active.length ? ' · ' + nat.active.map((x) => esc(x.label)).join(' / ') : ''}</span></div>
       <div class="ch-grid">
         <div class="field"><label class="field-label" for="fArmor">护甲</label>
           <select class="select" id="fArmor" data-change="armor">
-            <option value="">无护甲（10 + 敏捷调整值）</option>
+            <option value="">无护甲（${esc(nat.baseFormula)}）</option>
             ${armor.map((a) => `<option value="${a.id}" ${ch.armor === a.id ? 'selected' : ''}>${esc(a.name)}（${a.type} · AC ${a.baseAC}${a.addDex ? (a.maxDex == null ? ' + 敏捷' : ` + 敏捷（上限 ${a.maxDex}）`) : ''}）</option>`).join('')}
           </select></div>
         <div class="field"><label class="field-label">盾牌</label>
@@ -1277,7 +1364,7 @@
             <input type="checkbox" data-change="shield" ${ch.shield ? 'checked' : ''}><span class="box">${icon('check')}</span><span>持握盾牌（AC +2）</span>
           </label></div>
         <div class="field"><label class="field-label" for="fAcOverride">AC 手动覆盖（留空自动）</label>
-          <input class="input" id="fAcOverride" type="number" min="1" data-nullable="acOverride" value="${ch.acOverride ?? ''}" placeholder="${autoAC()}"></div>
+          <input class="input" id="fAcOverride" type="number" min="1" data-nullable="acOverride" value="${ch.acOverride ?? ''}" placeholder="${nat.ac}"></div>
         <div class="field"><label class="field-label">其他战斗数据</label>
           <div class="row row-wrap" style="gap:6px;padding-top:4px">
             <span class="badge">先攻 ${fmtMod(abilityMod('dexterity'))}</span>
@@ -1285,6 +1372,28 @@
             <span class="badge">被动察觉 ${10 + skillBonus('察觉')}</span>
             <span class="badge">熟练 ${fmtMod(pb())}</span>
           </div></div>
+        ${ch.race === 'warforged' ? `<div class="field"><label class="field-label" for="fWfMode">综合防护模式</label>
+          <select class="select" id="fWfMode" data-change="warforgedArmorMode">
+            ${(D.naturalArmor.sources.find((s) => s.owner === 'warforged') || {}).modes.map((m) => `<option value="${m.id}" ${(ch.warforgedArmorMode || 'darkwood') === m.id ? 'selected' : ''}>${esc(m.name)} · ${esc(m.formulaText)}</option>`).join('')}
+          </select></div>` : ''}
+        ${ch.race === 'tortle' ? `<div class="field"><label class="field-label">主动防御</label>
+          <label class="check" style="height:38px;align-items:center">
+            <input type="checkbox" data-change="tortleShell" ${ch.tortleShell ? 'checked' : ''}><span class="box">${icon('check')}</span><span>龟壳防御（AC +4，期间倒地）</span>
+          </label></div>` : ''}
+        ${ch.variant === 'beasthide' ? `<div class="field"><label class="field-label">主动防御</label>
+          <label class="check" style="height:38px;align-items:center">
+            <input type="checkbox" data-change="beasthideShift" ${ch.beasthideShift ? 'checked' : ''}><span class="box">${icon('check')}</span><span>兽皮化形（AC +1，1d6 临时生命）</span>
+          </label></div>` : ''}
+      </div>
+
+      <div class="ch-natural-ac" id="naturalArmorProfile">
+        <div class="ch-unarmed-head">
+          <b>${icon('shield')} 无甲防御 / 天生护甲 · 自动 AC ${nat.ac}</b>
+          <span class="badge" data-tone="accent">${esc(nat.baseLabel)} ${esc(nat.baseFormula)}${nat.shieldBonus ? ' + 盾牌 2' : ''}${nat.bonusSum ? ` + 加值 ${nat.bonusSum}` : ''}</span>
+        </div>
+        ${nat.active.length ? `<div class="ch-unarmed-sources"><span>生效来源</span>${nat.active.map((s) => `<span class="chip">${esc(s.label)} · ${esc(s.formulaText)}</span>`).join('')}</div>` : `<div class="ch-unarmed-meta">当前没有种族或职业的天生护甲 / 无甲防御生效，按基础 10 + 敏捷调整值 计算。</div>`}
+        ${nat.inactive.length ? `<div class="notice" style="margin-top:8px">${icon('info')}<div>${nat.inactive.map((s) => `${esc(s.label)}未生效：${esc(s.reason)}`).join('；')}</div></div>` : ''}
+        ${nat.notes.length ? `<div class="ch-unarmed-note">${nat.notes.map(esc).join(' ')}</div>` : ''}
       </div>
 
       <div class="ch-subhead">武器与攻击 <span class="hint">命中 = 熟练 + 属性调整值</span></div>
@@ -1482,12 +1591,111 @@
     saveDraft();
   }
 
+  /* ============================================================
+     队伍联动：保存角色到队伍 + 实时同步状态 + 队伍长休
+     ============================================================ */
+  function partySnapshot() {
+    const r = raceObj(), v = variantObj();
+    const classes = ch.classes.map((c) => classData(c.id).name).join(' / ');
+    const atks = (ch.attacks || []).filter((a) => a && (a.name || '').trim()).slice(0, 4)
+      .map((a) => `${a.name}（${a.hit || ''} · ${a.dmg || ''}）`).join('；');
+    return {
+      id: ch._partyId || undefined,
+      name: (ch.name || '未命名角色').trim(),
+      player: ch.player || '',
+      raceName: r.name + (v ? ` · ${v.name}` : ''),
+      className: classes,
+      level: totalLevel(),
+      maxHp: maxHP(),
+      hp: curHP(),
+      hpTemp: num(ch.hpTemp),
+      ac: finalAC(),
+      passive: 10 + skillBonus('察觉'),
+      initiativeMod: abilityMod('dexterity'),
+      attackSummary: atks,
+      updatedAt: Date.now(),
+    };
+  }
+  function syncPartyLive() {
+    const P = TB.party;
+    if (!P || !ch._partyId || !P.byId(ch._partyId)) return;
+    const hp = curHP(), temp = num(ch.hpTemp);
+    const dirty = ch._partySyncHp !== hp || ch._partySyncTemp !== temp;
+    const snap = partySnapshot();
+    if (!dirty) { delete snap.hp; delete snap.hpTemp; }
+    ch._partySyncHp = hp; ch._partySyncTemp = temp;
+    P.upsert(snap);
+  }
+  function saveToParty() {
+    const P = TB.party;
+    if (!P) { TB.ui.toast('队伍模块未加载', 'error'); return; }
+    if (!ch._partyId) ch._partyId = 'pm_' + Math.random().toString(36).slice(2, 9);
+    const exists = !!P.byId(ch._partyId);
+    const snap = partySnapshot();
+    if (exists) { delete snap.hp; delete snap.hpTemp; }
+    ch._partySyncHp = curHP(); ch._partySyncTemp = num(ch.hpTemp);
+    const m = P.upsert(snap);
+    saveDraft();
+    TB.ui.toast(`已保存「${m.name}」到队伍，战斗追踪器与城主辅助可实时读取`, 'success', 2400);
+  }
+  function partyLongRest() {
+    const P = TB.party;
+    if (!P) return;
+    const members = P.longRest();
+    if (ch._partyId && P.byId(ch._partyId)) {
+      ch.hpCurrent = null;
+      ch.hpTemp = 0;
+      ch._partySyncHp = maxHP();
+      ch._partySyncTemp = 0;
+      renderAll();
+    }
+    TB.ui.toast(`队伍长休完成：${members.length} 名角色已回满 HP 并清空全部状态`, 'success', 2400);
+  }
+  function reconcileParty() {
+    const P = TB.party;
+    if (!P || !ch._partyId) return;
+    const m = P.byId(ch._partyId);
+    if (!m) { ch._partyId = null; return; }
+    if (m.hp !== curHP() || m.hpTemp !== num(ch.hpTemp)) {
+      ch.hpCurrent = m.hp;
+      ch.hpTemp = m.hpTemp;
+      renderAll();
+    }
+    ch._partySyncHp = curHP();
+    ch._partySyncTemp = num(ch.hpTemp);
+  }
+  if (TB.party) TB.party.subscribe((data, detail) => {
+    if (!ch._partyId) return;
+    const m = TB.party.byId(ch._partyId);
+    if (!m) { ch._partyId = null; return; }
+    if (detail && detail.reason === 'longRest') {
+      ch.hpCurrent = null; ch.hpTemp = 0;
+      ch._partySyncHp = maxHP(); ch._partySyncTemp = 0;
+      renderAll();
+    } else if (m.hp !== ch._partySyncHp || m.hpTemp !== ch._partySyncTemp) {
+      ch.hpCurrent = m.hp; ch.hpTemp = m.hpTemp;
+      ch._partySyncHp = m.hp; ch._partySyncTemp = m.hpTemp;
+      renderSheet(); saveDraft();
+    }
+  });
+
+  /* 打印 / 另存为 PDF：以角色名作为默认文件名（浏览器取 document.title） */
+  const ORIG_TITLE = document.title;
+  function setPrintTitle() {
+    const name = (ch.name || '未命名角色').trim().replace(/[\\/:*?"<>|]/g, '_');
+    document.title = `${name} · 角色卡`;
+  }
+  const restoreTitle = () => { document.title = ORIG_TITLE; };
+  window.addEventListener('beforeprint', setPrintTitle);
+  window.addEventListener('afterprint', restoreTitle);
+
   /* 草稿自动保存（防抖） */
   let draftTimer = null;
   function saveDraft() {
     clearTimeout(draftTimer);
     draftTimer = setTimeout(() => {
       TB.store.set(DRAFT_KEY, { ch, updatedAt: Date.now() });
+      syncPartyLive();
       const el = $('#saveState');
       if (el) el.innerHTML = `${icon('check')}草稿已自动保存 ${new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}`;
     }, 350);
@@ -1550,6 +1758,9 @@
       ch.armor = el.value; renderStep();
     } else if (chg === 'shield') {
       ch.shield = el.checked; renderStep();
+    } else if (chg === 'warforgedArmorMode' || chg === 'tortleShell' || chg === 'beasthideShift') {
+      ch[chg] = el.type === 'checkbox' ? el.checked : el.value;
+      renderStep();
     } else if (chg === 'background') {
       ch.background = el.value;
       const b = D.index.backgrounds.get(el.value);
@@ -1887,7 +2098,9 @@
     if (hit('#btnLoad')) { onLoadDialog(); return; }
     if (hit('#btnExport')) { onExport(); return; }
     if (hit('#btnImport')) { $('#fileImport').click(); return; }
-    if (hit('#btnPrint')) { window.print(); return; }
+    if (hit('#btnParty')) { saveToParty(); return; }
+    if (hit('#btnPartyRest')) { partyLongRest(); return; }
+    if (hit('#btnPrint')) { setPrintTitle(); window.print(); setTimeout(restoreTitle, 30000); return; }
     if (hit('#btnRandom')) { randomCharacter(); return; }
 
     /* 窄屏 角色卡 / 编辑面板 切换 */
@@ -2201,6 +2414,7 @@
      ============================================================ */
   function boot() {
     renderAll();
+    reconcileParty();
     bindImport();
     const el = $('#saveState');
     if (el) el.innerHTML = `${icon('check')}草稿自动保存`;

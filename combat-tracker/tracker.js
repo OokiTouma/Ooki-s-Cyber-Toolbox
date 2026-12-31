@@ -58,6 +58,7 @@
       notes: String(c.notes || '').slice(0, 2000),
       attackSummary: String(c.attackSummary || '').slice(0, 600),
       meta: String(c.meta || '').slice(0, 200),
+      partyId: c.partyId ? String(c.partyId) : '',
       conditions: Array.isArray(c.conditions) ? c.conditions.filter((k) => typeof k === 'string') : [],
     }));
     state.currentRound = clampInt(raw.currentRound, 1, 9999, 1);
@@ -207,6 +208,7 @@
       notes: (m.detail && m.detail.notes) || '',
       attackSummary: monsterSummary(m),
       meta: monsterMeta(m),
+      partyId: '',
       conditions: [],
     };
   }
@@ -364,6 +366,7 @@
         cur.hp = Math.min(cur.maxHp, cur.hp + amount);
         TB.ui.toast(`${cur.name} 恢复 ${amount} 点生命 → HP ${cur.hp}/${cur.maxHp}`, 'success', 1800);
       }
+      syncCombatantToParty(cur);
       queueSave();
       render();
     });
@@ -407,6 +410,7 @@
           const cur = findCombatant(id);
           if (!cur || cur.conditions.includes(key)) return;
           cur.conditions.push(key);
+          syncCombatantToParty(cur);
           queueSave();
           render();
           TB.ui.toast(`已为 ${cur.name} 附加状态：${(CONDITION_DEFS[key] || {}).name || key}`, 'success', 1600);
@@ -571,6 +575,7 @@
       notes: String(raw.notes || '').slice(0, 2000),
       attackSummary: String(raw.attackSummary || '').slice(0, 600),
       meta: String(raw.meta || '').slice(0, 200),
+      partyId: raw.partyId ? String(raw.partyId) : '',
       conditions: Array.isArray(raw.conditions) ? raw.conditions.filter((k) => typeof k === 'string') : [],
     });
     const incoming = [
@@ -623,6 +628,84 @@
     }
   }
 
+  /* ---------------- 队伍联动（与角色卡 / 城主辅助共享 tb.party.v1） ---------------- */
+  const TP = () => (window.TB && window.TB.party) || null;
+  function syncCombatantToParty(c) {
+    if (!c || !c.partyId) return;
+    const P = TP();
+    if (!P || !P.byId(c.partyId)) return;
+    P.updateStatus(c.partyId, {
+      name: c.name,
+      hp: c.hp,
+      maxHp: c.maxHp,
+      ac: c.ac,
+      conditions: (c.conditions || []).filter((k) => P.CONDITIONS[k]),
+    });
+  }
+  function renderPartyPanel(data) {
+    const P = TP();
+    const listEl = $('#tpPartyList');
+    if (!P || !listEl) return;
+    const members = (data && data.members) || P.list();
+    const sumEl = $('#tpPartySummary');
+    if (sumEl) sumEl.textContent = members.length
+      ? `${members.length} 名角色 · 状态实时双向保存`
+      : '从角色卡「保存到队伍」同步，状态实时双向保存';
+    listEl.innerHTML = members.length
+      ? members.map((m) => P.cardHtml(m, { combatAction: true })).join('')
+      : '<div class="tp-empty">队伍为空。在角色卡生成器点「保存到队伍」后，这里会实时出现队员。</div>';
+  }
+  function addPartyMemberToBattle(m, quiet) {
+    if (!m) return false;
+    const exist = state.combatants.find((c) => c.partyId === m.id);
+    if (exist) {
+      exist.name = m.name;
+      exist.maxHp = m.maxHp;
+      exist.hp = Math.min(exist.hp, m.maxHp);
+      exist.ac = m.ac;
+      exist.conditions = (m.conditions || []).filter((k) => CONDITION_DEFS[k]);
+      queueSave(); render();
+      if (!quiet) TB.ui.toast(`${m.name} 已在战斗列表中，已同步最新状态`, 'info', 1800);
+      return true;
+    }
+    state.combatants.push({
+      id: state.nextId++,
+      name: m.name,
+      type: 'player',
+      initiative: 0,
+      hp: m.hp,
+      maxHp: m.maxHp,
+      ac: m.ac,
+      notes: '',
+      attackSummary: m.attackSummary || '',
+      meta: [m.className, m.level ? `${m.level}级` : ''].filter(Boolean).join(' · '),
+      partyId: m.id,
+      conditions: (m.conditions || []).filter((k) => CONDITION_DEFS[k]),
+    });
+    sortByInitiative();
+    if (!quiet) TB.ui.toast(`已将 ${m.name} 加入战斗（先攻留空可点数字修改）`, 'success', 2000);
+    return true;
+  }
+  function onPartyChange(data, detail) {
+    renderPartyPanel(data);
+    const P = TP();
+    if (!P) return;
+    let changed = false;
+    for (const c of state.combatants) {
+      if (!c.partyId) continue;
+      const m = P.byId(c.partyId);
+      if (!m) continue;
+      const conds = (m.conditions || []).filter((k) => CONDITION_DEFS[k]);
+      if (c.hp !== m.hp || c.maxHp !== m.maxHp || c.ac !== m.ac || c.name !== m.name ||
+          c.conditions.join(',') !== conds.join(',')) {
+        c.name = m.name; c.hp = m.hp; c.maxHp = m.maxHp; c.ac = m.ac; c.conditions = conds;
+        changed = true;
+      }
+    }
+    if (changed) { queueSave(); render(); }
+    if (detail && detail.reason === 'longRest') TB.ui.toast('队伍长休：全队已回满 HP 并清空状态', 'success', 2200);
+  }
+
   /* ---------------- 事件绑定 ---------------- */
   function bindEvents() {
     const list = $('#cbList');
@@ -634,6 +717,7 @@
           const c = card && findCombatant(card.dataset.id);
           if (c) {
             c.conditions = c.conditions.filter((k) => k !== rm.dataset.condRemove);
+            syncCombatantToParty(c);
             queueSave();
             render();
           }
@@ -715,7 +799,7 @@
         hp,
         maxHp: Math.max(hp, clampInt($('#cbMaxHp').value, 0, 99999, hp)),
         ac: clampInt($('#cbAc').value, 0, 999, 10),
-        notes: '', attackSummary: '', meta: '',
+        notes: '', attackSummary: '', meta: '', partyId: '',
         conditions: [],
       };
       state.combatants.push(c);
@@ -740,6 +824,23 @@
       e.preventDefault();
       nextTurn();
     });
+
+    const P = TP();
+    if (P) {
+      renderPartyPanel();
+      P.bindList($('#tpPartyList'), { onJoin: (m) => addPartyMemberToBattle(m) });
+      const longBtn = $('[data-party-longrest]');
+      if (longBtn) longBtn.addEventListener('click', () => P.longRest());
+      const addAll = $('#tpAddAll');
+      if (addAll) addAll.addEventListener('click', () => {
+        const members = P.list();
+        if (!members.length) { TB.ui.toast('队伍为空，请先在角色卡生成器保存角色到队伍', 'warning'); return; }
+        let n = 0;
+        for (const m of members) if (addPartyMemberToBattle(m, true)) n += 1;
+        TB.ui.toast(n === members.length ? `已将 ${n} 名队员加入战斗` : `已同步 ${n} 名队员到战斗列表`, 'success', 2000);
+      });
+      P.subscribe(onPartyChange);
+    }
 
     window.addEventListener('beforeunload', saveNow);
     document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });

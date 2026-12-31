@@ -1,0 +1,87 @@
+/* ============================================================
+   队伍共享面板样式（角色卡 / 战斗追踪器 / 城主辅助通用）
+   使用站点设计令牌，scope 前缀 .tp-，不与其他页面私有样式冲突
+   ============================================================ */
+.tp-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tp-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tp-title b { font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-meta { font-size: 11px; color: var(--text-3); }
+.tp-icon {
+  flex: none; width: 22px; height: 22px; display: inline-grid; place-items: center;
+  border: 1px solid transparent; border-radius: 6px; background: transparent;
+  color: var(--text-3); cursor: pointer; font-size: 14px; line-height: 1;
+}
+.tp-icon:hover { color: var(--danger); background: rgba(var(--danger-rgb), .1); border-color: rgba(var(--danger-rgb), .25); }
+.tp-icon svg { width: 13px; height: 13px; }
+
+.tp-card {
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tp-card.is-down { border-color: rgba(var(--danger-rgb), .45); background: rgba(var(--danger-rgb), .06); }
+.tp-nums { display: flex; align-items: center; gap: 10px; }
+.tp-ac {
+  flex: none; min-width: 44px; padding: 4px 7px; text-align: center;
+  border: 1px solid var(--line); border-radius: 7px; background: var(--surface-2);
+}
+.tp-ac i { display: block; font-size: 9px; font-style: normal; letter-spacing: .08em; color: var(--text-3); }
+.tp-ac b { font-size: 14px; color: var(--text); }
+.tp-hp { flex: 1; min-width: 0; }
+.tp-hpline { display: flex; align-items: baseline; gap: 6px; font-size: 11px; color: var(--text-3); }
+.tp-hpline b { font-size: 13px; color: var(--text); }
+.tp-hpline i { font-style: normal; font-weight: 400; color: var(--text-3); }
+.tp-hpline em { font-style: normal; color: var(--accent); font-size: 11px; }
+.tp-hpbar { height: 5px; margin-top: 4px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.tp-hpbar i { display: block; height: 100%; border-radius: 99px; background: var(--ok); transition: width .2s ease; }
+.tp-hpbar i[data-level="mid"] { background: var(--accent-3); }
+.tp-hpbar i[data-level="low"] { background: var(--danger); }
+.tp-hpbar i[data-level="zero"] { background: var(--danger); }
+
+.tp-conds, .tp-ops { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.tp-cond {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 7px; border-radius: 999px; font-size: 11px; cursor: pointer;
+  border: 1px solid rgba(var(--accent2-rgb), .4); background: rgba(var(--accent2-rgb), .12); color: var(--text);
+}
+.tp-cond span { opacity: .6; }
+.tp-cond:hover { border-color: var(--danger); }
+.tp-ops button, .tp-ops select {
+  font: inherit; font-size: 11px; line-height: 1.4;
+  padding: 3px 7px; border-radius: 6px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--text-2);
+  cursor: pointer;
+}
+.tp-ops button:hover, .tp-ops select:hover { border-color: var(--accent); color: var(--text); }
+.tp-ops .tp-join { margin-left: auto; border-color: rgba(var(--accent-rgb), .5); color: var(--accent); }
+.tp-ops .tp-cond-add { max-width: 100px; }
+
+.tp-list { display: flex; flex-direction: column; gap: 8px; }
+.tp-empty {
+  padding: 18px 12px; text-align: center; font-size: 12px; color: var(--text-3);
+  border: 1px dashed var(--line); border-radius: 10px; background: var(--surface);
+}
+.tp-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 10px;
+}
+.tp-bar h2, .tp-bar h3 { margin: 0; font-size: 14px; color: var(--text); }
+.tp-bar .tp-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.tp-bar .btn, .tp-bar button {
+  font: inherit; font-size: 11px; padding: 4px 9px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--text-2);
+}
+.tp-bar .btn-primary, .tp-bar button[data-party-longrest] {
+  border-color: rgba(var(--accent-rgb), .55); color: var(--accent); background: rgba(var(--accent-rgb), .1);
+}
+.tp-bar .btn:hover, .tp-bar button:hover { border-color: var(--accent); color: var(--text); }
+.tp-sub { font-size: 11px; color: var(--text-3); margin: 0 0 8px; }

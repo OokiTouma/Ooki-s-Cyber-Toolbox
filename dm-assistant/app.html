@@ -10,10 +10,12 @@
     <link rel="stylesheet" href="../assets/css/components.css">
     <link rel="stylesheet" href="../dm-assistant/styles.css">
     <link rel="stylesheet" href="theme.css">
+    <link rel="stylesheet" href="../assets/css/party.css">
     <script src="../common.js" defer></script>
     <script src="data.js" defer></script>
     <script src="adventures/lost-mine-of-phandelver.js" defer></script>
     <script src="adventures/phandelver-below-expansion.js" defer></script>
+    <script src="../assets/js/party.js" defer></script>
     <script src="app.js" defer></script>
 <style>.is-embed .back-link{display:none !important}.is-embed .page-header{display:none !important}</style>
     <script>if(location.search.indexOf('embed=1')>=0)document.documentElement.classList.add('is-embed');</script>
@@ -182,6 +184,19 @@
                     <button class="btn btn-secondary btn-sm" id="pauseTimerButton" type="button">暂停</button>
                     <button class="btn btn-ghost btn-sm" id="resetTimerButton" type="button">重置</button>
                 </div>
+            </section>
+
+            <section class="card panel-card" id="dmPartyPanel">
+                <div class="tp-bar">
+                    <div>
+                        <h3>队伍状态（来自角色卡）</h3>
+                        <p class="tp-sub" id="dmPartySummary">与角色卡、战斗追踪器实时同步</p>
+                    </div>
+                    <div class="tp-actions">
+                        <button type="button" id="dmPartyLongRest" title="一键回满全队 HP 并清空全部状态">队伍长休</button>
+                    </div>
+                </div>
+                <div class="tp-list" id="dmPartyList"></div>
             </section>
 
             <section class="card panel-card">

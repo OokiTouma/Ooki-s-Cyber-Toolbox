@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="../assets/css/shell.css">
   <link rel="stylesheet" href="encounter.css">
   <link rel="stylesheet" href="tracker.css">
+  <link rel="stylesheet" href="../assets/css/party.css">
   <link rel="stylesheet" href="unified.css">
 </head>
 <body data-page="combat" class="ct-unified">
@@ -77,6 +78,20 @@
 
           <!-- 侧栏 -->
           <aside class="cb-side">
+            <section class="panel cb-add" aria-label="队伍（来自角色卡）" id="tpPartyPanel">
+              <div class="tp-bar">
+                <div>
+                  <h2>队伍状态</h2>
+                  <p class="tp-sub" id="tpPartySummary">从角色卡「保存到队伍」同步，状态实时双向保存</p>
+                </div>
+                <div class="tp-actions">
+                  <button type="button" data-party-longrest title="一键回满全队 HP 并清空全部状态">队伍长休</button>
+                  <button type="button" id="tpAddAll" title="把全部队员加入当前战斗">全部参战</button>
+                </div>
+              </div>
+              <div class="tp-list" id="tpPartyList"></div>
+            </section>
+
             <section class="panel cb-add" aria-label="手动添加单位">
               <h2>手动添加单位</h2>
               <form class="cb-form" id="cbAddForm" autocomplete="off">
@@ -243,6 +258,7 @@
   <script src="../data/monsters.js"></script>
   <script src="../data/encounters.js"></script>
   <script src="../assets/js/encounter-rules.js"></script>
+  <script src="../assets/js/party.js"></script>
   <script src="tracker.js"></script>
   <script src="encounter.js"></script>
   <script src="unified.js"></script>

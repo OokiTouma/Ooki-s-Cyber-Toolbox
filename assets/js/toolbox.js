@@ -217,6 +217,12 @@
     { title: '工作台', items: [
       { id: 'home', label: '首页', href: '', icon: 'home' },
     ] },
+    { title: '工具', items: [
+      { id: 'character', label: '角色卡生成器', href: 'character/', icon: 'wand' },
+      { id: 'dice', label: '骰子模拟器', href: 'dice-simulator/', icon: 'dice' },
+      { id: 'combat', label: '战斗追踪器', href: 'combat-tracker/', icon: 'target' },
+      { id: 'dm', label: '城主辅助', href: 'combat-tracker/index.html#dm', icon: 'crown' },
+    ] },
     { title: '资料库', items: [
       { id: 'spells', label: '法术', href: 'compendium/#/spells', icon: 'sparkles' },
       { id: 'races', label: '种族', href: 'compendium/#/races', icon: 'users' },
@@ -224,12 +230,6 @@
       { id: 'feats', label: '专长', href: 'compendium/#/feats', icon: 'star' },
       { id: 'backgrounds', label: '背景', href: 'compendium/#/backgrounds', icon: 'scroll' },
       { id: 'equipment', label: '装备', href: 'compendium/#/equipment', icon: 'package' },
-    ] },
-    { title: '工具', items: [
-      { id: 'character', label: '角色卡生成器', href: 'character/', icon: 'wand' },
-      { id: 'dice', label: '骰子模拟器', href: 'dice-simulator/', icon: 'dice' },
-      { id: 'combat', label: '战斗追踪器', href: 'combat-tracker/', icon: 'target' },
-      { id: 'dm', label: '城主辅助', href: 'combat-tracker/index.html#dm', icon: 'crown' },
     ] },
   ];
 

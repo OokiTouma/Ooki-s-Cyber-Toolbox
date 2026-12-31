@@ -50,6 +50,7 @@ class DMAssistantApp {
         this.ensureValidState();
         this.restoreTimerState();
         this.bindEvents();
+        this.setupPartyPanel();
         this.recordToolUsage();
         this.render();
         this.applyPasswordState();
@@ -95,6 +96,9 @@ class DMAssistantApp {
         this.elements.playerAC = document.getElementById('playerAC');
         this.elements.playerPassive = document.getElementById('playerPassive');
         this.elements.playerList = document.getElementById('playerList');
+        this.elements.dmPartyList = document.getElementById('dmPartyList');
+        this.elements.dmPartySummary = document.getElementById('dmPartySummary');
+        this.elements.dmPartyLongRest = document.getElementById('dmPartyLongRest');
         this.elements.autoSaveStatus = document.getElementById('autoSaveStatus');
         this.elements.resetProgressButton = document.getElementById('resetProgressButton');
         this.elements.transferModal = document.getElementById('transferModal');
@@ -692,6 +696,37 @@ class DMAssistantApp {
         `).join('');
     }
 
+    setupPartyPanel() {
+        const P = window.TB && window.TB.party;
+        if (!P || !this.elements.dmPartyList) return;
+        this.renderDmParty();
+        P.bindList(this.elements.dmPartyList, {});
+        this.elements.dmPartyLongRest?.addEventListener('click', () => {
+            P.longRest();
+            this.notifications?.show('队伍长休完成，全队状态已回满。', 'success', 1800);
+        });
+        P.subscribe((data, detail) => {
+            this.renderDmParty(data);
+            if (detail && detail.reason === 'longRest') {
+                this.notifications?.show('队伍长休：全队已回满 HP 并清空状态。', 'success', 1800);
+            }
+        });
+    }
+
+    renderDmParty(data) {
+        const P = window.TB && window.TB.party;
+        const el = this.elements.dmPartyList;
+        if (!P || !el) return;
+        const members = (data && data.members) || P.list();
+        const sum = this.elements.dmPartySummary;
+        if (sum) sum.textContent = members.length
+            ? `${members.length} 名角色 · 状态实时保存，推送遭遇时自动带入`
+            : '与角色卡、战斗追踪器实时同步（在角色卡点「保存到队伍」）';
+        el.innerHTML = members.length
+            ? members.map(m => P.cardHtml(m, { removable: false })).join('')
+            : '<div class="tp-empty">暂无队伍成员。在角色卡生成器保存角色后，这里会自动显示。</div>';
+    }
+
     renderPlayers() {
         if (!this.players.length) {
             this.elements.playerList.innerHTML = '<div class="player-empty">暂未记录玩家。可以先记名字、HP、AC 和被动察觉。</div>';
@@ -1000,23 +1035,30 @@ class DMAssistantApp {
     }
 
     createTransferPlayers(autoInitiative) {
-        const players = this.players.length
-            ? this.players.map(player => ({ ...player }))
-            : Array.from({ length: 4 }, (_, index) => ({ name: `玩家角色 ${index + 1}`, hp: '', ac: '', passive: '' }));
+        const P = window.TB && window.TB.party;
+        const party = P ? P.list() : [];
+        const players = party.length
+            ? party.map(m => ({ ...m, fromParty: true }))
+            : this.players.length
+                ? this.players.map(player => ({ ...player }))
+                : Array.from({ length: 4 }, (_, index) => ({ name: `玩家角色 ${index + 1}`, hp: '', ac: '', passive: '' }));
 
         return players.map((player, index) => ({
             id: this.generateId(),
+            partyId: player.fromParty ? player.id : '',
             name: player.name || `玩家角色 ${index + 1}`,
             type: 'player',
             hp: Number(player.hp) || 0,
-            maxHp: Number(player.hp) || 0,
+            maxHp: Number(player.maxHp != null ? player.maxHp : player.hp) || 0,
             ac: Number(player.ac) || 10,
             // 玩家先攻不自动骰定，留给 Combat Tracker 弹窗填写
             initiative: 0,
             needsPlayerInput: true,
-            initiativeModifier: 0,
+            initiativeModifier: Number(player.initiativeMod) || 0,
+            attackSummary: player.attackSummary || '',
+            meta: [player.className, player.level ? `${player.level}级` : ''].filter(Boolean).join(' · '),
             notes: player.passive ? `被动察觉：${player.passive}` : '',
-            conditions: []
+            conditions: Array.isArray(player.conditions) ? player.conditions.slice() : []
         }));
     }
 

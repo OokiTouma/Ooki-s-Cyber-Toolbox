@@ -181,6 +181,31 @@ type FeatureChoice =
 - 伤害骰取生效来源中平均伤害最高者；伤害类型优先承袭种族/亚种/特性选择的天生武器类型（如啃咬穿刺），否则用职业或基础钝击；属性取可用属性中调整值最高者（`dexOrStr` 取力量与敏捷较高者，半血裔用体质）。
 - 结果同步到 `ch.attacks` 中标记 `unarmed: true` 的攻击行（等级、种族、职业、护甲、特性选择变化后自动重算；手动编辑该行则停止自动覆盖）。
 
+## naturalArmor —— 无甲天生护甲 / 无甲防御
+
+由 `scripts/source/natural-armor.json` 生成 `data/naturalArmor.js`，`TB.data.naturalArmor` 暴露：
+
+```ts
+{
+  base: { ac: 10; ability: 'dexterity'; label: string; formulaText: string };
+  sources: {
+    id: string;
+    kind: 'race'|'variant'|'class'|'choice';
+    owner: string; ownerRace?: string; ownerName: string; label: string;
+    type: 'base'|'bonus';
+    formula: { base?: number; ability?: string; plusAbility?: string; maxAbility?: number; bonus?: number };
+    formulaText: string;
+    noArmor?: boolean; noShield?: boolean; noHeavyArmor?: boolean;
+    blocksArmor?: boolean; canReplaceArmor?: boolean; shield?: boolean;
+    toggle?: string; modeField?: string; modes?: { id: string; name: string; formula: object; formulaText: string }[];
+    choice?: { key: string; option: string };
+    note?: string;
+  }[];
+}
+```
+
+角色卡合成规则（`character/character.js` 的 `naturalArmorProfile()`）：`type: 'base'` 来源互不叠加，取最高 AC（`blocksArmor` 强制覆盖所穿护甲；`canReplaceArmor` 仅在天生 AC 更高时取代）；`type: 'bonus'` 叠加；盾牌 +2 除非该来源 `noShield`；未满足条件的来源在战斗面板中列出原因。
+
 ## progression —— 规则表
 
 ```ts

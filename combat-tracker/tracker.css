@@ -304,6 +304,7 @@
 
 /* ---------- 侧栏：添加单位 ---------- */
 .cb-add { padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+#tpPartyList { max-height: 420px; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
 .cb-add h2 { margin: 0; font-size: var(--fs-md); font-weight: 650; }
 .cb-form { display: flex; flex-direction: column; gap: 10px; }
 .cb-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
