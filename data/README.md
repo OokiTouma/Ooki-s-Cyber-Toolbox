@@ -83,7 +83,7 @@
 
 ### FeatureChoice —— 可选特性的选择规格
 
-由 `scripts/source/feature-choices.json` 定义，`build-data.mjs` 按「种族 id + 特性名」「职业 id（或 职业/子职业 id）+ 特性名」挂到 trait / feature 的 `choice` 字段：
+由 `scripts/source/feature-choices.json` 定义，`build-data.mjs` 按「种族 id + 特性名」「职业 id（或 职业/子职业 id）+ 特性名」「专长 id + 特性名（或 `__all__`）」挂到 trait / feature / feat 的 `choice` 字段：
 
 ```ts
 type FeatureChoice =

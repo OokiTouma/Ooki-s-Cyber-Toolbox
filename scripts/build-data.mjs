@@ -537,6 +537,14 @@ for (const [ckey, map] of Object.entries(FEATURE_CHOICES.classes || {})) {
     f.choice = spec; choiceAttached++;
   }
 }
+for (const [fid, map] of Object.entries(FEATURE_CHOICES.feats || {})) {
+  const ft = feats.find((x) => x.id === fid);
+  if (!ft) { console.warn('feature-choices: 未找到专长', fid); continue; }
+  for (const [fname, spec] of Object.entries(map)) {
+    if (fname !== '__all__' && ft.name !== fname) { console.warn('feature-choices: 专长特性名不匹配', fid, fname); continue; }
+    ft.choice = spec; choiceAttached++;
+  }
+}
 
 // ---------- 输出 ----------
 console.log('构建数据层:');

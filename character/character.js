@@ -286,19 +286,113 @@
     if (shield && best.noShield) notes.push('无甲防御要求不持盾，当前盾牌未计入 AC。');
     for (const b of bonuses) active.push({ label: b.label, formulaText: `+${b.bonus}` });
     if (best.source) active.unshift({ label: `${best.source.ownerName} · ${best.label}`, formulaText: best.formulaText });
+    const se = styleEffects();
+    const styleAc = se.acBonus;
+    if (styleAc) active.push({ label: `${se.fs.owner} · 战斗风格 · ${se.fs.name}`, formulaText: '+1（穿甲时）' });
+    for (const s of se.inactive) inactive.push(s);
     return {
-      ac: best.ac + shieldBonus + bonusSum,
+      ac: best.ac + shieldBonus + bonusSum + styleAc,
       baseAc: best.ac,
       baseLabel: best.label,
       baseFormula: best.formulaText,
       shieldBonus,
       bonusSum,
+      styleAc,
       active,
       inactive,
       notes,
     };
   }
   const autoAC = () => naturalArmorProfile().ac;
+
+  /* ============================================================
+     战斗风格：战士 1 级 / 圣武士 2 级 / 游侠 2 级 / 专长「战斗风格入门」
+     箭术 +2 远程攻击；防御 穿甲 AC +1；对决 单手近战武器伤害 +2；
+     双武器战斗 / 重武器攻击 / 守护为非数值效果，只作提示。
+     ============================================================ */
+  const FS_NAMES = { archery: '箭术', defense: '防御', dueling: '对决', twf: '双武器战斗', protection: '守护', gwf: '重武器攻击' };
+  const FS_DESC = (() => {
+    const m = {};
+    const f = classData('fighter').features.find((x) => x.name === '战斗风格');
+    for (const o of (f && f.choice ? f.choice.options : [])) m[o.id] = o.desc;
+    return m;
+  })();
+  function fightingStyleProfile() {
+    const sources = [
+      { kind: 'class', cls: 'fighter', key: 'class:fighter:战斗风格', owner: '战士', minLevel: 1 },
+      { kind: 'class', cls: 'paladin', key: 'class:paladin:战斗风格', owner: '圣武士', minLevel: 2 },
+      { kind: 'class', cls: 'ranger', key: 'class:ranger:战斗风格', owner: '游侠', minLevel: 2 },
+    ];
+    const lvlOf = (id) => (ch.classes.find((c) => c.id === id) || {}).level || 0;
+    const featIds = new Set([...(ch.feats || [])]);
+    for (const slot of asiSlots()) { const s = ch.asi[slot.key]; if (s && s.type === 'feat' && s.feat) featIds.add(s.feat); }
+    for (const fid of featIds) {
+      const f = D.index.feats.get(fid);
+      if (f && f.choice) sources.push({ kind: 'feat', key: `feat:${fid}:${f.name}`, owner: `专长 · ${f.name}` });
+    }
+    for (const s of sources) {
+      if (s.kind === 'class' && lvlOf(s.cls) < s.minLevel) continue; // 未达等级时忽略残留选择
+      const ids = choiceGet(s.key);
+      if (ids.length && FS_NAMES[ids[0]]) return { key: s.key, id: ids[0], name: FS_NAMES[ids[0]], owner: s.owner };
+    }
+    return null;
+  }
+  function styleEffects() {
+    const fs = fightingStyleProfile();
+    const empty = { fs: null, acBonus: 0, rangedAtkBonus: 0, meleeDmgBonus: 0, inactive: [], notes: [] };
+    if (!fs) return empty;
+    const armor = armorObj();
+    const wrows = ch.attacks
+      .filter((a) => a.wkey)
+      .map((a) => ({ a, w: D.equipment.weapons.find((x) => x.id === a.wkey) }))
+      .filter((x) => x.w);
+    const melee = wrows.filter((x) => x.w.type === 'melee');
+    const ranged = wrows.filter((x) => x.w.type === 'ranged');
+    let acBonus = 0, rangedAtkBonus = 0, meleeDmgBonus = 0;
+    const inactive = [];
+    const notes = [];
+    if (fs.id === 'defense') {
+      if (armor) acBonus = 1;
+      else inactive.push({ label: '防御（AC +1）', reason: '未穿着护甲' });
+    } else if (fs.id === 'archery') {
+      rangedAtkBonus = ranged.length ? 2 : 0;
+      if (!ranged.length) notes.push('箭术：加入远程武器后，其攻击检定将自动 +2。');
+    } else if (fs.id === 'dueling') {
+      const okOne = wrows.length === 1 && melee.length === 1 && !(melee[0].w.properties || []).some((p) => p.includes('双手'));
+      if (okOne) meleeDmgBonus = 2;
+      else notes.push('对决：仅当只持有一把单手近战武器且没有其他武器时伤害 +2，当前武器数量不满足。');
+    } else if (fs.id === 'twf') {
+      notes.push(melee.length >= 2 ? '双武器战斗：进行双武器攻击时，第二把武器的伤害可加上属性调整值。' : '双武器战斗：需持有两把近战武器时生效。');
+    } else if (fs.id === 'gwf') {
+      notes.push('重武器攻击：双手持用近战武器时，伤害骰掷出 1 或 2 可重掷一次（掷骰时自行应用）。');
+    } else if (fs.id === 'protection') {
+      notes.push('守护：当他人被攻击时，可用反应持盾使该攻击检定具有劣势。');
+    }
+    return { fs, acBonus, rangedAtkBonus, meleeDmgBonus, inactive, notes };
+  }
+  function weaponAttackCalc(w) {
+    const useDex = w.type === 'ranged' || (w.properties || []).some((p) => p.includes('灵巧'));
+    const abil = w.type === 'ranged' ? abilityMod('dexterity')
+      : useDex ? Math.max(abilityMod('dexterity'), abilityMod('strength'))
+      : abilityMod('strength');
+    const se = styleEffects();
+    const isRanged = w.type === 'ranged';
+    const hit = pb() + abil + num(w.bonus, 0) + (isRanged ? se.rangedAtkBonus : 0);
+    const dmgMod = abil + (isRanged ? 0 : se.meleeDmgBonus);
+    const dmg = `${w.damage}${dmgMod ? fmtMod(dmgMod) : ''} ${w.damageType}${w.bonus ? `（含 +${w.bonus}）` : ''}`;
+    return { hit: fmtMod(hit), dmg };
+  }
+  function syncWeaponAttackRows() {
+    for (const a of ch.attacks) {
+      if (!a.wkey || a.auto === false) continue;
+      const w = D.equipment.weapons.find((x) => x.id === a.wkey);
+      if (!w) continue;
+      const c = weaponAttackCalc(w);
+      a.name = w.name;
+      a.hit = c.hit;
+      a.dmg = c.dmg;
+    }
+  }
   const finalAC = () => (ch.acOverride === null || ch.acOverride === '' ? autoAC() : num(ch.acOverride));
   const speed = () => (variantObj() && variantObj().speed) || raceObj().speed || 30;
   const hitDiceText = () => ch.classes.map((c) => `${c.level}d${classData(c.id).hitDie}`).join(' + ');
@@ -386,6 +480,13 @@
       for (const f of cd.features || []) if (f.choice && f.level <= c.level) out.push({ key: `class:${c.id}:${f.name}`, spec: f.choice, owner: '职业', ownerName: cd.name, featureName: f.name, ownerLevel: c.level, needLevel: choiceNeedLevel(f.choice, f.name) });
       const sc = subclassData(c);
       if (sc) for (const f of sc.features || []) if (f.choice && f.level <= c.level) out.push({ key: `sub:${c.id}/${sc.id}:${f.name}`, spec: f.choice, owner: '子职业', ownerName: sc.name, featureName: f.name, ownerLevel: c.level, needLevel: choiceNeedLevel(f.choice, f.name) });
+    }
+    /* 专长自带的 choice（如战斗风格入门）：ASI 槽位与独立专长都要能选 */
+    const featIds = new Set([...(ch.feats || [])]);
+    for (const slot of asiSlots()) { const s = ch.asi[slot.key]; if (s && s.type === 'feat' && s.feat) featIds.add(s.feat); }
+    for (const fid of featIds) {
+      const f = D.index.feats.get(fid);
+      if (f && f.choice) out.push({ key: `feat:${fid}:${f.name}`, spec: f.choice, owner: '专长', ownerName: f.name, featureName: f.name, ownerLevel: totalLevel(), needLevel: choiceNeedLevel(f.choice, f.name) });
     }
     return out;
   }
@@ -730,9 +831,15 @@
     }
     for (const slot of asiSlots()) {
       const s = ch.asi[slot.key];
-      if (s && s.type === 'feat' && s.feat) { const f = D.index.feats.get(s.feat); if (f) out.push({ src: '专长', name: f.name, desc: f.description, choice: null }); }
+      if (s && s.type === 'feat' && s.feat) {
+        const f = D.index.feats.get(s.feat);
+        if (f) out.push({ src: '专长', name: f.name, nameEn: '', desc: f.description, needLevel: f.choice ? choiceNeedLevel(f.choice, f.name) : 0, choice: f.choice ? { key: `feat:${f.id}:${f.name}`, spec: f.choice, picked: choiceGet(`feat:${f.id}:${f.name}`), names: pickedNamesOf(f.choice, choiceGet(`feat:${f.id}:${f.name}`)), ownerLevel: totalLevel() } : null });
+      }
     }
-    for (const fid of ch.feats) { const f = D.index.feats.get(fid); if (f) out.push({ src: '专长', name: f.name, desc: f.description, choice: null }); }
+    for (const fid of ch.feats) {
+      const f = D.index.feats.get(fid);
+      if (f) out.push({ src: '专长', name: f.name, nameEn: '', desc: f.description, needLevel: f.choice ? choiceNeedLevel(f.choice, f.name) : 0, choice: f.choice ? { key: `feat:${f.id}:${f.name}`, spec: f.choice, picked: choiceGet(`feat:${f.id}:${f.name}`), names: pickedNamesOf(f.choice, choiceGet(`feat:${f.id}:${f.name}`)), ownerLevel: totalLevel() } : null });
+    }
     return out;
   }
 
@@ -884,7 +991,7 @@
               <div class="stat"><div class="n">被动察觉</div><div class="v">${10 + skillBonus('察觉')}</div></div>
               <div class="stat"><div class="n">临时生命</div><div class="v">${num(ch.hpTemp)}</div></div>
             </div>
-            ${nat.active.length ? `<div class="sheet-ac-note">AC 来源：${esc(nat.baseLabel)}（${esc(nat.baseFormula)}）${nat.shieldBonus ? ' + 盾牌 2' : ''}${nat.bonusSum ? ` + 加值 ${nat.bonusSum}` : ''}</div>` : ''}
+            ${nat.active.length ? `<div class="sheet-ac-note">AC 来源：${esc(nat.baseLabel)}（${esc(nat.baseFormula)}）${nat.shieldBonus ? ' + 盾牌 2' : ''}${nat.bonusSum ? ` + 加值 ${nat.bonusSum}` : ''}${nat.styleAc ? ' + 战斗风格 1' : ''}</div>` : ''}
           </section>
           <section class="sheet-sec ${zCls('combat')}" ${zAttr('combat', '攻击与武器')}><h4>攻击</h4>${attacksHtml}</section>
           <section class="sheet-sec ${zCls('spells')}" ${zAttr('spells', '施法')}><h4>施法</h4>${spellHtml}</section>
@@ -1258,7 +1365,13 @@
               ${ABILITIES.map((a) => `<option value="${a.id}" ${st.b === a.id ? 'selected' : ''}>${a.name} +1（当前 ${scores[a.id]}）</option>`).join('')}
             </select>
             <span class="dim" style="font-size:11px">同选一项即 +2</span>`}
-      </div>`;
+      </div>
+      ${(() => {
+        if (st.type !== 'feat' || !st.feat) return '';
+        const f = D.index.feats.get(st.feat);
+        if (!f || !f.choice) return '';
+        return `<div class="asi-feat-choice" style="width:100%">${traitCard(f, { key: `feat:${f.id}:${f.name}`, ownerLevel: totalLevel() })}</div>`;
+      })()}`;
     }).join('') : '<div class="ch-tip">' + icon('info') + '当前等级还没有属性提升机会（多数职业在 4 / 8 / 12 / 16 / 19 级获得）。</div>';
 
     const breakdown = ABILITIES.map((a) => {
@@ -1396,7 +1509,27 @@
         ${nat.notes.length ? `<div class="ch-unarmed-note">${nat.notes.map(esc).join(' ')}</div>` : ''}
       </div>
 
-      <div class="ch-subhead">武器与攻击 <span class="hint">命中 = 熟练 + 属性调整值</span></div>
+      ${(() => {
+        const se = styleEffects();
+        if (!se.fs) return '';
+        const chips = [];
+        if (se.acBonus) chips.push('防御 · AC +1（穿甲时）');
+        if (se.rangedAtkBonus) chips.push('箭术 · 远程攻击检定 +2');
+        if (se.meleeDmgBonus) chips.push('对决 · 伤害掷骰 +2');
+        return `<div class="ch-natural-ac" id="fightingStyleProfile">
+        <div class="ch-unarmed-head">
+          <b>${icon('sword')} 战斗风格 · ${esc(se.fs.name)}</b>
+          <span class="badge" data-tone="violet">来源：${esc(se.fs.owner)}</span>
+        </div>
+        <div class="ch-unarmed-meta">${esc(FS_DESC[se.fs.id] || '')}</div>
+        ${chips.length ? `<div class="ch-unarmed-sources"><span>已生效</span>${chips.map((c) => `<span class="chip">${esc(c)}</span>`).join('')}</div>` : ''}
+        ${se.inactive.length ? `<div class="notice" style="margin-top:8px">${icon('info')}<div>${se.inactive.map((s) => `${esc(s.label)}未生效：${esc(s.reason)}`).join('；')}</div></div>` : ''}
+        ${se.notes.length ? `<div class="notice" style="margin-top:8px">${icon('info')}<div>${se.notes.map(esc).join('；')}</div></div>` : ''}
+        <div class="ch-unarmed-note">箭术 / 对决的加值会自动应用到「从装备库添加」且未手动修改过的攻击行；手动改过命中或伤害的行保留手填数值。</div>
+      </div>`;
+      })()}
+
+      <div class="ch-subhead">武器与攻击 <span class="hint">命中 = 熟练 + 属性调整值${styleEffects().fs && styleEffects().fs.id === 'archery' ? '；箭术另 +2（远程）' : ''}</span></div>
       <div class="list-editor">
         ${ch.attacks.map((a, i) => `<div class="atk-row${a.unarmed ? ' is-auto' : ''}">
           <input class="input aname" data-atk="${i}" data-atk-field="name" value="${esc(a.name || '')}" placeholder="攻击名称">
@@ -1577,6 +1710,7 @@
   function renderAll() {
     ch.level = totalLevel();
     syncUnarmedAttacks();
+    syncWeaponAttackRows();
     renderSteps();
     renderPanel();
     renderSheet();
@@ -1585,6 +1719,7 @@
   function renderStep() {
     ch.level = totalLevel();
     syncUnarmedAttacks();
+    syncWeaponAttackRows();
     renderSteps();
     renderPanel();
     renderSheet();
@@ -1722,7 +1857,7 @@
     }
     if (el.dataset.atk) {
       const i = Number(el.dataset.atk);
-      if (ch.attacks[i] && ch.attacks[i].unarmed) ch.attacks[i].auto = false;
+      if ((el.dataset.atkField === 'hit' || el.dataset.atkField === 'dmg') && ch.attacks[i]) ch.attacks[i].auto = false;
       ch.attacks[i][el.dataset.atkField] = el.value;
       renderSheet(); saveDraft();
     }
@@ -2024,13 +2159,8 @@
         renderStep();
         return;
       }
-      const useDex = w.type === 'ranged' || (w.properties || []).some((p) => p.includes('灵巧'));
-      const abil = useDex ? Math.max(abilityMod('dexterity'), (w.properties || []).some((p) => p.includes('灵巧')) ? abilityMod('strength') : -99) : abilityMod('strength');
-      const dmgMod = abil;
-      const props = (w.properties || []).join(' ');
-      const twoHanded = /双手/.test(props) && !/轻型/.test(props);
-      const dmg = `${w.damage}${dmgMod ? fmtMod(dmgMod) : ''} ${w.damageType}${w.bonus ? `（含 +${w.bonus}）` : ''}`;
-      ch.attacks.push({ name: w.name, hit: fmtMod(pb() + abil + (w.bonus || 0)), dmg });
+      const calc = weaponAttackCalc(w);
+      ch.attacks.push({ wkey: w.id, auto: true, name: w.name, hit: calc.hit, dmg: calc.dmg });
       renderStep();
       return;
     }
