@@ -154,12 +154,19 @@ function buildTower(root) {
   const elDragGhostText = $('[data-tw="ghostText"]');
   const elSoundOn = $('[data-tw="soundOn"]');
   const elSoundOff = $('[data-tw="soundOff"]');
+  const elSoundBtn = $('[data-tw="sound"]');
 
   /* ---------------- 状态 ---------------- */
   const sound = new SoundEngine();
   sound.enabled = store.sound !== false;
-  elSoundOn.hidden = !sound.enabled;
-  elSoundOff.hidden = sound.enabled;
+  // SVG 元素没有 hidden property（赋值只是 expando，不写 attribute），
+  // 图标显隐必须用 class 控制——这是音效图标此前「一直是关闭图标」的根因
+  const syncSoundIcon = () => {
+    elSoundOn.classList.toggle('is-hidden', !sound.enabled);
+    elSoundOff.classList.toggle('is-hidden', sound.enabled);
+    elSoundBtn.setAttribute('aria-pressed', String(sound.enabled));
+  };
+  syncSoundIcon();
 
   const activeDice = [];
   const MAX_ACTIVE_DICE = 36;
@@ -329,7 +336,7 @@ function buildTower(root) {
   const shaftD = 4.0;
   const shaftH = 11.4;
   const shaftZ = -3.4;
-  const wallT = 0.22;
+  const wallT = 0.3;
 
   const frameMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.42, metalness: 0.65 });
   const baffleMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.28, metalness: 0.5 });
@@ -361,10 +368,10 @@ function buildTower(root) {
     return body;
   }
 
-  // 塔身三面墙 + 正面烟熏玻璃
+  // 塔身三面墙 + 正面烟熏玻璃（左右墙加长盖过玻璃衔接线，防骰子从墙端缝隙钻出）
   addStaticBox({ w: shaftW + wallT * 2, h: shaftH, d: wallT, x: 0, y: shaftH / 2, z: shaftZ - shaftD / 2 - wallT / 2 });
-  addStaticBox({ w: wallT, h: shaftH, d: shaftD, x: -shaftW / 2 - wallT / 2, y: shaftH / 2, z: shaftZ });
-  addStaticBox({ w: wallT, h: shaftH, d: shaftD, x: shaftW / 2 + wallT / 2, y: shaftH / 2, z: shaftZ });
+  addStaticBox({ w: wallT, h: shaftH, d: shaftD + 0.6, x: -shaftW / 2 - wallT / 2, y: shaftH / 2, z: shaftZ });
+  addStaticBox({ w: wallT, h: shaftH, d: shaftD + 0.6, x: shaftW / 2 + wallT / 2, y: shaftH / 2, z: shaftZ });
   const frontGlassH = shaftH - 2.5;
   addStaticBox({ w: shaftW, h: frontGlassH, d: 0.14, x: 0, y: 2.5 + frontGlassH / 2, z: shaftZ + shaftD / 2 + 0.07, material: glassMat });
 
@@ -397,12 +404,13 @@ function buildTower(root) {
   // 底部出口斜坡（~32°）
   addStaticBox({ w: shaftW - 0.10, h: 0.18, d: 4.5, x: 0, y: 1.05, z: shaftZ + 0.2, rx: 0.56, material: baffleMat });
 
-  // 天鹅绒接骰托盘
+  // 天鹅绒接骰托盘（主墙加高防骰子弹跳越墙；塔前翼墙更高，封死出口两侧）
   const trayW = 9.2;
   const trayD = 7.4;
   const trayZ = 2.05;
-  const trayWallH = 1.65;
-  const trayWallT = 0.35;
+  const trayWallH = 2.2;
+  const wingH = 2.7;
+  const trayWallT = 0.6;
 
   addStaticBox({ w: trayW, h: 0.28, d: trayD, x: 0, y: 0.14, z: trayZ, material: velvetMat, physMat: trayPhysMat, surfaceTag: 'tray' });
   const trayLineMat = new THREE.MeshBasicMaterial({ color: '#06b6d4', transparent: true, opacity: 0.28 });
@@ -418,8 +426,8 @@ function buildTower(root) {
   addStaticBox({ w: trayWallT, h: trayWallH, d: trayD + 1.2, x: -trayW / 2 - trayWallT / 2, y: trayWallH / 2, z: trayZ - 0.4, physMat: trayPhysMat, surfaceTag: 'tray' });
   addStaticBox({ w: trayWallT, h: trayWallH, d: trayD + 1.2, x: trayW / 2 + trayWallT / 2, y: trayWallH / 2, z: trayZ - 0.4, physMat: trayPhysMat, surfaceTag: 'tray' });
   const wingW = (trayW - shaftW) / 2;
-  addStaticBox({ w: wingW, h: trayWallH, d: trayWallT, x: -shaftW / 2 - wingW / 2, y: trayWallH / 2, z: shaftZ + shaftD / 2 + 0.1, physMat: trayPhysMat, surfaceTag: 'tray' });
-  addStaticBox({ w: wingW, h: trayWallH, d: trayWallT, x: shaftW / 2 + wingW / 2, y: trayWallH / 2, z: shaftZ + shaftD / 2 + 0.1, physMat: trayPhysMat, surfaceTag: 'tray' });
+  addStaticBox({ w: wingW, h: wingH, d: trayWallT, x: -shaftW / 2 - wingW / 2, y: wingH / 2, z: shaftZ + shaftD / 2 + 0.1, physMat: trayPhysMat, surfaceTag: 'tray' });
+  addStaticBox({ w: wingW, h: wingH, d: trayWallT, x: shaftW / 2 + wingW / 2, y: wingH / 2, z: shaftZ + shaftD / 2 + 0.1, physMat: trayPhysMat, surfaceTag: 'tray' });
 
   // 全局安全地板
   const safetyFloor = new CANNON.Body({ mass: 0, material: trayPhysMat, shape: new CANNON.Plane() });
@@ -761,8 +769,9 @@ function buildTower(root) {
       startY = 7.4 + Math.random() * 1.5;
       startZ = trayZ + (Math.random() - 0.5) * 2.6;
     } else {
+      // 高度交错：相邻 spawn 高差 1.5，防止同点重叠触发求解器爆炸弹飞
       startX = lanes[laneIndex % lanes.length] + (Math.random() - 0.5) * 0.45;
-      startY = shaftH + 1.35 + Math.random() * 0.65;
+      startY = shaftH + 1.35 + (laneIndex % 2) * 1.5 + Math.random() * 0.5;
       startZ = shaftZ + (Math.random() - 0.5) * 1.1;
     }
     body.position.set(startX, startY, startZ);
@@ -891,7 +900,7 @@ function buildTower(root) {
       }, 12000);
       externalWaiter = { rollId: thisRollId, resolve, timer, specs: list };
       types.forEach((type, idx) => {
-        const delay = idx === 0 ? 0 : idx * 110 + Math.floor(Math.random() * 30);
+        const delay = idx === 0 ? 0 : idx * 200 + Math.floor(Math.random() * 40);
         dropTimers.push(setTimeout(() => {
           pendingDropCount = Math.max(0, pendingDropCount - 1);
           spawnDie(type, idx, thisRollId);
@@ -914,7 +923,7 @@ function buildTower(root) {
     updateResultsUI();
 
     typesArray.forEach((type, idx) => {
-      const delay = idx === 0 ? 0 : idx * 165 + Math.floor(Math.random() * 30);
+      const delay = idx === 0 ? 0 : idx * 200 + Math.floor(Math.random() * 40);
       dropTimers.push(setTimeout(() => {
         pendingDropCount = Math.max(0, pendingDropCount - 1);
         spawnDie(type, idx, thisRollId);
@@ -1190,10 +1199,9 @@ function buildTower(root) {
 
   $('[data-tw="shake"]').addEventListener('click', shakeTower);
 
-  $('[data-tw="sound"]').addEventListener('click', () => {
+  elSoundBtn.addEventListener('click', () => {
     sound.enabled = !sound.enabled;
-    elSoundOn.hidden = !sound.enabled;
-    elSoundOff.hidden = sound.enabled;
+    syncSoundIcon();
     persist();
     showToast(sound.enabled ? '物理碰撞音效已开启' : '物理碰撞音效已静音');
   });
@@ -1251,15 +1259,25 @@ function buildTower(root) {
       if (onBottomChute) {
         d.body.wakeUp();
         const m = d.body.mass;
-        if (d.body.velocity.z < 8.5) {
+        if (d.body.velocity.z < 7.5) {
           const centerGuideX = -pos.x * 1.4 * m;
-          d.body.applyForce(new CANNON.Vec3(centerGuideX, -2.5 * m, 26.0 * m));
+          d.body.applyForce(new CANNON.Vec3(centerGuideX, -2.5 * m, 22.0 * m));
         }
         if (d.body.angularVelocity.length() < 3.5) d.body.torque.x += 4.5 * m;
       }
     }
 
     world.step(1 / 60, dt, 4);
+
+      // 速度钳制：spawn 重叠等极端情况下防求解器爆炸性弹飞（穿透薄墙的元凶）
+      for (const d of activeDice) {
+        const v = d.body.velocity;
+        const sp = v.length();
+        if (sp > 12) v.scale(12 / sp, v);
+        const w = d.body.angularVelocity;
+        const wsp = w.length();
+        if (wsp > 26) w.scale(26 / wsp, w);
+      }
 
     let stateChanged = false;
     for (const d of activeDice) {
@@ -1403,6 +1421,7 @@ function buildTower(root) {
         camTarget: controls.target.toArray().map((n) => +n.toFixed(1)),
         camAnim: camAnim ? { t: +camAnim.t.toFixed(2), end: camAnim.endPos.toArray().map((n) => +n.toFixed(1)) } : null,
         activeDice: activeDice.length, pending: pendingDropCount,
+        dicePos: activeDice.map((d) => ({ x: +d.body.position.x.toFixed(1), y: +d.body.position.y.toFixed(1), z: +d.body.position.z.toFixed(1) })),
         towerVisible: towerParts.length ? towerParts[0].visible : null,
         canvasW: canvasHost.clientWidth, canvasH: canvasHost.clientHeight,
         funnelTop: proj(new THREE.Vector3(0, shaftH + 1.0, shaftZ)),

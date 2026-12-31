@@ -118,6 +118,9 @@
 .tw-btn.is-warn { color: #fbbf24; }
 .tw-btn.is-warn:hover { background: rgba(245, 158, 11, 0.16); }
 .tw-btn svg { width: 14px; height: 14px; }
+/* 音效开/关图标切换：hidden 属性对 SVG 元素不可靠（SVGElement 无 hidden accessor），
+   用 class 控制，作者样式保证 display 翻转 */
+.tw-btn svg.is-hidden { display: none !important; }
 .tw-sep { width: 1px; height: 16px; background: rgba(148, 163, 184, 0.3); margin: 0 3px; }
 
 /* ---------- 手中骰子条 ---------- */
@@ -428,12 +431,13 @@
 
   .tower-view { height: max(470px, calc(100dvh - 244px)); border-radius: var(--r-md); }
 
-  /* 工具行：单行不换行 */
-  .tw-toolbar { top: 8px; left: 8px; right: 8px; flex-wrap: nowrap; padding: 4px 6px; gap: 4px; }
+  /* 工具行：单行不换行，触控目标加大（手机上图标按钮太小容易点不中） */
+  .tw-toolbar { top: 8px; left: 8px; right: 8px; flex-wrap: nowrap; padding: 4px 5px; gap: 3px; }
   .tw-toolbar-group { gap: 2px; }
-  .tw-btn { padding: 5px 7px; font-size: 11px; gap: 3px; }
-  .tw-btn svg { width: 13px; height: 13px; }
+  .tw-btn { padding: 8px 7px; font-size: 11px; gap: 3px; min-height: 34px; }
+  .tw-btn svg { width: 16px; height: 16px; }
   .tw-btn span.opt { display: none; }
+  .tw-btn[data-tw="shake"], .tw-btn[data-tw="sound"] { min-width: 38px; justify-content: center; padding: 8px 10px; }
   .tw-sep { margin: 0 1px; }
 
   /* 手中骰子条：单行，pills 横向滚动 */
