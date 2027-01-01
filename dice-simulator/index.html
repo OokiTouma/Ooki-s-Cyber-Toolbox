@@ -39,8 +39,7 @@
 
       <!-- ==================== 虚拟骰塔视图 ==================== -->
       <section class="tower-view" id="towerView" hidden aria-label="虚拟骰塔（Three.js 物理骰塔）">
-        <div class="tower-canvas" data-tw="canvas" role="img" aria-label="3D 骰塔视口"></div>
-
+        <div class="tw-top-stack">
         <!-- 顶部工具行 -->
         <div class="tw-panel tw-toolbar">
           <div class="tw-toolbar-group" role="group" aria-label="视角切换">
@@ -72,6 +71,11 @@
           </div>
         </div>
 
+        </div><!-- /.tw-top-stack -->
+
+        <div class="tw-stage">
+        <div class="tower-canvas" data-tw="canvas" role="img" aria-label="3D 骰塔视口"></div>
+
         <!-- 左侧骰子库 -->
         <aside class="tw-panel tw-dock">
           <div class="tw-dock-head">
@@ -83,6 +87,17 @@
             <div data-tw="dockList"></div>
           </div>
         </aside>
+
+        <!-- 投放提示 / 拖拽幽灵 / Toast -->
+        <div class="tw-drop" data-tw="drop" hidden>
+          <div class="tw-drop-ring" data-tw="dropRing">
+            <span class="tw-drop-icon">🎯</span>
+            <span class="tw-drop-label" data-tw="dropLabel">松手投入骰塔</span>
+            <span class="tw-drop-sub">DROP INTO FUNNEL</span>
+          </div>
+        </div>
+        <div class="tw-toast" data-tw="toast" hidden></div>
+        </div><!-- /.tw-stage -->
 
         <!-- 底部结果条 -->
         <div class="tw-panel tw-results">
@@ -110,16 +125,7 @@
           </div>
         </div>
 
-        <!-- 投放提示 / 拖拽幽灵 / Toast -->
-        <div class="tw-drop" data-tw="drop" hidden>
-          <div class="tw-drop-ring" data-tw="dropRing">
-            <span class="tw-drop-icon">🎯</span>
-            <span class="tw-drop-label" data-tw="dropLabel">松手投入骰塔</span>
-            <span class="tw-drop-sub">DROP INTO FUNNEL</span>
-          </div>
-        </div>
         <div class="tw-ghost" data-tw="ghost" hidden><span data-tw="ghostText">D20</span></div>
-        <div class="tw-toast" data-tw="toast" hidden></div>
       </section>
 
       <div class="dice-layout">
@@ -222,6 +228,7 @@
       mode = m;
       try { localStorage.setItem('tb.dice.mode', m); } catch (e) {}
       var tower = m === 'tower';
+      document.body.classList.toggle('tb-mode-tower', tower);
       classicView.hidden = tower;
       towerView.hidden = !tower;
       btnC.classList.toggle('is-active', !tower);

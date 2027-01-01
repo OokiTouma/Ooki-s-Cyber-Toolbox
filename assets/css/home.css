@@ -307,3 +307,14 @@
   .tool-card--featured { flex-direction: column; align-items: flex-start; padding: 20px; }
   .tool-card--featured .tool-cta { width: 100%; justify-content: center; }
 }
+
+/* ---------- 首页移动端统计与按钮优化 ---------- */
+.hero-stat dd small { white-space: nowrap; }
+@media (max-width: 720px) {
+  .hero-hint { display: none; }
+  .hero-stat { padding: 0 10px; }
+  .hero-stat dd { font-size: 21px; line-height: 1.25; }
+  .hero-stat dd small { margin-left: 2px; font-size: 11px; }
+  .hero-actions { flex-wrap: wrap; }
+  .hero-actions .btn { min-height: 42px; }
+}

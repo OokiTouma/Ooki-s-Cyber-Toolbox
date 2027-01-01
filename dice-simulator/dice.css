@@ -14,7 +14,7 @@
 
 .dice-tray {
   position: relative;
-  height: clamp(420px, calc(100dvh - 350px), 920px);
+  height: clamp(380px, calc(100dvh - 310px), 780px);
   border-radius: var(--r-xl);
   border: 1px solid var(--line);
   background:
@@ -116,8 +116,10 @@
   color: var(--accent);
   letter-spacing: -0.02em;
 }
-.dice-total-box strong.is-crit { color: var(--ok); }
-.dice-total-box strong.is-fail { color: var(--danger); }
+.dice-total-box strong.is-crit { color: #fbbf24; text-shadow: 0 0 18px rgba(251, 191, 36, 0.5); }
+.dice-total-box strong.is-crit.is-extreme { color: #fde68a; text-shadow: 0 0 24px rgba(251, 191, 36, 0.85), 0 0 10px rgba(52, 211, 153, 0.55); }
+.dice-total-box strong.is-fail { color: #f87171; text-shadow: 0 0 16px rgba(239, 68, 68, 0.48); }
+.dice-total-box strong.is-fail.is-extreme { color: #fecaca; text-shadow: 0 0 24px rgba(239, 68, 68, 0.85), 0 0 8px rgba(0, 0, 0, 0.9); }
 .dice-result-mid { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 6px; }
 .dice-expr { font-size: var(--fs-sm); color: var(--text-2); }
 .dice-expr b { color: var(--text); font-weight: 600; }
@@ -137,12 +139,40 @@
 }
 .val-chip i { font-style: normal; font-family: var(--font-mono); font-size: 10px; color: var(--text-3); }
 .val-chip b { font-family: var(--font-mono); font-weight: 700; color: var(--text); font-size: 13px; }
-.val-chip[data-type="d20"].is-crit { border-color: rgba(var(--ok-rgb), 0.6); background: rgba(var(--ok-rgb), 0.1); }
-.val-chip[data-type="d20"].is-crit b { color: var(--ok); }
-.val-chip[data-type="d20"].is-fail { border-color: rgba(var(--danger-rgb), 0.6); background: rgba(var(--danger-rgb), 0.1); }
-.val-chip[data-type="d20"].is-fail b { color: var(--danger); }
 .val-chip.is-d100 { border-color: rgba(var(--accent3-rgb), 0.45); }
 .val-chip.is-d100 b { color: var(--accent-3); }
+.val-chip[data-type="d20"].is-crit,
+.val-chip[data-type="d100"].is-crit {
+  border-color: rgba(251, 191, 36, 0.72);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(16, 185, 129, 0.14));
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.28);
+}
+.val-chip[data-type="d20"].is-crit b,
+.val-chip[data-type="d100"].is-crit b { color: #fbbf24; }
+.val-chip[data-type="d20"].is-crit.is-extreme,
+.val-chip[data-type="d100"].is-crit.is-extreme {
+  border-color: rgba(253, 230, 138, 0.95);
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.34), rgba(52, 211, 153, 0.24));
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.52);
+}
+.val-chip[data-type="d20"].is-crit.is-extreme b,
+.val-chip[data-type="d100"].is-crit.is-extreme b { color: #fef3c7; }
+.val-chip[data-type="d20"].is-fail,
+.val-chip[data-type="d100"].is-fail {
+  border-color: rgba(248, 113, 113, 0.72);
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.22), rgba(127, 29, 29, 0.2));
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.28);
+}
+.val-chip[data-type="d20"].is-fail b,
+.val-chip[data-type="d100"].is-fail b { color: #fca5a5; }
+.val-chip[data-type="d20"].is-fail.is-extreme,
+.val-chip[data-type="d100"].is-fail.is-extreme {
+  border-color: rgba(254, 202, 202, 0.92);
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.36), rgba(15, 10, 16, 0.6));
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.52);
+}
+.val-chip[data-type="d20"].is-fail.is-extreme b,
+.val-chip[data-type="d100"].is-fail.is-extreme b { color: #fee2e2; }
 
 /* ---------- 侧栏 ---------- */
 .dice-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -277,8 +307,10 @@
 .hist-total { font-family: var(--font-mono); font-weight: 700; font-size: 15px; color: var(--accent); }
 .hist-vals { display: flex; flex-wrap: wrap; gap: 4px; }
 .hist-vals span { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-3); padding: 0 5px; height: 18px; line-height: 18px; border-radius: 4px; background: var(--surface); border: 1px solid var(--line); }
-.hist-vals span.crit { color: var(--ok); border-color: rgba(var(--ok-rgb), 0.5); }
-.hist-vals span.fail { color: var(--danger); border-color: rgba(var(--danger-rgb), 0.5); }
+.hist-vals span.crit { color: #fbbf24; border-color: rgba(251, 191, 36, 0.58); background: rgba(245, 158, 11, 0.1); }
+.hist-vals span.crit.extreme { color: #fef3c7; border-color: rgba(253, 230, 138, 0.9); background: rgba(245, 158, 11, 0.22); box-shadow: 0 0 8px rgba(251, 191, 36, 0.35); }
+.hist-vals span.fail { color: #fca5a5; border-color: rgba(248, 113, 113, 0.58); background: rgba(239, 68, 68, 0.1); }
+.hist-vals span.fail.extreme { color: #fee2e2; border-color: rgba(254, 202, 202, 0.9); background: rgba(220, 38, 38, 0.24); box-shadow: 0 0 8px rgba(239, 68, 68, 0.35); }
 .hist-item time { font-size: 10.5px; color: var(--text-3); font-family: var(--font-mono); align-self: flex-end; }
 .hist-empty { padding: 18px 8px; text-align: center; font-size: var(--fs-xs); color: var(--text-3); }
 
@@ -300,3 +332,43 @@
   .dice-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .die-pick { height: 54px; }
 }
+
+
+/* 修正值步进器（修复桌面端默认 input 宽度撑爆右侧骰池面板的溢出 bug） */
+.dice-panel { min-width: 0; overflow: hidden; }
+.dice-roll-row { min-width: 0; }
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.stepper button {
+  width: 34px;
+  height: 100%;
+  display: inline-grid;
+  place-items: center;
+  color: var(--text-2);
+  font: 700 16px/1 var(--font-mono);
+  transition: background var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+.stepper button:hover { background: var(--surface-3); color: var(--accent); }
+.stepper input {
+  width: 44px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 2px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  text-align: center;
+  font: 700 14px/1 var(--font-mono);
+  outline: none;
+}
+.dice-roll-btn { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

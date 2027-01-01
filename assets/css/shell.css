@@ -416,3 +416,36 @@ body.tb-shell-frame .tb-main { margin-left: 0; }
   .tb-palette-overlay { padding: 6vh 10px 10px; }
   .tb-palette-foot { display: none; }
 }
+
+/* ---------- 全局移动端安全区与触控目标优化 ---------- */
+.tb-main {
+  min-height: calc(100vh - var(--topbar-h));
+  min-height: calc(100dvh - var(--topbar-h));
+}
+@media (max-width: 1024px) {
+  .tb-topbar {
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+  }
+  .tb-nav-item {
+    min-height: 42px;
+  }
+  .tb-sidebar {
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  .tb-hamburger {
+    min-width: 40px;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+  }
+}
+@media (max-width: 640px) {
+  .tb-topbar-actions > * {
+    min-width: 38px;
+    min-height: 38px;
+  }
+  .tb-page {
+    padding-bottom: max(var(--sp-12), calc(env(safe-area-inset-bottom) + 28px));
+  }
+}

@@ -21,6 +21,23 @@
   const MAX_DICE = 12;
   const STORE_KEY = 'tb.dice.v1';
 
+  /* ---------------- 大成功 / 大失败判定 ---------------- */
+  // D20：20 大成功 / 1 大失败（均为极限值）
+  // D100（D100+D10 组合点数 1..100）：1–5 大成功（1 为极限大成功），96–100 大失败（100 为极限大失败）
+  function classifyDie(type, numericValue) {
+    const t = String(type).toLowerCase();
+    const n = Number(numericValue);
+    if (!Number.isFinite(n)) return null;
+    if (t === 'd20') {
+      if (n === 20) return { kind: 'crit', extreme: true };
+      if (n === 1) return { kind: 'fail', extreme: true };
+    } else if (t === 'd100') {
+      if (n >= 1 && n <= 5) return { kind: 'crit', extreme: n === 1 };
+      if (n >= 96 && n <= 100) return { kind: 'fail', extreme: n === 100 };
+    }
+    return null;
+  }
+
   /* ---------------- 状态 ---------------- */
   function loadState() {
     const saved = TB.store.get(STORE_KEY, null);
@@ -104,7 +121,10 @@
     ol.innerHTML = state.history.map((h) => `
       <li class="hist-item">
         <div class="hist-top"><span class="hist-expr">${esc(h.expr)}</span><span class="hist-total">${esc(String(h.total))}</span></div>
-        <div class="hist-vals">${(h.detail || []).map((v) => `<span class="${v.crit || ''}">${esc(META[v.type] ? META[v.type].label : v.type)} ${esc(String(v.value))}</span>`).join('')}</div>
+        <div class="hist-vals">${(h.detail || []).map((v) => {
+          const cls = [v.crit || '', v.extreme ? 'extreme' : ''].filter(Boolean).join(' ');
+          return `<span class="${cls}">${esc(META[v.type] ? META[v.type].label : v.type)} ${esc(String(v.value))}</span>`;
+        }).join('')}</div>
         <time>${new Date(h.at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</time>
       </li>`).join('');
   }
@@ -169,18 +189,23 @@
 
     const values = results.map((r) => r.numericValue);
     const sum = values.reduce((a, b) => a + b, 0) + modAt;
-    const singleD20 = results.length === 1 && results[0].type === 'D20';
+    const singleCritDie = results.length === 1 ? classifyDie(results[0].type, results[0].numericValue) : null;
 
     totalEl.textContent = String(sum);
-    totalEl.className = singleD20 && results[0].numericValue === 20 ? 'is-crit' : singleD20 && results[0].numericValue === 1 ? 'is-fail' : '';
+    totalEl.className = singleCritDie
+      ? `is-${singleCritDie.kind}${singleCritDie.extreme ? ' is-extreme' : ''}`
+      : '';
 
     $('#diceExpr').innerHTML = `<b>${esc(exprText(poolAt, modAt))}</b> · 共 ${results.length} 颗骰子`;
     $('#diceValues').innerHTML = results.map((r) => {
       const type = String(r.type).toLowerCase();
       let cls = type === 'd100' ? 'is-d100' : '';
-      if (type === 'd20' && r.numericValue === 20) cls += ' is-crit';
-      if (type === 'd20' && r.numericValue === 1) cls += ' is-fail';
-      return `<span class="val-chip ${cls}" data-type="${type}"><i>${META[type] ? META[type].label : String(r.type).toUpperCase()}</i><b>${r.numericValue}</b></span>`;
+      const info = classifyDie(type, r.numericValue);
+      if (info) {
+        cls += ` is-${info.kind}${info.extreme ? ' is-extreme' : ''}`;
+      }
+      const badge = info ? (info.kind === 'crit' ? ' ✦' : ' ✖') : '';
+      return `<span class="val-chip ${cls}" data-type="${type}"><i>${META[type] ? META[type].label : String(r.type).toUpperCase()}</i><b>${r.numericValue}${badge}</b></span>`;
     }).join('');
 
     // 记录
@@ -188,18 +213,40 @@
       expr: exprText(poolAt, modAt),
       total: sum,
       mod: modAt,
-      detail: results.map((r) => ({
-        type: String(r.type).toLowerCase(),
-        value: r.numericValue,
-        crit: String(r.type).toUpperCase() === 'D20' ? (r.numericValue === 20 ? 'crit' : r.numericValue === 1 ? 'fail' : '') : '',
-      })),
+      detail: results.map((r) => {
+        const type = String(r.type).toLowerCase();
+        const info = classifyDie(type, r.numericValue);
+        return {
+          type,
+          value: r.numericValue,
+          crit: info ? info.kind : '',
+          extreme: info ? info.extreme : false,
+        };
+      }),
       at: Date.now(),
     });
     state.history = state.history.slice(0, 20);
     saveState();
     renderHistory();
-    if (singleD20 && results[0].numericValue === 20) TB.ui.toast('D20 掷出 20，大成功！', 'success');
-    if (singleD20 && results[0].numericValue === 1) TB.ui.toast('D20 掷出 1，大失败…', 'warning');
+
+    // 提示消息：单颗 D20/D100 优先，多骰也提示命中的大成功/大失败
+    const hitCrit = results.find((r) => { const c = classifyDie(r.type, r.numericValue); return c && c.kind === 'crit'; });
+    const hitFail = results.find((r) => { const c = classifyDie(r.type, r.numericValue); return c && c.kind === 'fail'; });
+    if (singleCritDie) {
+      const lbl = String(results[0].type).toUpperCase();
+      const val = results[0].numericValue;
+      if (singleCritDie.kind === 'crit') {
+        TB.ui.toast(lbl === 'D100' && val === 1 ? 'D100 掷出 1，极限大成功！' : `${lbl} 掷出 ${val}，大成功！`, 'success');
+      } else {
+        TB.ui.toast(lbl === 'D100' && val === 100 ? 'D100 掷出 100，极限大失败…' : `${lbl} 掷出 ${val}，大失败…`, 'warning');
+      }
+    } else if (hitCrit) {
+      const lbl = String(hitCrit.type).toUpperCase();
+      TB.ui.toast(`${lbl} 掷出 ${hitCrit.numericValue}，大成功！`, 'success');
+    } else if (hitFail) {
+      const lbl = String(hitFail.type).toUpperCase();
+      TB.ui.toast(`${lbl} 掷出 ${hitFail.numericValue}，大失败…`, 'warning');
+    }
   }
 
   /* ---------------- 交互 ---------------- */
